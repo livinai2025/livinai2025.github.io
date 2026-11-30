@@ -190,7 +190,7 @@ button,select{font:inherit;color:inherit}
   function showHint() {
     const hint = $('#hint');
     hint.textContent = mode === 'plan'
-      ? (touchControls.matches ? 'Drag to move · Pinch to zoom · Twist to turn' : 'Drag to move · Scroll to zoom · Use Turn or Tilt')
+      ? (touchControls.matches ? 'Drag to turn · Two fingers to move · Pinch to zoom' : 'Drag to turn · Right-drag to move · Scroll to zoom')
       : (touchControls.matches ? 'Drag to look · Hold and drag the stick to walk' : 'Drag to look · ↑ ↓ walk · ← → turn · or use the stick');
     hint.classList.remove('off');
     clearTimeout(hintTimeout);
