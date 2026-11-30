@@ -1,0 +1,263 @@
+/* Livinai Compound Explorer: the sample compound's layout (metres; x = east, z = south). */
+
+export const COMPOUND = {
+  name: 'Livinai Gardens',
+  tagline: 'Sample compound',
+  city: 'New Cairo',
+};
+
+// Perimeter wall and the gate in its south side.
+export const WALL = { x0: -140, x1: 140, z0: -110, z1: 110, gate: [-13, 13], h: 2.6 };
+
+// The painted ground covers this area; beyond it is open desert.
+export const GROUND = { x0: -160, x1: 160, z0: -130, z1: 215 };
+
+export const ROAD_W = 8;
+export const SIDEWALK = 2.4;
+
+/** Roads as centre lines with widths. `ring` is drawn with rounded corners. */
+export const ROADS = [
+  { id: 'ring', ring: { x: 120, z: 90, r: 16 }, w: 9 },
+  { id: 'blvdW', pts: [[-5.75, 207], [-5.75, 44]], w: 7, oneWay: true },
+  { id: 'blvdE', pts: [[5.75, 207], [5.75, 44]], w: 7, oneWay: true },
+  { id: 'west', pts: [[-50, -90], [-50, 90]], w: ROAD_W },
+  { id: 'east', pts: [[50, -90], [50, 90]], w: ROAD_W },
+  { id: 'crossW', pts: [[-120, 0], [-50, 0]], w: ROAD_W },
+  { id: 'crossE', pts: [[50, 0], [120, 0]], w: ROAD_W },
+  { id: 'linkW', pts: [[-50, 36], [-11, 36]], w: ROAD_W },
+  { id: 'linkE', pts: [[11, 36], [50, 36]], w: ROAD_W },
+  { id: 'highway', pts: [[-170, 200], [170, 200]], w: 18, outside: true },
+];
+export const ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
+
+// Junctions (no parked cars or trees right at them).
+export const JUNCTIONS = [
+  [-50, -90], [50, -90], [-50, 90], [50, 90], [-50, 0], [50, 0], [-120, 0], [120, 0],
+  [-50, 36], [50, 36], [0, 90], [0, 36], [0, 110], [0, 200],
+  [-120, -90], [120, -90], [-120, 90], [120, 90],
+];
+
+/** Residential buildings. `entry` is the side with the lobby door. */
+export const BUILDINGS = [
+  { id: 1, x: -98, z: -45, w: 16, d: 34, floors: 7, entry: 'S' },
+  { id: 2, x: -72, z: -45, w: 16, d: 34, floors: 7, entry: 'S' },
+  { id: 3, x: 85, z: -66, w: 36, d: 15, floors: 7, entry: 'N' },
+  { id: 4, x: 85, z: -26, w: 36, d: 15, floors: 7, entry: 'S' },
+  { id: 5, x: -85, z: 26, w: 36, d: 15, floors: 7, entry: 'N' },
+  { id: 6, x: -85, z: 66, w: 36, d: 15, floors: 7, entry: 'S' },
+  { id: 7, x: 72, z: 45, w: 16, d: 34, floors: 7, entry: 'N' },
+  { id: 8, x: 98, z: 45, w: 16, d: 34, floors: 7, entry: 'N' },
+  { id: 9, x: -30, z: 68, w: 20, d: 20, floors: 10, entry: 'N', tower: true },
+  { id: 10, x: 30, z: 68, w: 20, d: 20, floors: 10, entry: 'N', tower: true },
+];
+export const FLOOR_H = 3.2;
+
+// The central park and what is in it.
+export const PARK = { x0: -43.6, x1: 43.6, z0: -83.1, z1: 29.6 };
+export const CLUBHOUSE = { x: 0, z: -72, w: 32, d: 13 };
+export const POOL_DECK = { x0: -21, x1: 21, z0: -54, z1: -24 };
+export const POOL = { x: 0, z: -40, w: 28, d: 10, r: 2.5 };
+export const KIDS_POOL = { x: -14, z: -29.5, r: 3.4 };
+export const PLAYGROUND = { x0: -36, x1: -18, z0: -17, z1: -3 };
+export const COURTS = [{ x0: 15, x1: 25, z0: -16, z1: 4 }, { x0: 27, x1: 37, z0: -16, z1: 4 }];
+export const GATE = { z: 110, canopy: { w: 26, d: 10, h: 6.4 } };
+
+export const sideNormal = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
+
+/** Where a building's lobby door is, and the point on the street it walks out to. */
+export function entryPoint(b) {
+  const [nx, nz] = sideNormal[b.entry];
+  return { x: b.x + nx * (b.w / 2), z: b.z + nz * (b.d / 2), nx, nz };
+}
+
+/** Straight road segments (for cars, lamps and trees), as {a:[x,z], b:[x,z], w}. */
+export function roadSegments() {
+  const segs = [];
+  for (const r of ROADS) {
+    if (r.ring) {
+      const { x, z } = r.ring;
+      segs.push({ id: r.id + 'N', a: [-x, -z], b: [x, -z], w: r.w, ring: 'N' });
+      segs.push({ id: r.id + 'S', a: [-x, z], b: [x, z], w: r.w, ring: 'S' });
+      segs.push({ id: r.id + 'W', a: [-x, -z], b: [-x, z], w: r.w, ring: 'W' });
+      segs.push({ id: r.id + 'E', a: [x, -z], b: [x, z], w: r.w, ring: 'E' });
+    } else {
+      for (let i = 0; i < r.pts.length - 1; i++) segs.push({ id: r.id, a: r.pts[i], b: r.pts[i + 1], w: r.w, outside: r.outside, oneWay: r.oneWay });
+    }
+  }
+  return segs;
+}
+
+export function nearJunction(x, z, dist = 14) {
+  return JUNCTIONS.some(([jx, jz]) => Math.hypot(x - jx, z - jz) < dist);
+}
+
+/** Paint the compound's ground. `paint` decides what each surface looks like. */
+export function drawLayout(ctx, paint) {
+  const P = (kind) => paint(kind);
+  const ring = ROADS[0].ring;
+
+  // Everything starts as desert sand; inside the wall it is lawn.
+  ctx.fillStyle = P('sand');
+  ctx.fillRect(GROUND.x0, GROUND.z0, GROUND.x1 - GROUND.x0, GROUND.z1 - GROUND.z0);
+  ctx.fillStyle = P('grass');
+  ctx.fillRect(WALL.x0, WALL.z0, WALL.x1 - WALL.x0, WALL.z1 - WALL.z0);
+  // A paved strip along the inside of the wall, and outside the gate.
+  ctx.strokeStyle = P('gravel');
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(WALL.x0 + 1.4, WALL.z0 + 1.4, WALL.x1 - WALL.x0 - 2.8, WALL.z1 - WALL.z0 - 2.8);
+  ctx.fillStyle = P('paving');
+  ctx.fillRect(-40, 110, 80, 14);
+
+  // Building plazas, lobby paths.
+  for (const b of BUILDINGS) {
+    ctx.fillStyle = P('paving');
+    roundRect(ctx, b.x - b.w / 2 - 3.2, b.z - b.d / 2 - 3.2, b.w + 6.4, b.d + 6.4, 1.5);
+    ctx.fill();
+    const e = entryPoint(b);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = P('paving');
+    ctx.beginPath();
+    ctx.moveTo(e.x, e.z);
+    ctx.lineTo(e.x + e.nx * 30, e.z + e.nz * 30);
+    ctx.stroke();
+  }
+
+  // Park: promenade, cross path, deck, courts, playground, curvy paths.
+  ctx.strokeStyle = P('paving');
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -24); ctx.stroke();
+  ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(-46, 7); ctx.lineTo(46, 7); ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-40, -60); ctx.bezierCurveTo(-34, -40, -40, -24, -26, -12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, -60); ctx.bezierCurveTo(34, -40, 42, -26, 34, -20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-40, 26); ctx.bezierCurveTo(-30, 12, -14, 18, -4, 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, 26); ctx.bezierCurveTo(30, 12, 14, 18, 4, 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-21, -58); ctx.lineTo(-40, -60); ctx.moveTo(21, -58); ctx.lineTo(40, -60); ctx.stroke();
+  ctx.fillStyle = P('paving');
+  ctx.fillRect(POOL_DECK.x0, POOL_DECK.z0, POOL_DECK.x1 - POOL_DECK.x0, POOL_DECK.z1 - POOL_DECK.z0);
+  ctx.fillRect(CLUBHOUSE.x - CLUBHOUSE.w / 2 - 4, CLUBHOUSE.z - CLUBHOUSE.d / 2 - 3, CLUBHOUSE.w + 8, CLUBHOUSE.d + 8);
+  ctx.fillRect(-6, -58, 12, 6);
+  ctx.fillStyle = P('rubber');
+  ctx.fillRect(PLAYGROUND.x0, PLAYGROUND.z0, PLAYGROUND.x1 - PLAYGROUND.x0, PLAYGROUND.z1 - PLAYGROUND.z0);
+  ctx.fillStyle = P('rubber2');
+  ctx.beginPath(); ctx.arc(-27, -10, 4, 0, Math.PI * 2); ctx.fill();
+  for (const c of COURTS) {
+    ctx.fillStyle = P('courtOut');
+    ctx.fillRect(c.x0 - 0.6, c.z0 - 0.6, c.x1 - c.x0 + 1.2, c.z1 - c.z0 + 1.2);
+    ctx.fillStyle = P('court');
+    ctx.fillRect(c.x0, c.z0, c.x1 - c.x0, c.z1 - c.z0);
+  }
+
+  // Roads: sidewalk, curb, asphalt.
+  const roadPath = (r, extra) => {
+    ctx.lineWidth = r.w + extra;
+    ctx.beginPath();
+    if (r.ring) {
+      roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
+    } else {
+      ctx.moveTo(...r.pts[0]);
+      for (const p of r.pts.slice(1)) ctx.lineTo(...p);
+    }
+    ctx.stroke();
+  };
+  const roundabout = (extra) => {
+    ctx.lineWidth = ROUNDABOUT.w + extra;
+    ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.r, 0, Math.PI * 2); ctx.stroke();
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = P('paving');
+  for (const r of ROADS) if (!r.outside) roadPath(r, SIDEWALK * 2);
+  roundabout(SIDEWALK * 2);
+  // Boulevard median is planted; draw both carriageways' sidewalks only on the outer sides.
+  ctx.strokeStyle = P('curb');
+  for (const r of ROADS) roadPath(r, 0.5);
+  roundabout(0.5);
+  ctx.strokeStyle = P('asphalt');
+  for (const r of ROADS) roadPath(r, 0);
+  roundabout(0);
+  // Median between the boulevard carriageways, and the roundabout island.
+  ctx.fillStyle = P('curb');
+  ctx.fillRect(-2.5, 47, 5, 160);
+  ctx.fillStyle = P('grass');
+  ctx.fillRect(-2.1, 47.4, 4.2, 152);
+  ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island + 0.25, 0, Math.PI * 2);
+  ctx.fillStyle = P('curb'); ctx.fill();
+  ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island, 0, Math.PI * 2);
+  ctx.fillStyle = P('grass'); ctx.fill();
+  // Gate apron.
+  ctx.fillStyle = P('asphalt');
+  ctx.fillRect(-9.3, 104, 18.6, 12);
+
+  if (paint.markings) paint.markings(ctx);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+export { roundRect };
+
+/** Road markings, crossings and parking lines, drawn on the colour map only. */
+export function drawMarkings(ctx) {
+  const ring = ROADS[0].ring;
+  ctx.save();
+  ctx.lineCap = 'butt';
+  // Centre dashes.
+  ctx.strokeStyle = 'rgba(240,236,222,0.85)';
+  ctx.lineWidth = 0.15;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
+  ctx.stroke();
+  for (const r of ROADS) {
+    if (r.ring || r.oneWay) continue;
+    ctx.beginPath(); ctx.moveTo(...r.pts[0]); for (const p of r.pts.slice(1)) ctx.lineTo(...p); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.r, 0, Math.PI * 2); ctx.stroke();
+  // Boulevard lane lines.
+  ctx.beginPath(); ctx.moveTo(-5.75, 207); ctx.lineTo(-5.75, 50); ctx.moveTo(5.75, 207); ctx.lineTo(5.75, 50); ctx.stroke();
+  // Highway: double yellow and lane dashes.
+  ctx.beginPath(); ctx.moveTo(-170, 195.5); ctx.lineTo(170, 195.5); ctx.moveTo(-170, 204.5); ctx.lineTo(170, 204.5); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(226,182,72,0.9)';
+  ctx.beginPath(); ctx.moveTo(-170, 199.85); ctx.lineTo(170, 199.85); ctx.moveTo(-170, 200.15); ctx.lineTo(170, 200.15); ctx.stroke();
+  // Edge lines on the highway.
+  ctx.strokeStyle = 'rgba(240,236,222,0.8)';
+  ctx.beginPath(); ctx.moveTo(-170, 191.6); ctx.lineTo(170, 191.6); ctx.moveTo(-170, 208.4); ctx.lineTo(170, 208.4); ctx.stroke();
+
+  // Zebra crossings near junctions.
+  ctx.fillStyle = 'rgba(244,241,232,0.9)';
+  const zebra = (x, z, horizontal, width) => {
+    for (let i = -width / 2 + 0.3; i < width / 2 - 0.3; i += 1) {
+      if (horizontal) ctx.fillRect(x - 1.5, z + i, 3, 0.5); else ctx.fillRect(x + i, z - 1.5, 0.5, 3);
+    }
+  };
+  for (const s of [-1, 1]) {
+    zebra(s * 50, -90 + 8, false, 8); zebra(s * 50, 90 - 8, false, 8);
+    zebra(s * 50, -8, false, 8); zebra(s * 50, 8, false, 8);
+    zebra(s * 50, 36 + 8, false, 8); zebra(s * 50, 36 - 8, false, 8);
+    zebra(s * 58, 0, true, 8); zebra(s * 112, 0, true, 9);
+    zebra(s * 5.75, 98, false, 7);
+  }
+  zebra(0, 7, true, 0.01);
+  // Gate stop lines.
+  ctx.fillRect(-9.2, 113.5, 7, 0.4); ctx.fillRect(2.2, 106, 7, 0.4);
+  ctx.restore();
+}
+
+/** Points along a segment every `step` metres, with the unit direction. */
+export function along(seg, step, offset = 0) {
+  const [ax, az] = seg.a, [bx, bz] = seg.b;
+  const len = Math.hypot(bx - ax, bz - az);
+  const dx = (bx - ax) / len, dz = (bz - az) / len;
+  const out = [];
+  for (let t = offset; t <= len; t += step) out.push({ x: ax + dx * t, z: az + dz * t, dx, dz });
+  return out;
+}

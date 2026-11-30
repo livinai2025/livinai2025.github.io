@@ -229,6 +229,7 @@ p{margin:0;text-wrap:pretty}
 .metric span{font-size:.9rem;color:var(--muted);line-height:1.45;max-width:30ch}
 .panel-media{position:relative;background:var(--bg-3);overflow:hidden}
 .panel-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s var(--ease),transform 1.4s var(--ease)}
+.panel-media img[src$="plan-to-3d.webp"]{object-fit:contain;background:#faf0ea}
 .panel-media img.next{opacity:0;transform:scale(1.05)}
 @media (max-width:880px){ .panel{grid-template-columns:1fr;min-height:0} .panel-media{order:-1;aspect-ratio:16/10} }
 
@@ -388,6 +389,20 @@ p{margin:0;text-wrap:pretty}
   .scene{aspect-ratio:4/3}
   .scene .shop .btn{display:none}
 }
+/* ───────────── compound explorer ───────────── */
+.cx-stage{position:relative;display:block;aspect-ratio:16/9;border-radius:var(--r-xl);overflow:hidden;isolation:isolate;box-shadow:0 40px 90px -40px rgba(0,0,0,.75);text-decoration:none}
+.cx-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 80%;transition:opacity .9s var(--ease),transform 1.6s var(--ease)}
+.cx-stage .cx-night{opacity:0}
+.cx-stage:hover .cx-night,.cx-stage:focus-visible .cx-night{opacity:1}
+.cx-stage:hover img,.cx-stage:focus-visible img{transform:scale(1.025)}
+.cx-cta{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--deep);font-weight:600;white-space:nowrap;box-shadow:0 18px 40px -16px rgba(0,0,0,.55);transition:transform .3s var(--ease)}
+.cx-stage:hover .cx-cta{transform:translate(-50%,-50%) scale(1.04)}
+.cx-cta svg{width:15px;height:15px}
+.cx-tag{position:absolute;left:16px;bottom:16px;z-index:2;padding:7px 13px;border-radius:999px;background:rgba(14,22,18,.6);color:#fff;font-size:.8rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cx-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(36px,4vw,52px)}
+.btn-line-light{background:transparent;border-color:rgba(255,255,255,.32);color:#fff}
+.btn-line-light:hover{border-color:#fff}
+@media (max-width:560px){ .cx-stage{aspect-ratio:4/3} .cx-cta{min-height:48px;padding:0 18px;font-size:.92rem} .cx-tag{display:none} }
 .studio-feats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:clamp(48px,6vw,72px);border-top:1px solid rgba(255,255,255,.12)}
 .sf{padding:28px 28px 0 0}
 .sf + .sf{padding-left:28px;border-left:1px solid rgba(255,255,255,.12)}
@@ -427,7 +442,6 @@ p{margin:0;text-wrap:pretty}
 .tour-uses b{color:var(--ink)}
 .tour-uses li{padding:0 0 10px;border-bottom:1px solid var(--line)}
 .tour-actions{display:flex;flex-wrap:wrap;gap:10px}
-.business-features .bx{padding-bottom:22px;min-height:175px}
 .steps{display:grid;width:100%;counter-reset:n}
 .steps li{display:grid;grid-template-columns:44px 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--line);counter-increment:n}
 .steps li:last-child{border-bottom:1px solid var(--line)}
@@ -435,39 +449,7 @@ p{margin:0;text-wrap:pretty}
 .steps b{display:block;font-weight:600;margin-bottom:2px}
 .steps span span{color:var(--muted);font-size:.95rem}
 
-/* ───────────── bento ───────────── */
-.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
-.bx{position:relative;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;min-height:260px;isolation:isolate;transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
-.bx:hover{box-shadow:var(--sh-2);transform:translateY(-2px)}
-.bx .tx{padding:26px 26px 0;display:grid;gap:8px;position:relative;z-index:2;justify-items:start}
-.bx .tx p{color:var(--muted);font-size:.93rem;line-height:1.55;max-width:42ch}
-.bx .ic{width:38px;height:38px;border-radius:11px;background:var(--sage);color:var(--green);display:grid;place-items:center;margin-bottom:8px}
-.bx .ic svg{width:18px;height:18px}
-.b-third{grid-column:span 2}
-@media(max-width:1020px){.b-third{grid-column:span 3}}
-@media(max-width:640px){.b-third{grid-column:span 6}}
 
-/* ───────────── roi ───────────── */
-.roi{display:grid;grid-template-columns:1.05fr .95fr;border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh-2)}
-.roi-in{padding:clamp(28px,4.4vw,56px);display:grid;gap:34px;align-content:center}
-.rng{display:grid;gap:10px}
-.rng-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.rng label{font-weight:500;font-size:.95rem}
-.rng output{font-family:var(--serif);font-size:1.6rem;letter-spacing:-.02em;color:var(--green);font-variant-numeric:tabular-nums}
-.rng small{color:var(--faint);font-size:.82rem}
-input[type=range].slider{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--green-3) var(--fill,50%),var(--bg-3) 0);outline:none;margin:10px 0}
-input[type=range].slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 1px var(--line-2),0 4px 10px rgba(0,0,0,.16);cursor:grab;transition:transform .2s}
-input[type=range].slider:active::-webkit-slider-thumb{transform:scale(1.12);cursor:grabbing}
-input[type=range].slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 1px var(--line-2),0 4px 10px rgba(0,0,0,.16);cursor:grab}
-input[type=range].slider:focus-visible{outline:2px solid var(--gold);outline-offset:8px}
-.roi-out{padding:clamp(28px,4.4vw,56px);display:grid;gap:28px;align-content:center}
-.roi-out .k{color:rgba(255,255,255,.66);font-size:.92rem}
-.roi-out .big{font-family:var(--serif);font-weight:300;font-size:clamp(3rem,6.4vw,5rem);letter-spacing:-.04em;line-height:1;color:var(--gold-2);font-variant-numeric:tabular-nums;margin-top:10px}
-.roi-rows{display:grid;gap:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:22px}
-.roi-rows div{display:flex;justify-content:space-between;gap:10px;font-size:.93rem;color:rgba(255,255,255,.72)}
-.roi-rows b{color:#fff;font-weight:500;font-variant-numeric:tabular-nums}
-.roi-out .btn{justify-self:start}
-@media (max-width:880px){ .roi{grid-template-columns:1fr} }
 
 /* ───────────── pricing ───────────── */
 .toggle{display:inline-flex;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1);margin-top:8px}
@@ -701,10 +683,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   .hdr-cta .btn{padding-inline:12px}
   .seg-scroll{margin-inline:0;padding-inline:2px}
   .fields,.form,.modal-card .row2{grid-template-columns:minmax(0,1fr)}
-  .bx .tx{padding:20px 18px 0}
-  .tour-stage,.frame,.stage,.form,.panel,.roi{border-radius:var(--r-lg)}
+  .tour-stage,.frame,.stage,.form,.panel,.cx-stage{border-radius:var(--r-lg)}
   .room-actions .btn{flex:1 1 100%}
-  .roi-in,.roi-out{padding:22px 18px}
   .stores{gap:6px}
   .store{gap:5px;padding-inline:4px}
   .store svg{flex:none;width:16px;height:16px}
@@ -735,6 +715,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l3 3M14 9l2 2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.5-2.2h7.4L17.2 7h2.3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
     <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 3 2v4M10 15l1-6 4 3h3M11 9l-3 2-1 3"/></symbol>
     <symbol id="i-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6M7 15a5 5 0 0 1-1.5-9.7A6 6 0 0 1 17 6a4.5 4.5 0 0 1 0 9Z"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12Z"/><path d="M9 11h6M9 14h3.5"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></symbol>
@@ -760,7 +741,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
       <a href="#solutions">Solutions</a>
       <a href="#catalogue">Catalogue Studio</a>
       <a href="#walkthrough">3D tours</a>
-      <a href="#features">Features</a>
+      <a href="#compound">Compounds</a>
       <a href="#pricing">Pricing</a>
     </nav>
     <div class="hdr-cta">
@@ -773,7 +754,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     <a href="#solutions">Solutions <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#catalogue">Catalogue Studio <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#walkthrough">3D walkthroughs <svg width="16" height="16"><use href="#i-chev"/></svg></a>
-    <a href="#features">Features <svg width="16" height="16"><use href="#i-chev"/></svg></a>
+    <a href="#compound">Compound Explorer <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#pricing">Pricing <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#faq">FAQ <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="account/">Team account <svg width="16" height="16"><use href="#i-chev"/></svg></a>
@@ -788,12 +769,12 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   <div class="hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap">
     <div class="hero-copy">
-      <a class="announce rv" href="#catalogue">Catalogue Studio<span class="hide-s">&nbsp;for furniture brands</span><svg><use href="#i-arrow"/></svg></a>
+      <a class="announce rv" href="#compound">New: 3D Compound Explorer<span class="hide-s">&nbsp;for developers</span><svg><use href="#i-arrow"/></svg></a>
       <h1 class="rv d1">Stage listings. <em class="accent">Share spaces in 3D.</em></h1>
-      <p class="lede rv d2">Stage listing photos, turn floor plans into shareable 3D tours, and show your furniture in styled rooms. Built for property and furniture teams.</p>
+      <p class="lede rv d2">Stage listing photos, turn floor plans into 3D tours, show whole compounds in 3D, and place your furniture in styled rooms. Built for property and furniture teams.</p>
       <div class="hero-ctas rv d3">
-        <a class="btn btn-primary btn-lg" href="#pricing">See Team pricing <svg class="arr"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-secondary btn-lg" href="#catalogue"><svg><use href="#i-play"/></svg>Explore Catalogue Studio</a>
+        <a class="btn btn-primary btn-lg" href="#demo">Book a demo <svg class="arr"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary btn-lg" href="#pricing">See pricing</a>
       </div>
       <div class="assure rv d4">
         <span><svg><use href="#i-tick"/></svg>2 images to try, no card</span>
@@ -1056,64 +1037,28 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   </div>
 </section>
 
-<!-- ═════════ FEATURES (BENTO) ═════════ -->
-<section class="sec" id="features">
+<!-- ═════════ COMPOUND EXPLORER ═════════ -->
+<section class="sec dark grain" id="compound">
   <div class="wrap">
     <div class="sec-head">
-      <div class="t rv"><span class="eyebrow">Business workflows</span><h2>Tools for <em class="accent">listings, projects and products.</em></h2></div>
-      <p class="lede rv d1">Design, stage and build tours in the app. Publish catalogues, manage tour links and work with your team on the web.</p>
+      <div class="t rv"><span class="eyebrow">Compound Explorer · For developers</span><h2>Show your whole compound <em class="accent">in 3D.</em></h2></div>
+      <p class="lede rv d1">Buyers fly over the masterplan, walk the streets, pick a building, a floor and a home, see its floor plan and walk inside. It runs in the browser and sits on your own website.</p>
     </div>
-    <div class="bento business-features">
-      <article class="bx b-third rv">
-        <div class="tx"><span class="ic"><svg><use href="#i-sofa"/></svg></span><h3>Stage listing photos</h3><p>Upload a property photo in the app. Furnish empty rooms, restyle dated interiors, or preview exterior finishes and landscaping before publishing a listing.</p><a class="link" href="#solutions">See staging examples</a></div>
-      </article>
-      <article class="bx b-third rv d1">
-        <div class="tx"><span class="ic"><svg><use href="#i-palette"/></svg></span><h3>Compare renovation options</h3><p>Show clients different styles, wall colours, floors and finishes on their own photos. Use a written edit to revise part of a design between reviews.</p></div>
-      </article>
-      <article class="bx b-third rv d2">
-        <div class="tx"><span class="ic"><svg><use href="#i-cube"/></svg></span><h3>Publish property tours</h3><p>Turn a floor plan into a furnished walkthrough. Share a browser link, copy the embed for a listing, or turn sharing off from your account.</p><a class="link" href="#walkthrough">Try a 3D tour</a></div>
-      </article>
-      <article class="bx b-third rv">
-        <div class="tx"><span class="ic"><svg><use href="#i-camera"/></svg></span><h3>Publish furniture catalogues</h3><p>Upload product photos in batches, generate styled room scenes and add sizes, materials, prices and store links. Share the catalogue or save it as a PDF.</p><a class="link" href="#catalogue">Open Catalogue Studio</a></div>
-      </article>
-      <article class="bx b-third rv d1">
-        <div class="tx"><span class="ic"><svg><use href="#i-bag"/></svg></span><h3>Help buyers visualise furniture</h3><p>Add a room-preview button to your product pages. Shoppers can upload their own room photo and see a preview featuring the selected piece.</p><a class="link" href="#tryon">Try a room preview</a></div>
-      </article>
-      <article class="bx b-third rv d2">
-        <div class="tx"><span class="ic"><svg><use href="#i-layers"/></svg></span><h3>Share work across the team</h3><p>Invite colleagues, share a product library and image credits, and manage usage, branding and billing from one workspace.</p><a class="link" href="account/">Open Team account</a></div>
-      </article>
+    <a class="cx-stage rv" href="compound/">
+      <img src="img/compound-aerial.webp" alt="Aerial 3D view of a sample compound with apartment buildings, a pool, padel courts and palm-lined streets" width="1600" height="900" loading="lazy">
+      <img class="cx-night" src="img/compound-night.webp" alt="" width="1600" height="900" loading="lazy" aria-hidden="true">
+      <span class="cx-cta"><svg aria-hidden="true"><use href="#i-play"/></svg>Explore the sample compound</span>
+      <span class="cx-tag">Live 3D · No app needed</span>
+    </a>
+    <div class="studio-feats">
+      <div class="sf rv"><span class="ic"><svg><use href="#i-tree"/></svg></span><h3>Fly over the masterplan</h3><p>Buildings, streets, gardens and amenities, in day, sunset or evening light.</p></div>
+      <div class="sf rv d1"><span class="ic"><svg><use href="#i-walk"/></svg></span><h3>Walk the streets</h3><p>Buyers explore at eye level on a phone or a computer.</p></div>
+      <div class="sf rv d2"><span class="ic"><svg><use href="#i-building"/></svg></span><h3>Pick a home</h3><p>Choose a building, floor and home, with availability, size, view and price.</p></div>
+      <div class="sf rv d3"><span class="ic"><svg><use href="#i-cube"/></svg></span><h3>See the plan, walk inside</h3><p>Open the floor plan, then walk through the furnished home in 3D.</p></div>
     </div>
-  </div>
-</section>
-
-<!-- ═════════ ROI ═════════ -->
-<section class="sec" id="roi" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="t rv"><span class="eyebrow">Savings calculator</span><h2>See what you'd <em class="accent">save each year.</em></h2></div>
-      <p class="lede rv d1">Compare your current photo spend with the annual Team plan. The estimate assumes one image credit per photo.</p>
-    </div>
-    <div class="roi rv">
-      <div class="roi-in">
-        <div class="rng">
-          <div class="rng-top"><label for="rPhotos">Photos staged per month</label><output id="oPhotos" for="rPhotos">40</output></div>
-          <input class="slider" type="range" id="rPhotos" min="1" max="100" step="1" value="40">
-          <small>Across all your listings, projects or products.</small>
-        </div>
-        <div class="rng">
-          <div class="rng-top"><label for="rCost">What you pay per photo today</label><output id="oCost" for="rCost">$10</output></div>
-          <input class="slider" type="range" id="rCost" min="1" max="80" step="1" value="10">
-          <small>A staging service, a freelancer or a studio shoot.</small>
-        </div>
-      </div>
-      <div class="roi-out dark grain" aria-live="polite">
-        <div><div class="k">Estimated annual savings</div><div class="big" id="oSave">$3,852</div></div>
-        <div class="roi-rows">
-          <div><span>Today, per month</span><b id="oToday">$400</b></div>
-          <div><span>Team, billed yearly</span><b id="roiRate">$948/year</b></div>
-        </div>
-        <a class="btn btn-light" href="#pricing">See what Team includes <svg class="arr"><use href="#i-arrow"/></svg></a>
-      </div>
+    <div class="cx-actions rv">
+      <a class="btn btn-light" href="compound/">Explore the sample compound <svg class="arr"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-line-light" href="#demo" data-plan="Compound Explorer">Talk to us about your project</a>
     </div>
   </div>
 </section>
@@ -1163,11 +1108,12 @@ a.chip-float{text-decoration:none;color:var(--ink)}
       </div>
       <div class="plan rv d2">
         <div class="plan-top"><h3>Enterprise</h3></div>
-        <p class="who">For retailers, portals and large agencies.</p>
+        <p class="who">For developers, retailers, portals and large agencies.</p>
         <div class="price"><b>Custom</b></div>
-        <div class="sub">For 20 seats or more.</div>
+        <div class="sub">For 20 seats or more, or a compound in 3D.</div>
         <ul class="clean ticks">
           <li><svg><use href="#i-check"/></svg>Everything in Team</li>
+          <li><svg><use href="#i-check"/></svg>3D Compound Explorer for your project</li>
           <li><svg><use href="#i-check"/></svg>Volume pricing on seats</li>
           <li><svg><use href="#i-check"/></svg>We set up your catalogue and website button with you</li>
           <li><svg><use href="#i-check"/></svg>Pay yearly by invoice</li>
@@ -1199,10 +1145,10 @@ a.chip-float{text-decoration:none;color:var(--ink)}
       <details><summary>What uses an image credit?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>One successful product upload, room scene, shopper preview or app design uses one Team image credit. Extra seats add 25 credits each month. Paid balances reset on the first of each month at midnight UTC. Unused credits expire at reset.</p></div></details>
       <details><summary>How do I pay, and can I cancel?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Creem, our reseller, shows the available payment methods and applicable tax at checkout and sends the invoices. The owner can manage billing, add seats or cancel from Team account.</p></div></details>
       <details><summary>Can buyers see a 3D walkthrough without the app?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes. With Pro or Team, turn any 3D plan into a public link in <a href="tours/">3D tours</a>. Buyers open it in their browser on a phone or computer, and you can embed it on your listing page. Turn the link off any time.</p></div></details>
+      <details><summary>How do we put our compound in the Compound Explorer?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Send us your masterplan, building heights and unit floor plans. We set it up with you and give you a link and a line of code to add it to your website. Prices and availability can be updated as you sell.</p></div></details>
       <details><summary>Do I need 3D models or a studio photo?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>No. Start with one clear photo that shows the entire product. Review the AI-generated scene against the source photo before sharing it.</p></div></details>
       <details><summary>How fast is it?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Image generation typically takes about a minute. Larger 3D plans can take several minutes.</p></div></details>
       <details><summary>Can I use the images in listings and ads?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes, the images you make are yours to use. For property listings, mark them as "virtually staged" where local rules ask for it.</p></div></details>
-      <details><summary>Does it work in my country?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>The Livinai app is available on iOS and Android. App availability and shopping results vary by country.</p></div></details>
       <details><summary>Can it connect to our website or systems?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes. Every catalogue you publish gives you one line of code that adds a "See it in your room" button to your product pages. Shopper previews are available with Pro and use shared image credits on Team. Using something else? Tell us and we'll help.</p></div></details>
       <details><summary>What happens to our photos?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Livinai processes your uploads to create and deliver the images you request. See our <a href="/privacy/">privacy policy</a>.</p></div></details>
     </div>
@@ -1264,7 +1210,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     <div class="ftr-grid">
       <div><img class="logo" src="/assets/img/wordmark.png" alt="Livinai" width="96" height="26"><p>AI room design, 3D walkthroughs and furniture catalogues for teams that sell spaces.</p></div>
       <div><h4>App</h4><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
-      <div><h4>Business</h4><ul class="clean"><li><a href="/business/" aria-current="page">Livinai for Business</a></li><li><a href="#catalogue">Catalogue Studio</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#demo">Book a demo</a></li></ul></div>
+      <div><h4>Business</h4><ul class="clean"><li><a href="/business/" aria-current="page">Livinai for Business</a></li><li><a href="#catalogue">Catalogue Studio</a></li><li><a href="compound/">Compound Explorer</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#demo">Book a demo</a></li></ul></div>
       <div><h4>Help</h4><ul class="clean"><li><a href="/support/">Support</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="/acceptable-use/">Acceptable use</a></li><li><a href="/refunds/">Refund policy</a></li><li><a href="mailto:business@livinai.app">Contact us</a></li></ul></div>
     </div>
     <img class="ftr-mark" src="/assets/img/wordmark.png" alt="" aria-hidden="true">
@@ -1410,9 +1356,9 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     { k: 'designers', icon: 'i-pen', tab: 'Interior studios', pill: 'For interior designers', title: 'Show clients several directions early.',
       list: ['Compare styles in a client’s own room', 'Preview new wall colours, flooring and finishes', 'Discuss the layout in a 3D walkthrough'],
       stat: '14', statTxt: 'Design styles, from Japandi to Mediterranean.', img: 'living-fireplace.webp', alt: 'Living room with a curved terracotta sofa and travertine fireplace' },
-    { k: 'developers', icon: 'i-building', tab: 'Developers', pill: 'For property developers', title: 'Furnished walkthroughs for every unit type.',
-      list: ['Turn a floor plan into a furnished 3D home', 'Share tours that buyers can open in a browser', 'Embed a tour on a listing or project page'],
-      stat: '3D', statTxt: 'Give buyers a way to explore the layout.', img: 'plan-to-3d.webp', alt: 'Floor plan alongside its furnished 3D walkthrough', link: ['#walkthrough', 'See 3D walkthroughs'] },
+    { k: 'developers', icon: 'i-building', tab: 'Developers', pill: 'For property developers', title: 'Sell the whole compound in 3D.',
+      list: ['A 3D masterplan buyers can fly over and walk through', 'Pick a building, floor and home with live availability', 'Floor plans and furnished 3D tours for every unit type'],
+      stat: '3D', statTxt: 'From the masterplan down to each room.', img: 'compound-aerial.webp', alt: 'Aerial 3D view of a sample compound', link: ['#compound', 'See the Compound Explorer'] },
     { k: 'rentals', icon: 'i-key', tab: 'Rental managers', pill: 'For short-term rental managers', title: 'One look across every unit.',
       list: ['Preview furnishings before buying', 'Try a consistent style across your units', 'Prepare visuals for listing photos and owner reviews'],
       stat: '14 styles', statTxt: 'Compare directions before choosing one.', img: 'bedroom-walnut.webp', alt: 'Warm bedroom with a walnut bed and plum velvet headboard' },
@@ -1977,19 +1923,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     tourStart.focus();
   });
 
-  /* Pricing and savings */
-  const rP = $('#rPhotos'), rC = $('#rCost');
+  /* Pricing */
   const money = cents => Biz.money(cents, plan.currency);
-  function calc() {
-    const n = +rP.value, cost = +rC.value * 100;
-    [rP, rC].forEach(el => el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'));
-    $('#oPhotos').textContent = n;
-    $('#oCost').textContent = money(cost);
-    $('#oToday').textContent = money(n * cost);
-    $('#oSave').textContent = money(Math.max(0, n * cost * 12 - plan.prices.year.team));
-    $('#roiRate').textContent = money(plan.prices.year.team) + '/year';
-  }
-  [rP, rC].forEach(input => input.addEventListener('input', calc));
   function renderPricing() {
     const yearly = billingCycle === 'year';
     const p = plan.prices[billingCycle];
@@ -2002,7 +1937,6 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     $('#teamBuy').href = checkoutReady ? `account/?plan=team&cycle=${billingCycle}` : '#demo';
     $('#teamBuyText').textContent = checkoutReady ? `Start ${plan.trialDays}-day trial` : 'Talk to us about Team';
     $('#teamBuy').dataset.plan = 'Team';
-    calc();
   }
   $$('.toggle button').forEach(button => button.addEventListener('click', () => {
     $$('.toggle button').forEach(item => item.setAttribute('aria-pressed', item === button));
