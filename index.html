@@ -23,86 +23,14 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/business/img/arches-after.webp" fetchpriority="high">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/business/img/arches-after-1200.webp" imagesrcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" fetchpriority="high">
+<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
+<script src="/assets/js/livinai.js?v=2" defer></script>
 <style>
-/* Livinai home page. Self-contained: tokens, layout and components live here. */
-:root{
-  --bg:#faf8f3; --bg-2:#f3eee4; --bg-3:#ebe4d6; --surface:#fff;
-  --ink:#111a15; --ink-2:#2b3530; --muted:#5f6862; --faint:#6f7771;
-  --line:rgba(17,26,21,.09); --line-2:rgba(17,26,21,.16); --line-3:rgba(17,26,21,.3);
-  --green:#164a37; --green-2:#1f5d46; --green-3:#2f7659; --deep:#0e2b21; --deep-2:#0a2019;
-  --sage:#e8eee8; --sage-2:#d2dfd5; --sage-3:#f4f7f4;
-  --gold:#b4874a; --gold-2:#dcc092; --gold-3:#f4e9d6; --gold-ink:#7a5524;
-  --on-dark:#fff; --on-dark-2:rgba(255,255,255,.8); --on-dark-3:rgba(255,255,255,.66); --line-dark:rgba(255,255,255,.14);
-  --r-xl:32px; --r-lg:24px; --r-md:16px; --r-sm:10px;
-  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
-  --sh-2:0 1px 2px rgba(17,26,21,.04),0 16px 40px -16px rgba(17,26,21,.20);
-  --sh-3:0 2px 6px rgba(17,26,21,.04),0 40px 80px -32px rgba(17,26,21,.34);
-  --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --ease:cubic-bezier(.22,.7,.2,1); --wrap:1200px; --gutter:clamp(16px,3vw,32px); --sec-y:clamp(72px,9vw,128px);
-  --hdr:72px;
-  color-scheme:light;
-}
+/* Home page only. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 
-/* base */
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hdr) + 12px)}
-body{margin:0;min-width:320px;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
-::selection{background:var(--gold-2);color:var(--ink)}
-img,svg{display:block;max-width:100%}
-a{color:inherit}
-button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
-.wrap{width:min(var(--wrap),100% - 2*var(--gutter));margin-inline:auto}
-.skip{position:fixed;left:12px;top:12px;z-index:100;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;clip-path:inset(50%)}
-.skip:focus{clip-path:none}
-ul.clean,ol.clean{list-style:none;margin:0;padding:0}
-.nw{white-space:nowrap}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* type */
-h1,h2,h3{margin:0;color:var(--ink);text-wrap:balance}
-h1,h2{font-family:var(--serif);font-weight:350;letter-spacing:-.02em;font-optical-sizing:auto}
-h1{font-size:clamp(2.6rem,6.4vw,5.4rem);line-height:1.02}
-h2{font-size:clamp(2rem,4.2vw,3.4rem);line-height:1.06}
-h3{font-size:1.15rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
-p{margin:0;text-wrap:pretty}
-em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
-.lede{font-size:clamp(1.05rem,1.3vw,1.18rem);line-height:1.6;color:var(--muted);max-width:56ch}
-.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink)}
-.eyebrow::before{content:"";width:18px;height:1px;background:currentColor;opacity:.7}
-
-/* sections */
-.sec{padding:var(--sec-y) 0;position:relative}
-.sec.alt{background:var(--bg-2)}
-.head{display:grid;gap:18px;justify-items:start;max-width:760px;margin-bottom:clamp(40px,5vw,64px)}
-.head.center{justify-items:center;text-align:center;margin-inline:auto}
-.head.center .lede{margin-inline:auto}
-.head.row{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:end;gap:18px 48px}
-.head.row > div{display:grid;gap:18px;justify-items:start}
-@media (max-width:860px){ .head.row{grid-template-columns:1fr} }
-
-/* buttons */
-.btn{--h:52px;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:var(--h);padding:0 24px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:.96rem;line-height:1.2;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .25s var(--ease),border-color .25s,color .25s,transform .25s var(--ease),box-shadow .25s}
-.btn svg{width:16px;height:16px;flex:none;transition:transform .25s var(--ease)}
-.btn:hover svg.arr{transform:translateX(3px)}
-.btn:hover{transform:translateY(-1px)}
-.btn:active{transform:translateY(0) scale(.98)}
-.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px -12px rgba(14,43,33,.7)}
-.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 28px -12px rgba(14,43,33,.75)}
-.btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink)}
-.btn-secondary:hover{border-color:var(--line-3)}
-.btn-light{background:#fff;color:var(--deep)}
-.btn-light:hover{background:var(--gold-3)}
-.btn-ghost-d{border-color:rgba(255,255,255,.3);color:#fff}
-.btn-ghost-d:hover{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.06)}
-.btn-sm{--h:44px;padding:0 18px;font-size:.9rem}
-.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:500;color:var(--green);text-decoration:none}
-.link:hover{text-decoration:underline;text-underline-offset:.22em}
-.link svg{width:15px;height:15px}
-
-/* store badges */
+/* app store badges (hero, download section and footer) */
 .stores{display:flex;flex-wrap:wrap;gap:12px}
 .store{display:inline-flex;align-items:center;gap:11px;height:58px;min-width:176px;padding:0 22px 0 18px;border-radius:16px;background:var(--ink);color:#fff;text-decoration:none;box-shadow:0 12px 28px -16px rgba(17,26,21,.7);transition:background .25s,transform .25s var(--ease),box-shadow .25s}
 .store:hover{background:#000;transform:translateY(-2px);box-shadow:0 18px 32px -16px rgba(17,26,21,.75)}
@@ -111,31 +39,16 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 .store span{text-align:left}
 .store small{display:block;font-size:.66rem;opacity:.78;line-height:1.15;letter-spacing:.01em}
 .store b{display:block;font-size:1.06rem;line-height:1.15;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-
-/* header */
-.hdr{position:sticky;top:0;z-index:50;background:rgba(250,248,243,.78);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
-.hdr.scrolled{border-color:var(--line);box-shadow:0 8px 24px -20px rgba(17,26,21,.4)}
-.hdr-in{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;height:var(--hdr)}
-.brand{display:flex;align-items:center;justify-self:start;min-height:44px;text-decoration:none}
-.brand img{height:26px;width:auto}
-.nav{display:flex;align-items:center;gap:2px}
-.nav a{position:relative;padding:10px 14px;border-radius:999px;text-decoration:none;font-size:.9rem;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color .2s,background .2s}
-.nav a:hover{color:var(--ink);background:rgba(17,26,21,.05)}
-.hdr-cta{display:flex;align-items:center;gap:8px;justify-self:end}
-.menu-btn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:#fff;align-items:center;justify-content:center;cursor:pointer}
-.menu-btn svg{width:20px;height:20px}
-.mnav{display:none}
-@media (max-width:900px){
-  .hdr-in{grid-template-columns:1fr auto}
-  .nav{display:none}
-  .menu-btn{display:inline-flex}
-  .hdr-cta .btn{display:none}
-  .mnav{position:fixed;inset:var(--hdr) 0 auto;display:grid;max-height:calc(100dvh - var(--hdr));overflow:auto;padding:8px var(--gutter) 24px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:var(--sh-2);opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s .25s}
-  .mnav.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .25s var(--ease),transform .25s var(--ease)}
-  .mnav a:not(.btn){display:flex;justify-content:space-between;align-items:center;min-height:60px;border-bottom:1px solid var(--line);text-decoration:none;font-family:var(--serif);font-size:1.4rem;font-weight:350;letter-spacing:-.01em}
-  .mnav a svg{width:18px;height:18px;color:var(--faint)}
-  .mnav .btn{margin-top:20px}
+@media (max-width:640px){
+  .store{min-width:0;flex:1 1 140px;justify-content:center;gap:9px;padding:0 12px}
+  .store b{font-size:1rem}
 }
+
+.ftr .stores{margin-top:22px}
+.ftr .store{height:48px;min-width:0;padding:0 16px 0 14px;background:rgba(255,255,255,.08);border:1px solid var(--line-dark);box-shadow:none}
+.ftr .store:hover{background:rgba(255,255,255,.14)}
+.ftr .store svg{width:20px;height:20px}
+.ftr .store b{font-size:.94rem}
 
 /* hero */
 .hero{position:relative;padding:clamp(40px,6vw,84px) 0 clamp(56px,7vw,104px);overflow:hidden;isolation:isolate}
@@ -168,7 +81,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 .switch button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-size:.88rem;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
 .switch button:hover{color:var(--ink)}
 .switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.float{position:absolute;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);box-shadow:var(--sh-2);font-size:.84rem;color:var(--ink-2);pointer-events:none;animation:bob 7s ease-in-out infinite}
+.float{position:absolute;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.8);box-shadow:var(--sh-2);font-size:.84rem;color:var(--ink-2);pointer-events:none;animation:bob 7s ease-in-out infinite;will-change:transform}
 .float b{display:block;font-weight:600;color:var(--ink);font-size:.86rem}
 .float small{display:block;color:var(--muted);font-size:.76rem}
 .float .sw{display:flex}
@@ -186,20 +99,16 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
   .ba{border-radius:18px;aspect-ratio:4/3}
   .ba .lbl{top:10px;height:26px;font-size:.64rem}.ba .lbl.l{left:10px}.ba .lbl.r{right:10px}
   .switch button{padding:0 12px;font-size:.82rem}
-  .store{min-width:0;flex:1 1 140px;justify-content:center;gap:9px;padding:0 12px}
-  .store b{font-size:1rem}
 }
 
-/* cards */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);transition:box-shadow .4s var(--ease),transform .4s var(--ease)}
-.card.lift:hover{box-shadow:var(--sh-2);transform:translateY(-3px)}
+/* tags */
 .tag{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:.76rem;font-weight:500;background:var(--sage);color:var(--green)}
 .tag.gold{background:var(--gold-3);color:var(--gold-ink)}
 
 /* features bento */
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-.tile{display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-.tile figure{margin:0;overflow:hidden;background:var(--bg-3);aspect-ratio:4/3}
+.tile{display:grid;grid-template-rows:auto 1fr}
+.tile figure{margin:0;overflow:hidden;border-radius:calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;background:var(--bg-3);aspect-ratio:4/3}
 .tile figure img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .tile:hover figure img{transform:scale(1.03)}
 .tile figure.plan{background:#faf0ea}
@@ -216,9 +125,6 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 .edits li:first-child{border-top:0}
 .edits b{display:block;font-weight:600;font-size:.98rem;margin-bottom:2px}
 .edits div > span{display:block;color:var(--muted);font-size:.9rem;line-height:1.5}
-.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--sage);color:var(--green)}
-.ic svg{width:22px;height:22px}
-.ic.gold{background:var(--gold-3);color:var(--gold-ink)}
 @media (max-width:1000px){
   .t-int,.t-ext{grid-column:span 6}
   .t-gar,.t-plan{grid-column:span 6}
@@ -308,7 +214,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 .walk-media{position:relative;justify-self:center;width:100%;max-width:540px}
 .walk-media .frame{border-radius:var(--r-xl);overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.6);border:1px solid var(--line-dark)}
 .walk-media img{width:100%;height:auto}
-.walk-media::before{content:"";position:absolute;inset:8% -10% -6%;z-index:-1;background:radial-gradient(closest-side,rgba(220,192,146,.25),transparent);filter:blur(10px)}
+.walk-media::before{content:"";position:absolute;inset:4% -14% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(220,192,146,.22),rgba(220,192,146,.08) 55%,transparent)}
 .walk-stats{display:grid;grid-template-columns:repeat(3,auto);gap:12px 32px;padding-top:22px;margin-top:4px;border-top:1px solid var(--line-dark);width:100%}
 .walk-stats div{display:grid;gap:2px}
 .walk-stats b{font-family:var(--serif);font-weight:350;font-size:1.6rem;color:#fff;line-height:1.1}
@@ -354,30 +260,8 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 .get .stores{justify-content:center}
 .get .lede{margin-inline:auto}
 
-/* footer */
-.ftr{position:relative;overflow:hidden;isolation:isolate;background:var(--deep);color:var(--on-dark-2);padding:clamp(64px,8vw,96px) 0 32px}
-.ftr::before{content:"";position:absolute;width:760px;height:760px;right:-260px;top:-380px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(180,135,74,.22),transparent)}
-.ftr-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:32px}
-.ftr .logo{height:28px;width:auto;margin-bottom:18px;filter:brightness(0) invert(1)}
-.ftr p{color:var(--on-dark-3);font-size:.94rem;max-width:32ch}
-.ftr .stores{margin-top:22px}
-.ftr .store{height:48px;min-width:0;padding:0 16px 0 14px;background:rgba(255,255,255,.08);border:1px solid var(--line-dark);box-shadow:none}
-.ftr .store:hover{background:rgba(255,255,255,.14)}
-.ftr .store svg{width:20px;height:20px}
-.ftr .store b{font-size:.94rem}
-.ftr h2{font-family:var(--sans);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-2);font-weight:600;margin-bottom:12px}
-.ftr ul a{display:inline-flex;align-items:center;min-height:36px;color:var(--on-dark-2);text-decoration:none;font-size:.94rem;transition:color .2s}
-.ftr ul a:hover{color:#fff}
-.ftr-bottom{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line-dark);font-size:.84rem;color:var(--on-dark-3)}
-@media (max-width:800px){ .ftr-grid{grid-template-columns:1fr 1fr} .ftr-grid > div:first-child{grid-column:1/-1} .ftr ul a{min-height:44px} }
-
-/* motion */
-.js .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
-.js .reveal.in{opacity:1;transform:none}
+/* reduced motion: show the style names as a still list */
 @media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .js .reveal{opacity:1;transform:none}
   .marquee ul{flex-wrap:wrap;width:auto;justify-content:center}
   .marquee ul li[aria-hidden]{display:none}
   .marquee{-webkit-mask-image:none;mask-image:none}
@@ -409,7 +293,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 
 <header class="hdr">
   <div class="wrap hdr-in">
-    <a class="brand" href="/" aria-label="Livinai home"><img src="/assets/img/wordmark.png" alt="Livinai" width="96" height="26"></a>
+    <a class="brand" href="/" aria-label="Livinai home"><img src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26"></a>
     <nav class="nav" aria-label="Main">
       <a href="/#features">Features</a>
       <a href="/#how">How it works</a>
@@ -452,7 +336,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
       </div>
     </div>
 
-    <div class="stage-wrap">
+    <div class="stage-wrap" data-offscreen-pause>
       <div class="float f1" aria-hidden="true">
         <span class="sw"><i style="background:#e9dfcf"></i><i style="background:#7d3b2c"></i><i style="background:#5b6b3a"></i><i style="background:#b4874a"></i></span>
         <span><b>Your colours</b><small>Pick a palette or keep yours</small></span>
@@ -463,8 +347,8 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
       </div>
       <div class="stage">
         <div class="ba" id="heroBa" data-ba>
-          <img class="after" src="/business/img/arches-after.webp" alt="The same arched hall furnished with a curved cream sofa, olive velvet chair and marble table" width="1600" height="900" fetchpriority="high">
-          <img class="before" src="/business/img/arches-before.webp" alt="An empty hall with arched windows and lit niches" width="1600" height="900">
+          <img class="after" src="/business/img/arches-after-1200.webp" srcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" sizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" alt="The same arched hall furnished with a curved cream sofa, olive velvet chair and marble table" width="1600" height="900" fetchpriority="high" decoding="async">
+          <img class="before" src="/business/img/arches-before-1200.webp" srcset="/business/img/arches-before-800.webp 800w, /business/img/arches-before-1200.webp 1200w, /business/img/arches-before.webp 1600w" sizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" alt="An empty hall with arched windows and lit niches" width="1600" height="900" decoding="async">
           <span class="lbl l">Before</span><span class="lbl r">After</span>
           <span class="line" aria-hidden="true"></span>
           <span class="knob" aria-hidden="true"><svg><use href="#i-drag"/></svg></span>
@@ -472,9 +356,9 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
         </div>
       </div>
       <div class="switch" role="group" aria-label="Choose an example" data-switch="#heroBa">
-        <button type="button" aria-pressed="true" data-before="/business/img/arches-before.webp" data-before-alt="An empty hall with arched windows and lit niches" data-after="/business/img/arches-after.webp" data-after-alt="The same arched hall furnished with a curved cream sofa, olive velvet chair and marble table">Living room</button>
-        <button type="button" aria-pressed="false" data-before="/business/img/us-before.webp" data-before-alt="An empty family room with bay windows" data-after="/business/img/us-after.webp" data-after-alt="The same family room with soft sofas and a stone coffee table">Family room</button>
-        <button type="button" aria-pressed="false" data-before="/business/img/dubai-before.webp" data-before-alt="An empty double-height open-plan space" data-after="/business/img/dubai-after.webp" data-after-alt="The same open-plan space furnished with curved sofas">Open plan</button>
+        <button type="button" aria-pressed="true" data-before-srcset="/business/img/arches-before-800.webp 800w, /business/img/arches-before-1200.webp 1200w, /business/img/arches-before.webp 1600w" data-after-srcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" data-before="/business/img/arches-before.webp" data-before-alt="An empty hall with arched windows and lit niches" data-after="/business/img/arches-after.webp" data-after-alt="The same arched hall furnished with a curved cream sofa, olive velvet chair and marble table">Living room</button>
+        <button type="button" aria-pressed="false" data-before-srcset="/business/img/us-before-720.webp 720w, /business/img/us-before.webp 1080w" data-after-srcset="/business/img/us-after-720.webp 720w, /business/img/us-after.webp 1080w" data-before="/business/img/us-before.webp" data-before-alt="An empty family room with bay windows" data-after="/business/img/us-after.webp" data-after-alt="The same family room with soft sofas and a stone coffee table">Family room</button>
+        <button type="button" aria-pressed="false" data-before-srcset="/business/img/dubai-before-720.webp 720w, /business/img/dubai-before.webp 1080w" data-after-srcset="/business/img/dubai-after-720.webp 720w, /business/img/dubai-after.webp 1080w" data-before="/business/img/dubai-before.webp" data-before-alt="An empty double-height open-plan space" data-after="/business/img/dubai-after.webp" data-after-alt="The same open-plan space furnished with curved sofas">Open plan</button>
       </div>
     </div>
   </div>
@@ -492,19 +376,19 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
     </div>
     <div class="bento">
       <article class="card lift tile t-int reveal">
-        <figure><img src="/business/img/living-fireplace.webp" alt="A redesigned living room with a curved terracotta sofa and travertine fireplace" width="1200" height="904" loading="lazy"></figure>
+        <figure><img src="/business/img/living-fireplace-960.webp" srcset="/business/img/living-fireplace-640.webp 640w, /business/img/living-fireplace-960.webp 960w, /business/img/living-fireplace.webp 1200w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 700px" alt="A redesigned living room with a curved terracotta sofa and travertine fireplace" width="1200" height="904" loading="lazy" decoding="async"></figure>
         <div class="body"><span class="tag">From a room photo</span><h3>Interior design</h3><p>Choose the room type, style and colours. Livinai keeps your walls and windows and restyles everything else.</p></div>
       </article>
       <article class="card lift tile t-ext reveal" style="--d:.08s">
-        <figure><img src="/assets/img/home/exterior-facade.webp" alt="A two-storey home with a warm stone facade, oak cladding and a planted front garden" width="1400" height="933" loading="lazy"></figure>
+        <figure><img src="/assets/img/home/exterior-facade-960.webp" srcset="/assets/img/home/exterior-facade-640.webp 640w, /assets/img/home/exterior-facade-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 500px" alt="A two-storey home with a warm stone facade, oak cladding and a planted front garden" width="1400" height="933" loading="lazy" decoding="async"></figure>
         <div class="body"><span class="tag">From an outdoor photo</span><h3>Exterior design</h3><p>Try new facades, materials and colours on a house or building before you call a builder.</p></div>
       </article>
       <article class="card lift tile t-gar reveal">
-        <figure><img src="/assets/img/home/garden.webp" alt="A designed garden with a stone path, olive trees, grasses and a long reflecting pool" width="1400" height="933" loading="lazy"></figure>
+        <figure><img src="/assets/img/home/garden-960.webp" srcset="/assets/img/home/garden-640.webp 640w, /assets/img/home/garden-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 400px" alt="A designed garden with a stone path, olive trees, grasses and a long reflecting pool" width="1400" height="933" loading="lazy" decoding="async"></figure>
         <div class="body"><span class="tag">From an outdoor photo</span><h3>Gardens and balconies</h3><p>Plan planting, paving and outdoor seating for a garden, terrace or balcony.</p></div>
       </article>
       <article class="card lift tile t-plan reveal" style="--d:.08s">
-        <figure class="plan"><img src="/business/img/plan-to-3d.webp" alt="A floor plan turning into a furnished 3D room" width="840" height="486" loading="lazy"></figure>
+        <figure class="plan"><img src="/business/img/plan-to-3d.webp" alt="A floor plan turning into a furnished 3D room" width="840" height="486" loading="lazy" decoding="async"></figure>
         <div class="body"><span class="tag">From a floor plan</span><h3>3D walkthrough</h3><p>Draw your rooms, give each one a type and style, then walk through the furnished result.</p></div>
       </article>
       <article class="card lift tile t-edit reveal" style="--d:.16s">
@@ -546,7 +430,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
       <p class="lede">Start from 14 design styles, or write your own. Use them on any room, outside space or garden.</p>
     </div>
   </div>
-  <div class="marquee reveal" aria-label="Design styles">
+  <div class="marquee reveal" aria-label="Design styles" data-offscreen-pause>
     <ul class="clean">
       <li>Modern</li><li>Japandi</li><li>Mediterranean</li><li>Scandinavian</li><li>Mid-Century Modern</li><li>Minimalist</li><li>Rustic</li><li>Bohemian</li><li>Classic</li><li>Cozy</li><li>Industrial</li><li>Traditional</li><li>Contemporary</li><li>Tropical</li><li class="own">Your own style</li>
       <li aria-hidden="true">Modern</li><li aria-hidden="true">Japandi</li><li aria-hidden="true">Mediterranean</li><li aria-hidden="true">Scandinavian</li><li aria-hidden="true">Mid-Century Modern</li><li aria-hidden="true">Minimalist</li><li aria-hidden="true">Rustic</li><li aria-hidden="true">Bohemian</li><li aria-hidden="true">Classic</li><li aria-hidden="true">Cozy</li><li aria-hidden="true">Industrial</li><li aria-hidden="true">Traditional</li><li aria-hidden="true">Contemporary</li><li aria-hidden="true">Tropical</li><li aria-hidden="true" class="own">Your own style</li>
@@ -554,13 +438,13 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
   </div>
   <div class="wrap">
     <div class="gallery reveal">
-      <figure><img src="/business/img/living-burgundy.webp" alt="Living room with a curved burgundy velvet sofa and abstract art" width="900" height="1125" loading="lazy"><figcaption>Living room</figcaption></figure>
-      <figure><img src="/business/img/bedroom-walnut.webp" alt="Warm bedroom with a walnut bed and plum velvet headboard" width="900" height="1125" loading="lazy"><figcaption>Bedroom</figcaption></figure>
-      <figure><img src="/business/img/scene-kitchen.webp" alt="Light oak kitchen with a fluted island and a round dining table" width="900" height="1125" loading="lazy"><figcaption>Kitchen</figcaption></figure>
-      <figure><img src="/business/img/scene-bathroom.webp" alt="Stone bathroom with a freestanding bathtub under an arch" width="900" height="1125" loading="lazy"><figcaption>Bathroom</figcaption></figure>
-      <figure class="wide"><img src="/assets/img/home/garden.webp" alt="Garden with a stone path, olive trees and a reflecting pool" width="1400" height="933" loading="lazy"><figcaption>Garden</figcaption></figure>
-      <figure><img src="/business/img/scene-terrace.webp" alt="Rooftop terrace with a fire pit at sunset" width="900" height="1125" loading="lazy"><figcaption>Terrace</figcaption></figure>
-      <figure><img src="/business/img/scene-villa.webp" alt="Modern stone villa exterior with olive trees and a pool" width="900" height="1125" loading="lazy"><figcaption>Exterior</figcaption></figure>
+      <figure><img src="/business/img/living-burgundy-720.webp" srcset="/business/img/living-burgundy-480.webp 480w, /business/img/living-burgundy-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Living room with a curved burgundy velvet sofa and abstract art" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Living room</figcaption></figure>
+      <figure><img src="/business/img/bedroom-walnut-720.webp" srcset="/business/img/bedroom-walnut-480.webp 480w, /business/img/bedroom-walnut-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Warm bedroom with a walnut bed and plum velvet headboard" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
+      <figure><img src="/business/img/scene-kitchen-720.webp" srcset="/business/img/scene-kitchen-480.webp 480w, /business/img/scene-kitchen-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Light oak kitchen with a fluted island and a round dining table" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Kitchen</figcaption></figure>
+      <figure><img src="/business/img/scene-bathroom-720.webp" srcset="/business/img/scene-bathroom-480.webp 480w, /business/img/scene-bathroom-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Stone bathroom with a freestanding bathtub under an arch" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
+      <figure class="wide"><img src="/assets/img/home/garden-960.webp" srcset="/assets/img/home/garden-640.webp 640w, /assets/img/home/garden-960.webp 960w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(100vw - 48px), 600px" alt="Garden with a stone path, olive trees and a reflecting pool" width="1400" height="933" loading="lazy" decoding="async"><figcaption>Garden</figcaption></figure>
+      <figure><img src="/business/img/scene-terrace-720.webp" srcset="/business/img/scene-terrace-480.webp 480w, /business/img/scene-terrace-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Rooftop terrace with a fire pit at sunset" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Terrace</figcaption></figure>
+      <figure><img src="/business/img/scene-villa-720.webp" srcset="/business/img/scene-villa-480.webp 480w, /business/img/scene-villa-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Modern stone villa exterior with olive trees and a pool" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Exterior</figcaption></figure>
     </div>
   </div>
 </section>
@@ -568,9 +452,9 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 <!-- Shop the look -->
 <section class="sec" id="shop">
   <div class="wrap split">
-    <div class="shop-media reveal">
+    <div class="shop-media reveal" data-offscreen-pause>
       <div class="frame">
-        <img src="/business/img/living-olive.webp" alt="A living room with an olive velvet sofa, walnut coffee table and rust armchair, with the key pieces marked" width="900" height="1125" loading="lazy">
+        <img src="/business/img/living-olive-720.webp" srcset="/business/img/living-olive-480.webp 480w, /business/img/living-olive-720.webp 720w, /business/img/living-olive-900.webp 900w" sizes="(max-width:600px) calc(100vw - 32px), 520px" alt="A living room with an olive velvet sofa, walnut coffee table and rust armchair, with the key pieces marked" width="900" height="1125" loading="lazy" decoding="async">
         <span class="spot" style="left:21%;top:57%"><i></i><span>Velvet sofa</span></span>
         <span class="spot" style="left:42%;top:79%"><i></i><span>Walnut table</span></span>
         <span class="spot left" style="left:90%;top:63%"><i></i><span>Armchair</span></span>
@@ -614,7 +498,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
       </div>
     </div>
     <div class="walk-media reveal" style="--d:.1s">
-      <div class="frame"><img src="/business/img/walkthrough-app.webp" alt="The Livinai app showing a 3D walkthrough of a furnished living room" width="900" height="1024" loading="lazy"></div>
+      <div class="frame"><img src="/business/img/walkthrough-app-900.webp" srcset="/business/img/walkthrough-app-560.webp 560w, /business/img/walkthrough-app-900.webp 900w" sizes="(max-width:500px) calc(100vw - 32px), (max-width:900px) 460px, 540px" alt="The Livinai app showing a 3D walkthrough of a furnished living room" width="900" height="1024" loading="lazy" decoding="async"></div>
     </div>
   </div>
 </section>
@@ -635,7 +519,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
           <a class="btn btn-secondary" href="/business/#demo">Book a demo</a>
         </div>
       </div>
-      <figure><img src="/business/img/sweden-after.webp" alt="An apartment living room virtually staged with a cream sofa and travertine table" width="1080" height="564" loading="lazy"></figure>
+      <figure><img src="/business/img/sweden-after.webp" srcset="/business/img/sweden-after-720.webp 720w, /business/img/sweden-after.webp 1080w" sizes="(max-width:900px) calc(100vw - 32px), 600px" alt="An apartment living room virtually staged with a cream sofa and travertine table" width="1080" height="564" loading="lazy" decoding="async"></figure>
     </div>
   </div>
 </section>
@@ -663,7 +547,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 <section class="sec" id="download">
   <div class="wrap">
     <div class="get reveal">
-      <img class="appicon" src="/assets/img/icon.png" alt="" width="84" height="84" loading="lazy">
+      <img class="appicon" src="/assets/img/icon-168.webp" alt="" width="84" height="84" loading="lazy" decoding="async">
       <h2>Start designing <em class="ac">today</em></h2>
       <p class="lede">Download Livinai for iPhone or Android and get 2 free designs.</p>
       <div class="stores">
@@ -680,7 +564,7 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
   <div class="wrap">
     <div class="ftr-grid">
       <div>
-        <img class="logo" src="/assets/img/wordmark.png" alt="Livinai" width="103" height="28" loading="lazy">
+        <img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="103" height="28" loading="lazy">
         <p>AI interior design, exterior design and 3D walkthroughs, in your pocket.</p>
         <div class="stores">
           <a class="store" href="https://apps.apple.com/app/id6800486898" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
@@ -696,37 +580,9 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
 </footer>
 
 <script>
-/* Livinai home: header, mobile menu, before/after slider, examples, reveal, year. */
+/* Home page: before/after slider and example switcher. Header, menu, reveal and year are in /assets/js/livinai.js. */
 (function () {
-  var doc = document.documentElement;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  var hdr = document.querySelector('.hdr');
-  if (hdr) {
-    var onScroll = function () { hdr.classList.toggle('scrolled', window.scrollY > 8); };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-  }
-
-  // Mobile menu
-  var btn = document.getElementById('menuBtn');
-  var menu = document.getElementById('mnav');
-  if (btn && menu) {
-    var setMenu = function (open) {
-      menu.classList.toggle('open', open);
-      menu.inert = !open;
-      btn.setAttribute('aria-expanded', String(open));
-      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    };
-    setMenu(false);
-    btn.addEventListener('click', function () { setMenu(!menu.classList.contains('open')); });
-    menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); btn.focus(); } });
-    document.addEventListener('pointerdown', function (e) {
-      if (menu.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target)) setMenu(false);
-    });
-    window.addEventListener('resize', function () { if (window.innerWidth > 900 && menu.classList.contains('open')) setMenu(false); });
-  }
 
   // Before / after sliders
   document.querySelectorAll('[data-ba]').forEach(function (ba) {
@@ -768,32 +624,34 @@ em.ac{font-style:italic;font-weight:300;color:var(--green-2)}
     if (!ba) return;
     var before = ba.querySelector('.before');
     var after = ba.querySelector('.after');
-    var load = function (src) { return new Promise(function (res) { var i = new Image(); i.onload = i.onerror = res; i.src = src; }); };
+    // Each example has a srcset, so phones fetch the small files. Loading uses the same sizes as the slider.
+    var load = function (src, srcset) {
+      return new Promise(function (res) {
+        var i = new Image(); i.onload = i.onerror = res;
+        if (srcset) { i.sizes = after.sizes; i.srcset = srcset; }
+        i.src = src;
+      });
+    };
+    var show = function (img, src, srcset, alt) { if (srcset) img.srcset = srcset; img.src = src; img.alt = alt; };
+    // Fetch the other examples once someone shows interest in the switcher (not on page load).
+    var warmed = false;
+    var warm = function () {
+      if (warmed) return; warmed = true;
+      group.querySelectorAll('button').forEach(function (b) { load(b.dataset.after, b.dataset.afterSrcset); load(b.dataset.before, b.dataset.beforeSrcset); });
+    };
+    ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { group.addEventListener(ev, warm, { once: true, passive: true }); });
     group.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || b.getAttribute('aria-pressed') === 'true') return;
       group.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       ba.classList.add('swapping');
-      Promise.all([load(b.dataset.after), load(b.dataset.before)]).then(function () {
-        after.src = b.dataset.after; after.alt = b.dataset.afterAlt;
-        before.src = b.dataset.before; before.alt = b.dataset.beforeAlt;
+      Promise.all([load(b.dataset.after, b.dataset.afterSrcset), load(b.dataset.before, b.dataset.beforeSrcset)]).then(function () {
+        show(after, b.dataset.after, b.dataset.afterSrcset, b.dataset.afterAlt);
+        show(before, b.dataset.before, b.dataset.beforeSrcset, b.dataset.beforeAlt);
         setTimeout(function () { ba.classList.remove('swapping'); }, 30);
       });
     });
   });
-
-  // Reveal on scroll
-  var items = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window && items.length && !reduce) {
-    doc.classList.add('js');
-    items.forEach(function (el) { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('in'); });
-    var rio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); rio.unobserve(en.target); } });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    items.forEach(function (el) { rio.observe(el); });
-  }
-
-  document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
 </script>
 </body>

@@ -13,48 +13,16 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
 <link rel="stylesheet" href="/business/signin.css">
-<link rel="stylesheet" href="/business/workspace.css">
+<link rel="stylesheet" href="/business/workspace.css?v=2">
+<script src="/assets/js/livinai.js?v=2" defer></script>
 <style>
-:root{
-  --bg:#faf8f3; --bg-2:#f3eee4; --bg-3:#ebe4d6; --surface:#fff;
-  --ink:#111a15; --ink-2:#2b3530; --muted:#5f6862; --faint:#6f7771;
-  --line:rgba(17,26,21,.09); --line-2:rgba(17,26,21,.16); --line-3:rgba(17,26,21,.3);
-  --green:#164a37; --green-2:#1f5d46; --green-3:#2f7659; --deep:#0e2b21; --deep-2:#0a2019;
-  --sage:#e8eee8; --sage-2:#d2dfd5; --sage-3:#f4f7f4;
-  --gold:#b4874a; --gold-2:#dcc092; --gold-3:#f4e9d6; --gold-ink:#7a5524;
-  --on-dark:#fff; --on-dark-2:rgba(255,255,255,.8); --on-dark-3:rgba(255,255,255,.66); --line-dark:rgba(255,255,255,.14);
-  --r-xl:32px; --r-lg:24px; --r-md:16px; --r-sm:10px;
-  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
-  --sh-2:0 1px 2px rgba(17,26,21,.04),0 16px 40px -16px rgba(17,26,21,.20);
-  --sh-3:0 2px 6px rgba(17,26,21,.04),0 40px 80px -32px rgba(17,26,21,.34);
-  --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --ease:cubic-bezier(.22,.7,.2,1); --gutter:clamp(16px,3vw,32px);
-  --danger:#8a3a2c; --danger-bg:#fbefec;
-}
-body{background:var(--bg)}
-.wrap{width:min(var(--wrap),calc(100% - 2 * var(--gutter)))}
-:focus-visible{outline:2px solid var(--green-3);outline-offset:3px;border-radius:8px}
-
-/* header: translucent glass, a line once scrolled */
-.hdr{background:rgba(250,248,243,.78);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid transparent}
-.hdr.scrolled{border-bottom-color:var(--line)}
-.brand span{font-size:.68rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-left:12px;margin-left:12px;border-left:1px solid var(--line-2);line-height:1.2}
-.hdr-cta .btn{--h:44px}
-@media (max-width:1000px){
-  .mnav{padding:8px var(--gutter) 28px}
-  .mnav a:not(.btn){min-height:60px;padding:0 2px;font-family:var(--serif);font-size:1.3rem;font-weight:400;letter-spacing:-.01em}
-  .mnav .btn{--h:52px;width:100%;margin-top:20px}
-}
-
+/* Page styles. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css;
+   parts shared by the account and tours pages are in /business/workspace.css. */
+:root{--danger:#8a3a2c; --danger-bg:#fbefec}
 /* buttons */
-.btn{--h:52px}
-.btn-sm{--h:44px}
-.btn-primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px -12px rgba(22,74,55,.7)}
-.btn-primary:hover{background:var(--green-2);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 28px -12px rgba(22,74,55,.75)}
-.btn-secondary:hover{border-color:var(--line-3);transform:translateY(-1px)}
 .btn:disabled:hover{transform:none}
 .acc .panel .btn{height:var(--h);min-height:0;padding-block:0}
 @media (max-width:440px){.acc .panel .btn{height:auto;min-height:var(--h);padding-block:10px}}
@@ -71,8 +39,6 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
   radial-gradient(900px 420px at 92% -8%,rgba(220,192,146,.26),transparent 62%),
   radial-gradient(760px 380px at -8% 0%,rgba(210,223,213,.6),transparent 60%),
   var(--bg)}
-.eyebrow{font-size:.72rem;letter-spacing:.16em;color:var(--gold-ink)}
-.eyebrow::before{background:var(--gold)}
 .acc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 24px;margin-bottom:clamp(24px,3vw,36px)}
 .acc-head h1{margin-top:14px;font-size:clamp(2.3rem,5vw,3.6rem);font-weight:350;letter-spacing:-.02em;line-height:1.02}
 .acc-head h1 em{font-style:italic;font-weight:300;color:var(--green-2)}
@@ -83,7 +49,6 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 @media (max-width:600px){.who .mini{min-height:44px}}
 
 /* cards and panels */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
 .panel{padding:clamp(22px,3.2vw,36px)}
 .panel + .panel{margin-top:20px}
 .panel h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-family:var(--sans);font-size:1.2rem;font-weight:600;letter-spacing:-.012em;line-height:1.3;margin-bottom:6px}
@@ -150,40 +115,6 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:10px;max-width:min(460px,calc(100% - 32px));padding:14px 20px;border-radius:14px;background:var(--deep);border:1px solid var(--line-dark);color:#fff;font-size:.93rem;font-weight:500;box-shadow:var(--sh-3);opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:opacity .3s var(--ease),transform .3s var(--ease)}
 .toast::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--gold-2)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-
-/* footer: deep green with a soft gold glow */
-.ftr{position:relative;overflow:hidden;border-top:0;padding:clamp(64px,8vw,96px) 0 32px;color:var(--on-dark-2)}
-.ftr .logo{filter:brightness(0) invert(1);opacity:.95}
-.ftr p{color:var(--on-dark-3)}
-.ftr h2{color:var(--gold-2)}
-.ftr ul a{color:var(--on-dark-2);transition:color .2s}
-.ftr ul a:hover,.ftr ul a[aria-current="page"]{color:#fff}
-.ftr-bottom{border-top-color:var(--line-dark);color:var(--on-dark-3)}
-.ftr :focus-visible{outline-color:var(--gold-2)}
-
-/* header and footer: match the home page */
-.hdr{transition:border-color .3s,box-shadow .3s}
-.hdr.scrolled{box-shadow:0 8px 24px -20px rgba(17,26,21,.4)}
-.brand{min-height:44px}
-.nav{gap:2px;padding:0;border:0;border-radius:0;background:none}
-.nav a{padding:10px 14px;font-size:.9rem;color:var(--ink-2)}
-.nav a:hover{color:var(--ink);background:rgba(17,26,21,.05)}
-.nav a[aria-current="page"]{color:var(--green);background:rgba(22,74,55,.07);box-shadow:none}
-.menu-btn svg{width:20px;height:20px}
-@media (max-width:1000px){
-  .mnav{max-height:calc(100dvh - var(--hdr));overflow:auto;visibility:hidden;transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s .25s}
-  .mnav.open{visibility:visible;transition:opacity .25s var(--ease),transform .25s var(--ease)}
-  .mnav a:not(.btn){font-size:1.4rem;font-weight:350;padding:0}
-  .mnav a svg{width:18px;height:18px}
-}
-.ftr{isolation:isolate;background:var(--deep)}
-.ftr::before{content:"";position:absolute;width:760px;height:760px;right:-260px;top:-380px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(180,135,74,.22),transparent)}
-.ftr .logo{height:28px;margin-bottom:18px}
-.ftr p{font-size:.94rem}
-.ftr h2{letter-spacing:.16em;margin-bottom:12px}
-.ftr ul a{display:inline-flex;align-items:center;min-height:36px;padding:0;font-size:.94rem}
-.ftr-bottom{margin-top:56px;padding-top:24px;font-size:.84rem}
-@media (max-width:800px){.ftr ul a{min-height:44px}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -257,7 +188,7 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 
 <header class="hdr">
   <div class="wrap hdr-in">
-    <a class="brand" href="/" aria-label="Livinai home"><img src="/assets/img/wordmark.png" alt="Livinai" width="96" height="26"><span>Business</span></a>
+    <a class="brand" href="/" aria-label="Livinai home"><img src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26"><span>Business</span></a>
     <nav class="nav" aria-label="Main">
       <a href="/business/">Overview</a>
       <a href="/business/#catalogue">Catalogue Studio</a>
@@ -299,7 +230,7 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 <footer class="ftr">
   <div class="wrap">
     <div class="ftr-grid">
-      <div><img class="logo" src="/assets/img/wordmark.png" alt="Livinai" width="96" height="26"><p>AI room design, 3D walkthroughs and furniture catalogues for teams that sell spaces.</p></div>
+      <div><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26"><p>AI room design, 3D walkthroughs and furniture catalogues for teams that sell spaces.</p></div>
       <div><h2>App</h2><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
       <div><h2>Business</h2><ul class="clean"><li><a href="/business/">Livinai for Business</a></li><li><a href="/business/#catalogue">Catalogue Studio</a></li><li><a href="/business/#pricing">Pricing</a></li><li><a href="/business/account/">Team account</a></li></ul></div>
       <div><h2>Help</h2><ul class="clean"><li><a href="/support/">Support</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="mailto:business@livinai.app">Contact us</a></li></ul></div>
@@ -310,7 +241,6 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/assets/site.js" defer></script>
 <script src="/business/biz.js?v=catalogue-3"></script>
 <script>
 (() => {

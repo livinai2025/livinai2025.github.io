@@ -11,4 +11,4 @@ Public website for Livinai, served by GitHub Pages at https://livinai.app
 | `/privacy/` | Privacy policy |
 | `/404.html` | Not found |
 
-Shared design system: `assets/site.css` and `assets/site.js`. Icons come from the app icon (`assets/images/icon-square.png` in the app repo).
+Shared design system: `assets/css/livinai.css` (tokens, type, buttons, header, phone menu, footer, cards, reveal) and `assets/js/livinai.js` (header scroll state, phone menu, reveal, footer year). Every site page links both; page-only styles stay inline. After changing either file, bump the `?v=` number in every page that links it. The app-like pages (`/3d/`, `/business/compound/`, `/business/c/`, `/business/try/`) do not use them. Icons come from the app icon (`assets/images/icon-square.png` in the app repo).

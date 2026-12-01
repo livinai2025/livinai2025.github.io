@@ -1,4 +1,5 @@
-.wrap{width:min(var(--wrap),calc(100% - 2 * clamp(14px,3vw,32px)))}
+/* Business workspace pages (team account, 3D tours). */
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .acc :is(.card,.panel,.center,.buy,.sum,.kpi,.tbl-wrap,.tours,.tour,.f,.inv,.linkbox){min-width:0}
 .acc :is(h1,h2,h3,p,.who,.tour .meta,.tbl td){overflow-wrap:anywhere}
 .acc .gbox{width:100%}
