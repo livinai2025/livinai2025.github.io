@@ -7,13 +7,14 @@ export const COMPOUND = {
 };
 
 // Perimeter wall and the gate in its south side.
-export const WALL = { x0: -140, x1: 140, z0: -110, z1: 110, gate: [-13, 13], h: 2.6 };
+export const WALL = { x0: -140, x1: 140, z0: -236, z1: 110, gate: [-13, 13], h: 2.6 };
 
 // The painted ground covers this area; beyond it is open desert.
-export const GROUND = { x0: -160, x1: 160, z0: -130, z1: 215 };
+export const GROUND = { x0: -160, x1: 160, z0: -256, z1: 215 };
 
 export const ROAD_W = 8;
 export const SIDEWALK = 2.4;
+export const VILLA_ROAD_W = 7;
 
 /** Roads as centre lines with widths. `ring` is drawn with rounded corners. */
 export const ROADS = [
@@ -27,6 +28,13 @@ export const ROADS = [
   { id: 'linkW', pts: [[-50, 36], [-11, 36]], w: ROAD_W },
   { id: 'linkE', pts: [[11, 36], [50, 36]], w: ROAD_W },
   { id: 'highway', pts: [[-170, 200], [170, 200]], w: 18, outside: true },
+  // The villa quarter, north of the apartments: two streets in a loop, joined to the ring.
+  { id: 'palm', pts: [[-118, -140], [118, -140]], w: VILLA_ROAD_W, villa: true },
+  { id: 'olive', pts: [[-118, -200], [118, -200]], w: VILLA_ROAD_W, villa: true },
+  { id: 'loopW', pts: [[-118, -140], [-118, -200]], w: VILLA_ROAD_W, villa: true },
+  { id: 'loopE', pts: [[118, -140], [118, -200]], w: VILLA_ROAD_W, villa: true },
+  { id: 'vlinkW', pts: [[-50, -90], [-50, -140]], w: VILLA_ROAD_W, villa: true },
+  { id: 'vlinkE', pts: [[50, -90], [50, -140]], w: VILLA_ROAD_W, villa: true },
 ];
 export const ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
 
@@ -35,6 +43,7 @@ export const JUNCTIONS = [
   [-50, -90], [50, -90], [-50, 90], [50, 90], [-50, 0], [50, 0], [-120, 0], [120, 0],
   [-50, 36], [50, 36], [0, 90], [0, 36], [0, 110], [0, 200],
   [-120, -90], [120, -90], [-120, 90], [120, 90],
+  [-50, -140], [50, -140], [-118, -140], [118, -140], [-118, -200], [118, -200],
 ];
 
 /** Residential buildings. `entry` is the side with the lobby door. */
@@ -50,7 +59,82 @@ export const BUILDINGS = [
   { id: 9, x: -30, z: 68, w: 20, d: 20, floors: 10, entry: 'N', tower: true },
   { id: 10, x: 30, z: 68, w: 20, d: 20, floors: 10, entry: 'N', tower: true },
 ];
+export const sideNormal = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 export const FLOOR_H = 3.2;
+
+/* ── villas ────────────────────────────────────────────────────────────── */
+
+/** Every villa uses the same plan, 13 m wide and 11 m deep (see villa-plan.js). */
+export const VILLA_W = 13, VILLA_D = 11;
+/** Floor levels of a villa (top of each floor slab), metres above the ground. */
+export const VILLA_LEVELS = [0.35, 3.55, 6.75];
+export const VILLA_STOREY = 3.2;
+
+/**
+ * Four rows of villas on two streets. `face` is the side the front door looks to (the street).
+ * `front` and `back` are the lot edges (z); `spans` the lot runs along the street (x).
+ */
+export const VILLA_ROWS = [
+  { id: 'A', street: 'Palm Street', face: 'N', front: -134.1, back: -96.9, spans: [[-110, -55.9], [-44.1, 44.1], [55.9, 110]], setback: 6, pool: true },
+  { id: 'B', street: 'Palm Street', face: 'S', front: -145.9, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
+  { id: 'C', street: 'Olive Street', face: 'N', front: -194.1, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
+  { id: 'D', street: 'Olive Street', face: 'S', front: -205.9, back: -236, spans: [[-112.1, 112.1]], setback: 5.5, pool: true },
+];
+
+export const VILLAS = (() => {
+  const out = [];
+  for (const row of VILLA_ROWS) {
+    const [, nz] = sideNormal[row.face];
+    const inward = -nz;
+    let n = 0;
+    for (const [x0, x1] of row.spans) {
+      const count = Math.max(1, Math.round((x1 - x0) / 18.4));
+      const lw = (x1 - x0) / count;
+      for (let i = 0; i < count; i++) {
+        const lx0 = x0 + lw * i, lx1 = lx0 + lw;
+        n++;
+        out.push({
+          id: `${row.id}${n}`, row: row.id, street: row.street, face: row.face, pool: row.pool,
+          x: (lx0 + lx1) / 2, z: row.front + inward * (row.setback + VILLA_D / 2),
+          lot: { x0: lx0, x1: lx1, front: row.front, back: row.back }, mirror: n % 2 === 0,
+          plot: Math.round(lw * Math.abs(row.back - row.front)),
+        });
+      }
+    }
+  }
+  return out;
+})();
+
+/**
+ * Plan point (px across the front, pz from the back garden (0) to the front door (VILLA_D)) to world x/z.
+ * The plan's front faces the villa's street.
+ */
+export function villaToWorld(v, px, pz) {
+  const [, nz] = sideNormal[v.face];
+  const qx = v.mirror ? VILLA_W - px : px;
+  // Looking at the villa from its street, plan x runs left to right.
+  const tx = nz < 0 ? -1 : 1;
+  return [v.x + tx * (qx - VILLA_W / 2), v.z + nz * (pz - VILLA_D / 2)];
+}
+/** An axis-aligned world rectangle for a plan rectangle. */
+export function villaRect(v, px0, pz0, px1, pz1) {
+  const [ax, az] = villaToWorld(v, px0, pz0), [bx, bz] = villaToWorld(v, px1, pz1);
+  return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
+}
+/** Where things go on a villa's lot, in plan coordinates (pz < 0 is the back garden). */
+export function villaLot(v) {
+  const [, nz] = sideNormal[v.face];
+  const frontDepth = Math.abs(v.lot.front - (v.z + nz * VILLA_D / 2));
+  const backDepth = Math.abs(v.lot.back - (v.z - nz * VILLA_D / 2));
+  const side = (v.lot.x1 - v.lot.x0 - VILLA_W) / 2;
+  return {
+    frontDepth, backDepth, side,
+    drive: { px0: 9.4, px1: 12.8, pz0: VILLA_D, pz1: VILLA_D + frontDepth },
+    path: { px0: 5.9, px1: 7.5, pz0: VILLA_D, pz1: VILLA_D + frontDepth },
+    terrace: { px0: -0.4, px1: VILLA_W + 0.4, pz0: -3.2, pz1: 0 },
+    pool: v.pool ? { px0: 2.0, px1: 11.0, pz0: -8.2, pz1: -4.4 } : null,
+  };
+}
 
 // The central park and what is in it.
 export const PARK = { x0: -43.6, x1: 43.6, z0: -83.1, z1: 29.6 };
@@ -62,7 +146,6 @@ export const PLAYGROUND = { x0: -36, x1: -18, z0: -17, z1: -3 };
 export const COURTS = [{ x0: 15, x1: 25, z0: -16, z1: 4 }, { x0: 27, x1: 37, z0: -16, z1: 4 }];
 export const GATE = { z: 110, canopy: { w: 26, d: 10, h: 6.4 } };
 
-export const sideNormal = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 
 /** Where a building's lobby door is, and the point on the street it walks out to. */
 export function entryPoint(b) {
@@ -81,7 +164,7 @@ export function roadSegments() {
       segs.push({ id: r.id + 'W', a: [-x, -z], b: [-x, z], w: r.w, ring: 'W' });
       segs.push({ id: r.id + 'E', a: [x, -z], b: [x, z], w: r.w, ring: 'E' });
     } else {
-      for (let i = 0; i < r.pts.length - 1; i++) segs.push({ id: r.id, a: r.pts[i], b: r.pts[i + 1], w: r.w, outside: r.outside, oneWay: r.oneWay });
+      for (let i = 0; i < r.pts.length - 1; i++) segs.push({ id: r.id, a: r.pts[i], b: r.pts[i + 1], w: r.w, outside: r.outside, oneWay: r.oneWay, villa: r.villa });
     }
   }
   return segs;
@@ -120,6 +203,15 @@ export function drawLayout(ctx, paint) {
     ctx.moveTo(e.x, e.z);
     ctx.lineTo(e.x + e.nx * 30, e.z + e.nz * 30);
     ctx.stroke();
+  }
+
+  // Villa lots: driveway, front path, back terrace and pool.
+  for (const v of VILLAS) {
+    const L = villaLot(v);
+    const fill = (r, k) => { const w = villaRect(v, r.px0, r.pz0, r.px1, r.pz1); ctx.fillStyle = P(k); ctx.fillRect(w.x0, w.z0, w.x1 - w.x0, w.z1 - w.z0); };
+    fill(L.drive, 'paving'); fill(L.path, 'paving'); fill(L.terrace, 'paving');
+    fill({ px0: -0.3, px1: VILLA_W + 0.3, pz0: 0, pz1: VILLA_D + 0.3 }, 'paving');
+    if (L.pool) { fill({ px0: L.pool.px0 - 0.9, px1: L.pool.px1 + 0.9, pz0: L.pool.pz0 - 0.9, pz1: 0 }, 'paving'); fill(L.pool, 'poolTile'); }
   }
 
   // Park: promenade, cross path, deck, courts, playground, curvy paths.

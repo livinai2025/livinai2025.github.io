@@ -58,6 +58,26 @@ button,select{font:inherit;color:inherit}
   .move-stick .direction{font-size:.85rem}
 }
 .plan .move-stick,.plan-tools{display:none}
+/* On a computer with a mouse, the arrow keys walk: show them as keys instead of the stick. */
+.keypad{display:none}
+@media (hover:hover) and (pointer:fine){
+  .move-stick{display:none!important}
+  .keypad:not([hidden]){position:fixed;z-index:5;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px);display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:44px 44px auto;gap:5px;padding:8px;border-radius:18px;background:var(--glass);box-shadow:0 8px 24px -12px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
+  .plan .keypad{display:none!important}
+}
+@media (hover:hover) and (pointer:fine) and (max-height:560px){
+  .keypad:not([hidden]){grid-template-columns:repeat(3,32px);grid-template-rows:32px 32px;gap:4px;padding:6px;border-radius:14px}
+  .keypad button{border-radius:8px}
+  .keypad button svg{width:16px;height:16px}
+  .keypad small{display:none}
+}
+.keypad button{display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.08);cursor:pointer;touch-action:none;transition:transform .08s,background .12s,color .12s}
+.keypad button svg{width:20px;height:20px}
+.keypad button:hover{border-color:var(--accent)}
+.keypad button.on{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(1px);box-shadow:none}
+.keypad .k-up{grid-column:2;grid-row:1}.keypad .k-left{grid-column:1;grid-row:2}.keypad .k-down{grid-column:2;grid-row:2}.keypad .k-right{grid-column:3;grid-row:2}
+.keypad small{grid-column:1/4;grid-row:3;text-align:center;font-size:.7rem;color:var(--muted);line-height:1.25}
+.keypad small b{font-weight:600;color:var(--ink)}
 .plan .plan-tools{left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--glass);box-shadow:0 8px 24px -12px rgba(0,0,0,.4);max-width:calc(100% - 16px)}
 .plan-tools button{min-width:46px;min-height:44px;padding:4px 7px;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:.7rem;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;display:grid;place-items:center;gap:3px}
 .plan-tools button:hover,.plan-tools button:focus-visible{background:#fff}
@@ -110,7 +130,14 @@ button,select{font:inherit;color:inherit}
   <span class="direction up" aria-hidden="true">↑</span><span class="direction down" aria-hidden="true">↓</span>
   <span class="direction left" aria-hidden="true">←</span><span class="direction right" aria-hidden="true">→</span>
   <span class="stick-knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="1.6"/><path d="m5 12 5-2 3-2 3 3 3 1m-7-3-2 6-4 5m4-5 4 2 2 4"/></svg></span>
-  <span class="sr" id="moveHelp">Hold and drag to walk. Push farther to walk faster. On a keyboard, up and down arrows walk, left and right arrows turn, and A or D step sideways.</span>
+  <span class="sr" id="moveHelp">Hold and drag to walk. Push farther to walk faster. On a keyboard, up and down arrows walk, left and right arrows turn, A or D step sideways, and Shift walks faster.</span>
+</div>
+<div class="keypad" id="keyPad" role="group" aria-label="Walk with the arrow keys" hidden>
+  <button type="button" class="k-up" data-code="ArrowUp" aria-label="Walk forward" title="Walk forward (↑)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <button type="button" class="k-left" data-code="ArrowLeft" aria-label="Turn left" title="Turn left (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <button type="button" class="k-down" data-code="ArrowDown" aria-label="Walk back" title="Walk back (↓)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  <button type="button" class="k-right" data-code="ArrowRight" aria-label="Turn right" title="Turn right (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <small>Arrow keys · <b>Shift</b> faster</small>
 </div>
 <div class="plan-tools" id="planTools" role="group" aria-label="Overhead view controls" hidden>
   <button type="button" data-plan="out" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>Zoom out</button>
@@ -144,7 +171,7 @@ button,select{font:inherit;color:inherit}
     navigation?.stop();
     frame.hidden = true;
     frame.removeAttribute('src');
-    ['#bar', '#dock', '#hint', '#moveStick', '#planTools'].forEach(selector => { $(selector).hidden = true; });
+    ['#bar', '#dock', '#hint', '#moveStick', '#keyPad', '#planTools'].forEach(selector => { $(selector).hidden = true; });
     $('#coverBox').innerHTML = `<h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="${esc(location.href)}">Reload tour</a></p>`;
     $('#cover').classList.remove('off');
     $('#cover').removeAttribute('aria-hidden');
@@ -191,7 +218,7 @@ button,select{font:inherit;color:inherit}
     const hint = $('#hint');
     hint.textContent = mode === 'plan'
       ? (touchControls.matches ? 'Drag to turn · Two fingers to move · Pinch to zoom' : 'Drag to turn · Right-drag to move · Scroll to zoom')
-      : (touchControls.matches ? 'Drag to look · Hold and drag the stick to walk' : 'Drag to look · ↑ ↓ walk · ← → turn · or use the stick');
+      : (touchControls.matches ? 'Drag to look · Push the stick further to walk faster' : 'Use the arrow keys to walk: ↑ ↓ walk · ← → turn · hold Shift to go faster · drag to look');
     hint.classList.remove('off');
     clearTimeout(hintTimeout);
     hintTimeout = setTimeout(() => hint.classList.add('off'), 6500);
@@ -242,7 +269,8 @@ button,select{font:inherit;color:inherit}
       const dt = Math.min(.05, (now - (turnAt || now)) / 1000);
       turnAt = now;
       // The scene's yaw grows anticlockwise, so a positive turn looks left.
-      if (dt) run(s => s.turn(way * TURN_SPEED * dt));
+      const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1.6 : 1;
+      if (dt) run(s => s.turn(way * TURN_SPEED * fast * dt));
       turnFrame = requestAnimationFrame(turnLoop);
     }
     const drive = (x, y) => run(s => s.setJoystick(x, y));
@@ -250,14 +278,22 @@ button,select{font:inherit;color:inherit}
       stick.style.setProperty('--stick-x', x + 'px');
       stick.style.setProperty('--stick-y', y + 'px');
     };
+    const pad = [...document.querySelectorAll('#keyPad [data-code]')];
+    const syncPad = () => pad.forEach(b => {
+      const want = directions[b.dataset.code];
+      b.classList.toggle('on', [...keys].some(code => directions[code] === want));
+    });
     function driveKeys() {
+      syncPad();
       if (drag || mode !== 'walk') return;
       const down = new Set([...keys].map(code => directions[code]));
       const x = Number(down.has('right')) - Number(down.has('left'));
       // The app's joystick uses screen coordinates, with negative Y going forward.
       const y = Number(down.has('down')) - Number(down.has('up'));
       const magnitude = Math.hypot(x, y) || 1;
-      drive(.85 * x / magnitude, .85 * y / magnitude);
+      // Shift pushes the stick to its rim, which is the scene's fastest walk.
+      const push = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : .78;
+      drive(push * x / magnitude, push * y / magnitude);
       if (!turnFrame && (down.has('turnLeft') || down.has('turnRight'))) { turnAt = 0; turnFrame = requestAnimationFrame(turnLoop); }
     }
     function endDrag() {
@@ -270,7 +306,9 @@ button,select{font:inherit;color:inherit}
       driveKeys();
     }
     function stop() {
+      letGo.forEach(t => clearTimeout(t)); letGo.clear();
       keys.clear();
+      syncPad();
       cancelAnimationFrame(turnFrame);
       turnFrame = 0;
       endDrag();
@@ -299,19 +337,40 @@ button,select{font:inherit;color:inherit}
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       stick.addEventListener(type, event => { if (drag?.id === event.pointerId) endDrag(); });
     }
+    // A tap of an arrow is too short for the walk to speed up, so every press lasts at least a moment.
+    const pressedAt = new Map(), letGo = new Map(), MIN_PRESS = 280;
+    function press(code) {
+      if (letGo.has(code)) { clearTimeout(letGo.get(code)); letGo.delete(code); return; }
+      if (mode !== 'walk' || keys.has(code)) return;
+      keys.add(code);
+      pressedAt.set(code, performance.now());
+      // A quick tap still turns a little; holding keeps turning smoothly.
+      const turn = directions[code];
+      if (turn === 'turnLeft' || turn === 'turnRight') run(s => s.turn((turn === 'turnLeft' ? 1 : -1) * .08));
+      driveKeys();
+    }
+    function release(code) {
+      if (!keys.has(code) || letGo.has(code)) return;
+      const done = () => { letGo.delete(code); if (keys.delete(code)) driveKeys(); };
+      const held = performance.now() - (pressedAt.get(code) || 0);
+      if (held < MIN_PRESS && directions[code]) letGo.set(code, setTimeout(done, MIN_PRESS - held));
+      else done();
+    }
+    // The on-screen keys work like the keyboard ones: press and hold.
+    for (const b of pad) {
+      b.addEventListener('pointerdown', event => { event.preventDefault(); b.setPointerCapture(event.pointerId); press(b.dataset.code); });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, () => release(b.dataset.code));
+      b.addEventListener('click', event => event.preventDefault());
+    }
     function bindKeys(target) {
       target.addEventListener('keydown', event => {
+        if (mode === 'walk' && (event.code === 'ShiftLeft' || event.code === 'ShiftRight')) { if (!keys.has(event.code)) { keys.add(event.code); driveKeys(); } return; }
         if (mode !== 'walk' || !directions[event.code] || event.altKey || event.ctrlKey || event.metaKey
           || event.target?.closest?.('select,input,textarea,[contenteditable="true"]')) return;
         event.preventDefault();
-        if (keys.has(event.code)) return;
-        keys.add(event.code);
-        // A quick tap still turns a little; holding keeps turning smoothly.
-        const turn = directions[event.code];
-        if (turn === 'turnLeft' || turn === 'turnRight') run(s => s.turn((turn === 'turnLeft' ? 1 : -1) * .08));
-        driveKeys();
+        press(event.code);
       });
-      target.addEventListener('keyup', event => { if (keys.delete(event.code)) driveKeys(); });
+      target.addEventListener('keyup', event => release(event.code));
       target.addEventListener('blur', () => {
         // Focus can move between the controls and the scene during two-handed touch.
         setTimeout(() => { if (!document.hasFocus()) stop(); }, 0);
@@ -366,7 +425,7 @@ button,select{font:inherit;color:inherit}
       finishLoading();
       $('#cover').classList.add('off');
       $('#cover').setAttribute('aria-hidden', 'true');
-      ['#bar', '#dock', '#hint', '#moveStick', '#planTools'].forEach((s) => { $(s).hidden = false; });
+      ['#bar', '#dock', '#hint', '#moveStick', '#keyPad', '#planTools'].forEach((s) => { $(s).hidden = false; });
       showHint();
       navigation.ready(frame.contentWindow);
       if (!embedded) frame.focus();

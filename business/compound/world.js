@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as T from './tex.js';
-import * as S from './site.js';
+import * as T from './tex.js?v=7';
+import * as S from './site.js?v=7';
+import { VILLA_FLOORS } from './villa-plan.js?v=7';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -136,11 +137,11 @@ function makeMaterials(q) {
 
 const SURFACE = {
   sand: '#d6c19c', grass: '#6b8a45', gravel: '#c7baa2', paving: '#cdbea2', curb: '#d6d3cb',
-  asphalt: '#46484b', rubber: '#b0553c', rubber2: '#3d7a66', court: '#2c6a9c', courtOut: '#37794c',
+  asphalt: '#46484b', poolTile: '#3f8fa0', rubber: '#b0553c', rubber2: '#3d7a66', court: '#2c6a9c', courtOut: '#37794c',
 };
 const MASK = {
   sand: '#000000', grass: '#0000ff', gravel: '#ff0000', paving: '#ff0000', curb: '#ff0000',
-  asphalt: '#00ff00', rubber: '#000000', rubber2: '#000000', court: '#000000', courtOut: '#000000',
+  asphalt: '#00ff00', poolTile: '#000000', rubber: '#000000', rubber2: '#000000', court: '#000000', courtOut: '#000000',
 };
 
 function paintGround(q, trees, mask) {
@@ -387,6 +388,96 @@ function addBuilding(P, b, rand) {
     P.box('white', ax, H + 0.4, az, 0.9, 0.65, 0.4);
   }
   b.H = H;
+}
+
+/* ── villas ───────────────────────────────────────────────────────────── */
+
+/** A box given in villa plan coordinates (px across, pz back to front) and heights. */
+function vbox(P, key, v, px0, pz0, px1, pz1, y0, y1, uv = 0) {
+  const r = S.villaRect(v, px0, pz0, px1, pz1);
+  return P.box(key, (r.x0 + r.x1) / 2, (y0 + y1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, y1 - y0, r.z1 - r.z0, uv);
+}
+
+function addVilla(P, v, rand) {
+  const W = S.VILLA_W, D = S.VILLA_D, LV = S.VILLA_LEVELS;
+  const walls = v.row === 'A' || v.row === 'C' ? 'plasterA' : 'plasterB';
+  // Plinth, the two closed storeys and the floor bands between them.
+  vbox(P, 'stone', v, -0.15, -0.15, W + 0.15, D + 0.15, 0, LV[0], 2.4);
+  vbox(P, walls, v, 0, 0, W, D, LV[0], LV[1] - 0.25, 3);
+  vbox(P, walls, v, 0, 0, W, D, LV[1], LV[2] - 0.25, 3);
+  vbox(P, 'trim', v, -0.25, -0.25, W + 0.25, D + 0.25, LV[1] - 0.25, LV[1], 0);
+  vbox(P, 'trim', v, -0.25, -0.25, W + 0.25, D + 0.25, LV[2] - 0.25, LV[2], 0);
+  // Stone wall on the guest-room side of the front.
+  vbox(P, 'stone', v, -0.12, D - 0.02, 3.7, D + 0.14, LV[0], LV[1] - 0.25, 2.4);
+  // Balcony off the main bedroom.
+  vbox(P, 'trim', v, 0, -1.6, 5.6, 0, LV[1] - 0.22, LV[1], 0);
+  vbox(P, 'rail', v, 0.05, -1.6, 5.55, -1.55, LV[1], LV[1] + 1.05);
+  vbox(P, 'rail', v, 0.0, -1.6, 0.05, 0, LV[1], LV[1] + 1.05);
+  vbox(P, 'rail', v, 5.55, -1.6, 5.6, 0, LV[1], LV[1] + 1.05);
+  // Roof: deck, parapet, the roof room with an overhanging canopy, pergola.
+  vbox(P, 'wood', v, 0.25, 0.25, W - 0.25, D - 0.25, LV[2], LV[2] + 0.03, 2);
+  vbox(P, walls, v, 0, 0, W, 0.25, LV[2], LV[2] + 1.0, 3);
+  vbox(P, walls, v, 0, D - 0.25, 3.2, D, LV[2], LV[2] + 1.0, 3);
+  vbox(P, walls, v, 0, 0, 0.25, D, LV[2], LV[2] + 1.0, 3);
+  vbox(P, walls, v, W - 0.25, 0, W, 5.6, LV[2], LV[2] + 1.0, 3);
+  vbox(P, 'trim', v, -0.05, -0.05, W + 0.05, 0.3, LV[2] + 1.0, LV[2] + 1.08);
+  vbox(P, 'plasterA', v, 3.2, 5.6, W, D, LV[2], LV[2] + 2.85, 3);
+  vbox(P, 'trim', v, 3.0, 4.2, W + 0.2, D + 0.2, LV[2] + 2.85, LV[2] + 3.1);
+  vbox(P, 'wood', v, 3.05, 4.25, W + 0.15, 5.6, LV[2] + 2.83, LV[2] + 2.86, 2);
+  for (let k = 0; k < 9; k++) vbox(P, 'wood', v, 7 + k * 0.48, 0.6, 7.12 + k * 0.48, 4.2, LV[2] + 2.6, LV[2] + 2.78);
+  for (const [px, pz] of [[7, 0.6], [11.1, 0.6]]) vbox(P, 'darkMetal', v, px, pz, px + 0.12, pz + 0.12, LV[2], LV[2] + 2.6);
+  // Windows and doors, straight from the floor plans so the outside matches the inside.
+  VILLA_FLOORS.forEach((f, li) => {
+    const y = LV[li];
+    for (const o of f.openings) {
+      if (o.type === 'opening') continue;
+      const [[ax, az], [bx, bz]] = o.points;
+      const on = (q) => Math.abs(q) < 0.01;
+      let side = null;
+      if (on(az) && on(bz)) side = 'back';
+      else if (on(az - D) && on(bz - D)) side = 'front';
+      else if (on(ax) && on(bx)) side = 'left';
+      else if (on(ax - W) && on(bx - W)) side = 'right';
+      else if (li === 2) side = on(az - bz) ? 'roomz' : 'roomx'; // the roof room's own walls
+      else continue;
+      // Roof-room openings on the terrace side face the back (-z); the side window faces left (-x).
+      const along = side === 'back' || side === 'front' || side === 'roomz';
+      const out = side === 'front' || side === 'right' ? 1 : -1;
+      const tall = o.type === 'slide' || o.tall, door = o.type === 'door';
+      const y0 = y + (tall || door ? 0.03 : o.small ? 1.45 : 0.85), y1 = y + (tall || door ? 2.45 : 2.3);
+      const len = Math.abs(bx - ax) + Math.abs(bz - az);
+      const p0 = along ? [Math.min(ax, bx), az] : [ax, Math.min(az, bz)];
+      const box = (key, off, depth, inset, ya, yb) => (along
+        ? vbox(P, key, v, p0[0] + inset, p0[1] + out * off - depth / 2, p0[0] + len - inset, p0[1] + out * off + depth / 2, ya, yb)
+        : vbox(P, key, v, p0[0] + out * off - depth / 2, p0[1] + inset, p0[0] + out * off + depth / 2, p0[1] + len - inset, ya, yb));
+      box('frame', 0.02, 0.1, -0.07, y0 - 0.07, y1 + 0.07);
+      if (o.entrance) {
+        box('wood', 0.07, 0.06, 0, y0, y1);
+        box('trim', 0.8, 1.6, -0.9, y1 + 0.35, y1 + 0.55);
+      } else {
+        box(rand() < 0.45 ? 'glassLit' : 'glass', 0.07, 0.05, 0, y0, y1);
+        if (!tall && !door && !o.small) box('trim', 0.12, 0.24, -0.12, y0 - 0.1, y0 - 0.04);
+      }
+    }
+  });
+  // Low front wall with gaps for the drive and the path.
+  const L = S.villaLot(v), fd = D + L.frontDepth - 0.3, sd = L.side;
+  for (const [a, b] of [[-sd + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, W + sd - 0.2]]) if (b - a > 0.3) vbox(P, 'stone', v, a, fd - 0.15, b, fd + 0.15, 0, 0.75, 2.4);
+  // Carport canopy over the drive.
+  vbox(P, 'trim', v, L.drive.px0 - 0.2, D, L.drive.px1 + 0.2, D + 4.6, 2.7, 2.9);
+  vbox(P, 'wood', v, L.drive.px0 - 0.1, D + 0.05, L.drive.px1 + 0.1, D + 4.5, 2.66, 2.7, 2);
+  for (const px of [L.drive.px0 - 0.1, L.drive.px1 - 0.02]) vbox(P, 'darkMetal', v, px, D + 4.3, px + 0.12, D + 4.42, 0, 2.7);
+  // Pool coping and loungers.
+  if (L.pool) {
+    const pl = L.pool;
+    vbox(P, 'white', v, pl.px0 - 0.4, pl.pz0 - 0.4, pl.px1 + 0.4, pl.pz0, 0, 0.06);
+    vbox(P, 'white', v, pl.px0 - 0.4, pl.pz1, pl.px1 + 0.4, pl.pz1 + 0.4, 0, 0.06);
+    vbox(P, 'white', v, pl.px0 - 0.4, pl.pz0, pl.px0, pl.pz1, 0, 0.06);
+    vbox(P, 'white', v, pl.px1, pl.pz0, pl.px1 + 0.4, pl.pz1, 0, 0.06);
+    for (const px of [3.2, 4.4]) vbox(P, 'white', v, px, -2.9, px + 0.7, -1.2, 0.1, 0.35);
+  }
+  // Outdoor sofa on the back terrace.
+  vbox(P, 'fabric', v, 8.6, -2.6, 11.4, -1.8, 0.05, 0.5);
 }
 
 function addClubhouse(P) {
@@ -667,7 +758,8 @@ function planPlanting(maskCanvas, q, rand) {
     return [md[i], md[i + 1], md[i + 2]];
   };
   const isGrass = (x, z, r = 0) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => at(x + a, z + b)[2] > 200);
-  const inBuilding = (x, z, m = 0) => S.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
+  const inBuilding = (x, z, m = 0) => S.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m)
+    || S.VILLAS.some((v) => x > v.lot.x0 - 0.5 && x < v.lot.x1 + 0.5 && z > Math.min(v.lot.front, v.lot.back) - 0.5 && z < Math.max(v.lot.front, v.lot.back) + 0.5);
   const inRect = (x, z, r, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
   const busy = (x, z, m) => inBuilding(x, z, m) || inRect(x, z, S.POOL_DECK, 1) || S.COURTS.some((c) => inRect(x, z, c, 1.5)) || inRect(x, z, S.PLAYGROUND, 1)
     || (Math.abs(x - S.CLUBHOUSE.x) < S.CLUBHOUSE.w / 2 + 4 && Math.abs(z - S.CLUBHOUSE.z) < S.CLUBHOUSE.d / 2 + 4);
@@ -689,6 +781,7 @@ function planPlanting(maskCanvas, q, rand) {
         if (seg.oneWay && Math.abs(x) < 3) continue;
         if (Math.abs(x) < 16 && z > 100 && z < 122) continue;
         if (seg.outside) { if (rand() < 0.6) addPalm(x, z, 1.1 + rand() * 0.3, true); continue; }
+        if (seg.villa) continue;
         if (!free(x, z, 6)) continue;
         if (seg.ring && side === (seg.ring === 'N' || seg.ring === 'E' ? -1 : 1)) addPalm(x, z); else addBroad(x, z, 0.75 + rand() * 0.3);
       }
@@ -704,7 +797,7 @@ function planPlanting(maskCanvas, q, rand) {
       }
     }
     // Parked cars along the curb of the inner streets and the ring.
-    if (!seg.outside && !seg.oneWay) {
+    if (!seg.outside && !seg.oneWay && !seg.villa) {
       for (const p of S.along(seg, 6.2, 3)) {
         for (const side of seg.ring ? [seg.ring === 'N' || seg.ring === 'E' ? 1 : -1] : [-1, 1]) {
           const nx = -p.dz * side, nz = p.dx * side;
@@ -713,6 +806,24 @@ function planPlanting(maskCanvas, q, rand) {
           cars.push({ x, z, rot: Math.atan2(-p.dz, p.dx) + (rand() < 0.5 ? Math.PI : 0) });
         }
       }
+    }
+  }
+  // Villa gardens: hedges on the lot lines, a tree out front and one in the back garden, the family car.
+  for (const v of S.VILLAS) {
+    const L = S.villaLot(v);
+    const zf = v.lot.front, zb = v.lot.back, dz = Math.sign(zb - zf);
+    for (const x of [v.lot.x0 + 0.5, v.lot.x1 - 0.5]) {
+      for (let z = zf + dz * 0.8; dz > 0 ? z < zb - 0.4 : z > zb + 0.4; z += dz * 1.1) shrubs.push({ x: x + (rand() - 0.5) * 0.2, z, rot: rand() * 6.28, s: 1.25 + rand() * 0.3, sy: 1.6 });
+    }
+    for (let x = v.lot.x0 + 1; x < v.lot.x1 - 1; x += 1.1) shrubs.push({ x, z: zb - dz * 0.6, rot: rand() * 6.28, s: 1.2 + rand() * 0.3, sy: 1.5 });
+    const [fx, fz] = S.villaToWorld(v, 2.2, S.VILLA_D + L.frontDepth * 0.5);
+    (rand() < 0.5 ? addPalm : addBroad)(fx, fz);
+    const [bx, bz] = S.villaToWorld(v, v.pool ? 12.2 : 1.6, -L.backDepth + 2.4);
+    if (L.backDepth > 6) (rand() < 0.5 ? addPalm : addBroad)(bx, bz);
+    for (let px = 0.4; px < 5.6; px += 0.9) { const [x, z] = S.villaToWorld(v, px, S.VILLA_D + 0.7); flowers.push({ x, z, rot: rand() * 6.28, s: 0.8 }); }
+    if (rand() < 0.8) {
+      const [cx, cz] = S.villaToWorld(v, (L.drive.px0 + L.drive.px1) / 2, S.VILLA_D + 2.6);
+      cars.push({ x: cx, z: cz, rot: Math.PI / 2 + (rand() < 0.5 ? Math.PI : 0) });
     }
   }
   // Tall palms down the boulevard median, and round the roundabout.
@@ -849,6 +960,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const P = new Parts();
   const buildings = S.BUILDINGS.map((b) => ({ ...b }));
   for (const b of buildings) addBuilding(P, b, rand);
+  const villas = S.VILLAS.map((v) => ({ ...v }));
+  for (const v of villas) addVilla(P, v, rand);
   addClubhouse(P);
   addParkThings(P, rand);
   addGateAndWall(P, rand);
@@ -856,6 +969,16 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   P.build(M, statics);
   scene.add(statics);
   addPools(scene, M);
+  // Villa pools: a water surface over the painted pool floor.
+  for (const v of villas) {
+    const pl = S.villaLot(v).pool;
+    if (!pl) continue;
+    const r = S.villaRect(v, pl.px0, pl.pz0, pl.px1, pl.pz1);
+    const g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r.x1 - r.x0), uv.getY(i) * (r.z1 - r.z0));
+    const w = new THREE.Mesh(g, M.water); w.position.set((r.x0 + r.x1) / 2, 0.035, (r.z0 + r.z1) / 2); w.renderOrder = 2;
+    scene.add(w);
+  }
 
 
   // Signs: building names on lobby canopies, compound name at the gate.
@@ -976,12 +1099,12 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   let current = 'day', streetFocus = null;
   let shadowAt = null;
   function fitShadow(force = true) {
-    const focus = streetFocus || new THREE.Vector3(0, 0, 20);
+    const focus = streetFocus || new THREE.Vector3(0, 0, -45);
     // Shadows are cached; redraw them only when the light or the walker's area changes.
     if (!force && shadowAt && shadowAt.distanceTo(focus) < 12) return;
     shadowAt = focus.clone();
     renderer.shadowMap.needsUpdate = true;
-    const span = streetFocus ? 70 : 185;
+    const span = streetFocus ? 70 : 235;
     sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
     sc.updateProjectionMatrix();
     sun.target.position.copy(focus);
@@ -1028,6 +1151,17 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     b.hit = hit;
   }
 
+  const villaTop = S.VILLA_LEVELS[2] + 3.1;
+  for (const v of villas) {
+    const r = S.villaRect(v, -0.3, -1.8, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, villaTop + 0.6, r.z1 - r.z0), hitMat);
+    hit.position.set((r.x0 + r.x1) / 2, (villaTop + 0.6) / 2, (r.z0 + r.z1) / 2);
+    hit.userData.villaId = v.id;
+    scene.add(hit);
+    v.hit = hit;
+    v.H = villaTop;
+  }
+
   // Highlight boxes for a building, a floor and a home.
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const edges = new THREE.EdgesGeometry(unitBox);
@@ -1054,6 +1188,16 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const colliders = [];
   const rect = (x0, z0, x1, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
   for (const b of buildings) rect(b.x - b.w / 2 - 1.7, b.z - b.d / 2 - 1.7, b.x + b.w / 2 + 1.7, b.z + b.d / 2 + 1.7);
+  for (const v of villas) {
+    const r = S.villaRect(v, -0.3, -1.7, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
+    rect(r.x0 - 0.3, r.z0 - 0.3, r.x1 + 0.3, r.z1 + 0.3);
+    const L = S.villaLot(v), fd = S.VILLA_D + L.frontDepth - 0.3;
+    for (const [a, b] of [[-L.side + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, S.VILLA_W + L.side - 0.2]]) {
+      if (b - a < 0.3) continue;
+      const w = S.villaRect(v, a, fd - 0.15, b, fd + 0.15); rect(w.x0, w.z0, w.x1, w.z1);
+    }
+    for (const x of [v.lot.x0 + 0.5, v.lot.x1 - 0.5]) rect(x - 0.45, Math.min(v.lot.front, v.lot.back) + 0.4, x + 0.45, Math.max(v.lot.front, v.lot.back) - 0.4);
+  }
   const cl = S.CLUBHOUSE; rect(cl.x - cl.w / 2 - 0.6, cl.z - cl.d / 2 - 0.6, cl.x + cl.w / 2 + 0.6, cl.z + cl.d / 2 + 0.6);
   rect(S.POOL.x - S.POOL.w / 2 - 0.3, S.POOL.z - S.POOL.d / 2 - 0.3, S.POOL.x + S.POOL.w / 2 + 0.3, S.POOL.z + S.POOL.d / 2 + 0.3);
   rect(S.KIDS_POOL.x - S.KIDS_POOL.r, S.KIDS_POOL.z - S.KIDS_POOL.r, S.KIDS_POOL.x + S.KIDS_POOL.r, S.KIDS_POOL.z + S.KIDS_POOL.r);
@@ -1082,6 +1226,10 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
     ctx.fillStyle = '#3a2c1c'; ctx.font = '600 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const b of buildings) ctx.fillText(String(b.id), b.x, b.z);
+    ctx.fillStyle = '#efe6d6';
+    for (const v of villas) { const r = S.villaRect(v, 0, 0, S.VILLA_W, S.VILLA_D); ctx.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); ctx.strokeRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); }
+    ctx.fillStyle = '#3a2c1c'; ctx.font = '600 6px Inter, sans-serif';
+    for (const v of villas) ctx.fillText(v.id, v.x, v.z);
   }
 
   setTime('day');
@@ -1105,7 +1253,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   function setStreetFocus(v) { const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null; fitShadow(!was !== !streetFocus); }
 
   return {
-    scene, buildings, colliders, minimap, mapBounds: G, setTime, update, setStreetFocus,
+    scene, buildings, villas, colliders, minimap, mapBounds: G, setTime, update, setStreetFocus,
     highlight: (key, box) => place(HL[key], box), get time() { return current; },
     stats: { trees: plan.broad.length + plan.palms.length, cars: plan.cars.length, lamps: plan.lamps.length },
   };

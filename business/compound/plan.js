@@ -37,14 +37,14 @@ function kind(name) {
   const n = String(name).toLowerCase();
   if (/bath|wc|toilet|shower|laundry/.test(n)) return 'wet';
   if (/kitchen/.test(n)) return 'kitchen';
-  if (/hall|corridor|entr|lobby|passage/.test(n)) return 'hall';
+  if (/hall|corridor|entr|lobby|passage|stair|landing/.test(n)) return 'hall';
   if (/balcon|terrace/.test(n)) return 'out';
   return 'wood';
 }
 const FILL = { wood: 'url(#pl-wood)', wet: 'url(#pl-tile)', kitchen: 'url(#pl-tile2)', hall: '#f3efe7', out: '#eef1ea' };
 
 /** Returns SVG markup. Coordinates are metres. */
-export function planSVG(tour, { mirror = false, title = '' } = {}) {
+export function planSVG(tour, { mirror = false, title = '', bounds = null } = {}) {
   const sc = tour.scene;
   const raw = sc.roomPolygons.map((p) => {
     const q = p.slice();
@@ -54,29 +54,13 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
   });
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   raw.flat().forEach(([x, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
+  if (bounds) ({ minX, maxX, minZ, maxZ } = bounds);
   const W = maxX - minX, H = maxZ - minZ;
   const T = ([x, z]) => [mirror ? maxX - x : x - minX, z - minZ];
   const polys = raw.map((p) => p.map(T));
   const names = tour.roomNames || [];
 
-  // Wall pieces: outside walls are thicker than inside ones.
-  const edges = [];
-  polys.forEach((p, pi) => p.forEach((a, i) => edges.push({ a, b: p[(i + 1) % p.length], pi })));
-  const verts = polys.flat();
-  const walls = [];
-  for (const e of edges) {
-    const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L2 = dx * dx + dy * dy;
-    const ts = [0, 1];
-    for (const v of verts) if (onSeg(v, e.a, e.b)) { const t = ((v[0] - e.a[0]) * dx + (v[1] - e.a[1]) * dy) / L2; if (t > 0.001 && t < 0.999) ts.push(t); }
-    ts.sort((x, y) => x - y);
-    for (let i = 0; i < ts.length - 1; i++) {
-      if (ts[i + 1] - ts[i] < 1e-3) continue;
-      const a = [e.a[0] + dx * ts[i], e.a[1] + dy * ts[i]], b = [e.a[0] + dx * ts[i + 1], e.a[1] + dy * ts[i + 1]];
-      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const shared = edges.some((o) => o.pi !== e.pi && onSeg(mid, o.a, o.b));
-      walls.push({ a, b, ext: !shared });
-    }
-  }
+  const walls = wallSegments(polys, names);
 
   const BG = '#fbf9f5';
   const out = [];
@@ -96,17 +80,18 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
     const ang = ((mirror ? f.yaw : -f.yaw) * 180) / Math.PI;
     const w = f.width, d = f.depth, l = String(f.label || '').toLowerCase();
     const tr = `translate(${f2(px)} ${f2(pz)}) rotate(${f2(ang)})`;
-    if (/rug/.test(l)) {
+    if (/rug|pergola/.test(l)) {
       out.push(`<rect transform="${tr}" x="${f2(-w / 2)}" y="${f2(-d / 2)}" width="${f2(w)}" height="${f2(d)}" rx="0.05" fill="rgba(180,135,74,.08)" stroke="#cdb18a" stroke-width="0.02" stroke-dasharray="0.08 0.06"/>`);
       continue;
     }
     let extra = '';
+    // A piece's back is its +z side, as in the 3D tours: pillows and sofa backs are drawn there.
     if (/bed/.test(l) && !/side|table/.test(l)) {
-      extra = `<rect x="${f2(-w / 2 + 0.1)}" y="${f2(-d / 2 + 0.08)}" width="${f2(w / 2 - 0.15)}" height="0.32" rx="0.06" fill="#f4f1ea" stroke="#b9bdb8" stroke-width="0.015"/>
-        <rect x="${f2(0.05)}" y="${f2(-d / 2 + 0.08)}" width="${f2(w / 2 - 0.15)}" height="0.32" rx="0.06" fill="#f4f1ea" stroke="#b9bdb8" stroke-width="0.015"/>
-        <path d="M${f2(-w / 2)} ${f2(-d / 2 + 0.55)}H${f2(w / 2)}" stroke="#b9bdb8" stroke-width="0.015"/>`;
-    } else if (/sofa|armchair/.test(l)) {
-      extra = `<path d="M${f2(-w / 2 + 0.04)} ${f2(-d / 2 + 0.2)}H${f2(w / 2 - 0.04)}" stroke="#b9bdb8" stroke-width="0.015"/>`;
+      extra = `<rect x="${f2(-w / 2 + 0.1)}" y="${f2(d / 2 - 0.4)}" width="${f2(w / 2 - 0.15)}" height="0.32" rx="0.06" fill="#f4f1ea" stroke="#b9bdb8" stroke-width="0.015"/>
+        <rect x="${f2(0.05)}" y="${f2(d / 2 - 0.4)}" width="${f2(w / 2 - 0.15)}" height="0.32" rx="0.06" fill="#f4f1ea" stroke="#b9bdb8" stroke-width="0.015"/>
+        <path d="M${f2(-w / 2)} ${f2(d / 2 - 0.55)}H${f2(w / 2)}" stroke="#b9bdb8" stroke-width="0.015"/>`;
+    } else if (/sofa|armchair|chair/.test(l)) {
+      extra = `<path d="M${f2(-w / 2 + 0.04)} ${f2(d / 2 - 0.2)}H${f2(w / 2 - 0.04)}" stroke="#b9bdb8" stroke-width="0.015"/>`;
     }
     const round = /round|coffee/.test(l) && Math.abs(w - d) < 0.1;
     out.push(`<g transform="${tr}">${round
@@ -117,7 +102,30 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
   // Walls.
   const line = (a, b, wdt, col, cap = 'square') => `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke="${col}" stroke-width="${wdt}" stroke-linecap="${cap}"/>`;
   for (const w of walls) if (!w.ext) out.push(line(w.a, w.b, 0.12, '#3a403c'));
-  for (const w of walls) if (w.ext) out.push(line(w.a, w.b, 0.26, '#232826'));
+  for (const w of walls) if (w.ext && !w.rail) out.push(line(w.a, w.b, 0.26, '#232826'));
+  // Terrace and balcony edges: a parapet / glass rail, drawn lighter.
+  for (const w of walls) if (w.rail) out.push(line(w.a, w.b, 0.12, '#7d857f'));
+
+  // Stairs: treads, the half landing and which way is up.
+  const st = sc.stairs;
+  if (st) {
+    const sx = (x) => (mirror ? maxX - x : x - minX), sz = (z) => z - minZ;
+    const run = (x0, x1, label, upward) => {
+      const step = (st.zLanding - st.zFoot) / st.risers;
+      for (let k = 0; k <= st.risers; k++) out.push(line([sx(x0), sz(st.zFoot + k * step)], [sx(x1), sz(st.zFoot + k * step)], 0.015, '#8d938e', 'butt'));
+      const cx = sx((x0 + x1) / 2);
+      const a = upward ? [cx, sz(st.zFoot + 0.25)] : [cx, sz(st.zLanding - 0.25)], b = upward ? [cx, sz(st.zLanding - 0.2)] : [cx, sz(st.zFoot + 0.3)];
+      out.push(line(a, b, 0.03, '#b4874a', 'round'));
+      const d = upward ? 1 : -1;
+      out.push(`<path d="M${f2(b[0] - 0.16)} ${f2(b[1] - d * 0.2)}L${f2(b[0])} ${f2(b[1])}L${f2(b[0] + 0.16)} ${f2(b[1] - d * 0.2)}" fill="none" stroke="#b4874a" stroke-width="0.03" stroke-linecap="round"/>`);
+      out.push(`<text x="${f2(cx)}" y="${f2(sz(upward ? st.zFoot + 0.05 : st.zFoot + 0.05) - 0.06)}" font-size="0.2" font-weight="600" fill="#8a6a3c" text-anchor="middle">${label}</text>`);
+    };
+    out.push(line([sx(st.x0), sz(st.zLanding)], [sx(st.x1), sz(st.zLanding)], 0.02, '#8d938e', 'butt'));
+    out.push(line([sx(st.mid), sz(st.zFoot)], [sx(st.mid), sz(st.zLanding)], 0.03, '#6f7671', 'butt'));
+    if (st.up) run(st.x0, st.mid, 'UP', true);
+    if (st.down) run(st.mid, st.x1, 'DOWN', false);
+    else out.push(line([sx(st.mid), sz(st.zFoot + 1.2)], [sx(st.x1), sz(st.zFoot + 0.7)], 0.02, '#8d938e', 'butt'));
+  }
 
   // Doors and windows.
   for (const o of sc.openings || []) {
@@ -125,6 +133,13 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
     if (!len) continue;
     out.push(line(a, b, 0.3, BG, 'butt'));
+    if (o.type === 'opening') continue;
+    if (o.type === 'slide') {
+      const nx = -dy / len, ny = dx / len, h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      out.push(line([a[0] + nx * 0.05, a[1] + ny * 0.05], [h[0] + dx * 0.04 / len + nx * 0.05, h[1] + dy * 0.04 / len + ny * 0.05], 0.035, '#5c7380', 'butt'));
+      out.push(line([h[0] - dx * 0.04 / len - nx * 0.05, h[1] - dy * 0.04 / len - ny * 0.05], [b[0] - nx * 0.05, b[1] - ny * 0.05], 0.035, '#5c7380', 'butt'));
+      continue;
+    }
     if (o.type === 'window') {
       const nx = -dy / len, ny = dx / len;
       for (const s of [-0.09, 0, 0.09]) out.push(line([a[0] + nx * s, a[1] + ny * s], [b[0] + nx * s, b[1] + ny * s], 0.022, '#5c7380', 'butt'));
@@ -141,7 +156,7 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
     const sweep = v1[0] * v2[1] - v1[1] * v2[0] > 0 ? 1 : 0;
     out.push(`<path d="M${f2(leaf[0])} ${f2(leaf[1])}A${f2(len)} ${f2(len)} 0 0 ${sweep} ${f2(b[0])} ${f2(b[1])}" fill="none" stroke="#8d938e" stroke-width="0.018" stroke-dasharray="0.05 0.04"/>`);
     out.push(line(a, leaf, 0.04, '#3a403c', 'butt'));
-    if ((o.roomIndices || []).length === 1) {
+    if (o.entrance || (!('entrance' in o) && (o.roomIndices || []).length === 1)) {
       const ax = mid[0] - nx * 0.75, ay = mid[1] - ny * 0.75;
       out.push(`<g transform="translate(${f2(ax)} ${f2(ay)}) rotate(${f2((Math.atan2(ny, nx) * 180) / Math.PI)})"><path d="M-0.22 -0.2L0.14 0L-0.22 0.2" fill="none" stroke="#b4874a" stroke-width="0.06" stroke-linecap="round" stroke-linejoin="round"/></g>`);
       out.push(`<text x="${f2(mid[0] - nx * 1.1)}" y="${f2(mid[1] - ny * 1.1 + 0.08)}" font-size="0.24" fill="#8a6a3c" text-anchor="middle" font-weight="600" letter-spacing="0.02">ENTRANCE</text>`);
@@ -168,6 +183,31 @@ export function planSVG(tour, { mirror = false, title = '' } = {}) {
 
   const m = 1.25;
   return `<svg class="plan-svg" viewBox="${f2(-m)} ${f2(-m)} ${f2(W + m * 2)} ${f2(H + m * 2)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(title || 'Floor plan')}" font-family="Inter, system-ui, sans-serif">${out.join('')}</svg>`;
+}
+
+/** Wall pieces: outside walls are thicker than inside ones; edges only a terrace has are rails. */
+export function wallSegments(polys, names = []) {
+  const edges = [];
+  polys.forEach((p, pi) => p.forEach((a, i) => edges.push({ a, b: p[(i + 1) % p.length], pi })));
+  const verts = polys.flat();
+  const walls = [];
+  for (const e of edges) {
+    const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L2 = dx * dx + dy * dy;
+    const ts = [0, 1];
+    for (const v of verts) if (onSeg(v, e.a, e.b)) { const t = ((v[0] - e.a[0]) * dx + (v[1] - e.a[1]) * dy) / L2; if (t > 0.001 && t < 0.999) ts.push(t); }
+    ts.sort((x, y) => x - y);
+    for (let i = 0; i < ts.length - 1; i++) {
+      if (ts[i + 1] - ts[i] < 1e-3) continue;
+      const a = [e.a[0] + dx * ts[i], e.a[1] + dy * ts[i]], b = [e.a[0] + dx * ts[i + 1], e.a[1] + dy * ts[i + 1]];
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const other = edges.find((o) => o.pi !== e.pi && onSeg(mid, o.a, o.b));
+      if (other && other.pi < e.pi) continue; // each shared wall once
+      const outside = (pi) => kind(names[pi]) === 'out';
+      const rail = !other ? outside(e.pi) : false;
+      walls.push({ a, b, ext: !other || outside(e.pi) !== outside(other.pi), rail, rooms: other ? [e.pi, other.pi] : [e.pi] });
+    }
+  }
+  return walls;
 }
 
 export function totalArea(tour) {
