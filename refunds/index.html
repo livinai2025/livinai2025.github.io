@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Refund Policy · Livinai</title>
 <meta name="description" content="How to request a refund for Livinai Team or a purchase made in the Livinai app.">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#FBF9F5">
 <link rel="canonical" href="https://livinai.app/refunds/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Livinai">
@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
-<script src="/assets/js/livinai.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/css/livinai.css?v=3">
+<script src="/assets/js/livinai.js?v=3" defer></script>
 <style>
 /* Page styles. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 /* toast */
@@ -34,10 +34,10 @@
 :root{--link-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1'/%3E%3Cpath d='M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/%3E%3C/svg%3E")}
 /* legal document pages */
 .progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none}
-.progress i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--green-3),var(--gold))}
+.progress i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--green)}
 .lhero{position:relative;overflow:hidden;isolation:isolate;padding:clamp(48px,7vw,96px) 0 clamp(36px,5vw,64px)}
-.lhero::before{content:"";position:absolute;z-index:-1;width:880px;height:880px;left:50%;top:-560px;transform:translateX(-30%);border-radius:50%;background:radial-gradient(closest-side,rgba(220,192,146,.38),transparent 72%)}
-.lhero::after{content:"";position:absolute;z-index:-1;width:560px;height:560px;left:-280px;top:-200px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,118,89,.12),transparent 72%)}
+.lhero::before{content:"";position:absolute;z-index:-1;width:880px;height:880px;left:50%;top:-560px;transform:translateX(-30%);border-radius:50%;background:radial-gradient(closest-side,rgba(210,188,150,.22),transparent 72%)}
+.lhero::after{content:"";position:absolute;z-index:-1;width:560px;height:560px;left:-280px;top:-200px;border-radius:50%;background:radial-gradient(closest-side,rgba(236,228,214,.55),transparent 72%)}
 .lhero .wrap{display:grid;gap:18px;justify-items:start}
 .lhero h1{font-family:var(--serif);font-weight:300;font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.02;letter-spacing:-.02em}
 .lhero .lede{max-width:58ch;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.6;color:var(--muted)}
@@ -84,7 +84,7 @@
 .prose .hl:hover::after,.prose .hl:focus-visible::after{opacity:1}
 .prose .num{font-family:var(--sans);font-size:.6em;font-weight:600;letter-spacing:.02em;color:var(--gold-ink);vertical-align:.22em;margin-right:.25em;font-variant-numeric:tabular-nums}
 .prose p+p{margin-top:14px}
-.prose a{color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(22,74,55,.35);text-underline-offset:.2em;transition:text-decoration-color .2s}
+.prose a{color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(31,77,60,.35);text-underline-offset:.2em;transition:text-decoration-color .2s}
 .prose a:hover{text-decoration-color:var(--green)}
 .prose a.hl{color:inherit;text-decoration:none}
 .prose strong{color:var(--ink);font-weight:600}
@@ -104,11 +104,11 @@
   .dl dt{padding-bottom:2px;border-bottom:0}
   .dl dd{padding-top:0}
 }
-.callout{display:flex;gap:14px;align-items:flex-start;margin-top:16px;padding:18px 20px;border-radius:var(--r-md);background:var(--sage-3);border:1px solid var(--sage-2)}
+.callout{display:flex;gap:14px;align-items:flex-start;margin-top:16px;padding:18px 20px;border-radius:var(--r-md);background:var(--bg-2);border:1px solid var(--line)}
 .callout:first-child{margin-top:0}
 .callout>svg{width:22px;height:22px;flex:none;margin-top:3px;color:var(--green-2)}
 .callout .cbody{min-width:0}
-.callout.gold{background:#fbf5ea;border-color:rgba(180,135,74,.28)}
+.callout.gold{background:#faf5ec;border-color:rgba(169,132,79,.22)}
 .callout.gold>svg{color:var(--gold-ink)}
 .doc-end{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:clamp(32px,4vw,48px);padding-top:20px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
 .doc-end a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--green);font-weight:500;text-decoration:none}
@@ -121,7 +121,7 @@
 .rel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .rel{position:relative;display:grid;gap:10px;align-content:start;padding:24px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1);text-decoration:none;transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s}
 .rel:hover{transform:translateY(-3px);box-shadow:var(--sh-2);border-color:var(--line-2)}
-.rel .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sage);color:var(--green);margin-bottom:6px}
+.rel .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--bg-2);color:var(--green);margin-bottom:6px}
 .rel .ic svg{width:22px;height:22px}
 .rel b{font-weight:600;font-size:1.02rem;color:var(--ink)}
 .rel small{font-size:.9rem;color:var(--muted);line-height:1.5}

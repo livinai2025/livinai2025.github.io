@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · Livinai</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#FBF9F5">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
-<script src="/assets/js/livinai.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/css/livinai.css?v=3">
+<script src="/assets/js/livinai.js?v=3" defer></script>
 <style>
 /* 404 page only. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 .nf h1{font-size:clamp(2.6rem,6vw,4.8rem)}
@@ -22,7 +22,7 @@
 /* not found */
 .nf{position:relative;overflow:hidden;isolation:isolate;padding:clamp(48px,8vw,112px) 0 var(--sec-y)}
 .nf::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;z-index:-1;pointer-events:none;
-  background:radial-gradient(40% 50% at 30% 0%,rgba(220,192,146,.36),transparent 70%),radial-gradient(30% 40% at 6% 70%,rgba(47,118,89,.1),transparent 70%),radial-gradient(30% 40% at 96% 50%,rgba(220,192,146,.24),transparent 70%)}
+  background:radial-gradient(40% 50% at 30% 0%,rgba(210,188,150,.24),transparent 70%),radial-gradient(30% 40% at 6% 70%,rgba(236,228,214,.55),transparent 70%),radial-gradient(30% 40% at 96% 50%,rgba(210,188,150,.14),transparent 70%)}
 .nf-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(40px,6vw,88px);align-items:center}
 .nf-copy{display:grid;gap:22px;justify-items:start}
 .nf .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
@@ -35,7 +35,6 @@
 .nf-media .frame{position:relative;padding:8px;border-radius:var(--r-xl);background:rgba(255,255,255,.72);border:1px solid var(--line);box-shadow:var(--sh-3)}
 .nf-media img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--r-xl) - 8px)}
 .nf-media .code{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--serif);font-weight:300;font-size:clamp(5rem,14vw,10rem);line-height:1;letter-spacing:-.04em;color:#fff;text-shadow:0 10px 40px rgba(60,40,10,.35);pointer-events:none}
-.nf-media .chip{position:absolute;left:24px;top:24px;height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:rgba(17,26,21,.55);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (max-width:900px){
   .nf-grid{grid-template-columns:1fr}
   .nf-media{order:-1;max-width:560px}
@@ -44,7 +43,7 @@
   .nf .acts .btn{width:100%}
   .nf-media .frame{padding:5px;border-radius:22px}
   .nf-media img{border-radius:18px}
-  .nf-media .chip{left:14px;top:14px;height:26px;font-size:.64rem}
+
 }
 
 /* motion */
@@ -95,7 +94,7 @@
     <div class="nf-copy">
       <span class="eyebrow">Error 404</span>
       <h1><span class="nw">This room is</span> <em class="ac nw">still empty</em></h1>
-      <p class="lede">We couldn't find this page. It may have moved, or the address may be incomplete.</p>
+      <p class="lede">We couldn't find this page. It may have moved.</p>
       <div class="acts">
         <a class="btn btn-primary" href="/">Go to home <svg class="arr"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-secondary" href="/#download">Get the app</a>
@@ -113,7 +112,6 @@
     <div class="nf-media">
       <div class="frame">
         <img src="/business/img/arches-before.webp" alt="An empty hall with arched windows and soft daylight" width="1600" height="900" fetchpriority="high">
-        <span class="chip">Nothing here yet</span>
         <span class="code" aria-hidden="true">404</span>
       </div>
     </div>
@@ -123,7 +121,7 @@
 <footer class="ftr">
   <div class="wrap">
     <div class="ftr-grid">
-      <div><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="103" height="28" loading="lazy"><p>AI interior design, exterior design and 3D walkthroughs, in your pocket.</p></div>
+      <div><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="103" height="28" loading="lazy"><p>AI home design and 3D walkthroughs.</p></div>
       <div><h2>App</h2><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
       <div><h2>Business</h2><ul class="clean"><li><a href="/business/">Livinai for Business</a></li><li><a href="/business/#catalogue">Catalogue Studio</a></li><li><a href="/business/#compound">Compound Explorer</a></li><li><a href="/business/#pricing">Pricing</a></li><li><a href="/business/#demo">Book a demo</a></li></ul></div>
       <div><h2>Help</h2><ul class="clean"><li><a href="/support/">Support</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="/acceptable-use/">Acceptable use</a></li><li><a href="/refunds/">Refund policy</a></li><li><a href="mailto:hello@livinai.app">Contact us</a></li></ul></div>

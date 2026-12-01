@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Support · Livinai</title>
 <meta name="description" content="Official support for the Livinai AI home design app: account, purchases, subscriptions and design help.">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#FBF9F5">
 <link rel="canonical" href="https://livinai.app/support/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Livinai">
@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
-<script src="/assets/js/livinai.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/css/livinai.css?v=3">
+<script src="/assets/js/livinai.js?v=3" defer></script>
 <style>
 /* Page styles. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 /* toast */
@@ -33,10 +33,10 @@
 
 /* support page */
 .s-hero{position:relative;overflow:hidden;isolation:isolate;padding:clamp(48px,7vw,104px) 0 clamp(64px,8vw,112px)}
-.s-hero::before{content:"";position:absolute;z-index:-1;width:960px;height:960px;right:-260px;top:-480px;border-radius:50%;background:radial-gradient(closest-side,rgba(220,192,146,.4),transparent 72%)}
-.s-hero::after{content:"";position:absolute;z-index:-1;width:520px;height:520px;left:-260px;top:-140px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,118,89,.14),transparent 72%)}
+.s-hero::before{content:"";position:absolute;z-index:-1;width:960px;height:960px;right:-260px;top:-480px;border-radius:50%;background:radial-gradient(closest-side,rgba(210,188,150,.22),transparent 72%)}
+.s-hero::after{content:"";position:absolute;z-index:-1;width:520px;height:520px;left:-260px;top:-140px;border-radius:50%;background:radial-gradient(closest-side,rgba(236,228,214,.55),transparent 72%)}
 .s-hero-in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(40px,6vw,88px);align-items:center}
-.s-copy{display:grid;gap:20px;justify-items:start}
+.s-copy{display:grid;gap:24px;justify-items:start}
 .s-copy h1{font-family:var(--serif);font-weight:300;font-size:clamp(2.75rem,7vw,5.25rem);line-height:1;letter-spacing:-.025em}
 .s-copy .lede{max-width:46ch;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.6;color:var(--muted)}
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -45,9 +45,9 @@
 .jump svg{width:18px;height:18px;color:var(--green-2)}
 
 .ccard{position:relative;display:grid;gap:18px;padding:clamp(24px,4vw,40px);border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-3)}
-.ccard::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(220,192,146,.9),rgba(220,192,146,0) 35%,rgba(47,118,89,0) 70%,rgba(47,118,89,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.ccard::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(210,188,150,.6),rgba(210,188,150,0) 40%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .ccard-top{display:flex;align-items:center;gap:14px}
-.ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--sage);color:var(--green)}
+.ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--bg-2);color:var(--green)}
 .ccard h2{font-family:var(--sans);font-size:.72rem;font-weight:600;line-height:1.6;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink)}
 .ccard .addr{justify-self:start;display:inline-flex;align-items:center;min-height:44px;font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.015em;line-height:1.15;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
 .ccard .addr:hover{color:var(--green-2)}
@@ -65,12 +65,12 @@
 .s-aside h2,.s-more h2{font-family:var(--serif);font-weight:300;font-size:clamp(2rem,4vw,3.1rem);line-height:1.05;letter-spacing:-.02em}
 .s-aside>p{color:var(--muted)}
 .s-aside>p a{color:var(--green)}
-.note{display:flex;gap:14px;align-items:flex-start;margin-top:8px;padding:18px 20px;border-radius:var(--r-md);background:#fbf5ea;border:1px solid rgba(180,135,74,.28)}
+.note{display:flex;gap:14px;align-items:flex-start;margin-top:8px;padding:18px 20px;border-radius:var(--r-md);background:#faf5ec;border:1px solid rgba(169,132,79,.22)}
 .note svg{width:22px;height:22px;flex:none;margin-top:2px;color:var(--gold-ink)}
 .note strong{display:block;margin-bottom:2px;color:var(--ink)}
 .note p{color:var(--ink-2);font-size:.93rem;line-height:1.55}
 
-.groups{display:grid;gap:16px}
+.groups{display:grid;gap:20px}
 .grp{padding:8px clamp(20px,3vw,32px);border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1);scroll-margin-top:calc(var(--hdr) + 24px)}
 .grp-head{display:flex;align-items:center;gap:14px;padding:18px 0 16px}
 .grp-head h3{font-size:1.12rem;font-weight:600;line-height:1.6;letter-spacing:-.01em}
@@ -87,7 +87,7 @@
 .ans p+p{margin-top:10px}
 .ans a{color:var(--green);text-underline-offset:.2em}
 .path{display:inline}
-.path b{display:inline-block;margin:3px 0;padding:2px 10px;border-radius:8px;background:var(--sage-3);border:1px solid var(--sage-2);font-size:.88rem;font-weight:600;line-height:1.6;color:var(--green);white-space:nowrap}
+.path b{display:inline-block;margin:3px 0;padding:2px 10px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line);font-size:.88rem;font-weight:600;line-height:1.6;color:var(--ink-2);white-space:nowrap}
 .path svg{display:inline-block;width:14px;height:14px;margin:0 3px;vertical-align:-2px;color:var(--faint)}
 @supports selector(::details-content){
   :root{interpolate-size:allow-keywords}
@@ -96,19 +96,18 @@
 }
 
 .s-more{padding:var(--sec-y) 0}
-.s-more-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.s-more-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,2vw,24px)}
 .band{position:relative;overflow:hidden;isolation:isolate;display:grid;gap:18px;align-content:start;justify-items:start;padding:clamp(28px,5vw,56px);border-radius:var(--r-xl);background:var(--deep);color:var(--on-dark-2)}
-.band::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 80% at 0% 0%,rgba(47,118,89,.45),transparent 60%),radial-gradient(60% 70% at 100% 100%,rgba(180,135,74,.24),transparent 62%)}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 80% at 0% 0%,rgba(40,96,75,.3),transparent 60%),radial-gradient(60% 70% at 100% 100%,rgba(169,132,79,.1),transparent 62%)}
 .band::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .band .eyebrow{color:var(--gold-2)}
 .band .eyebrow::before{background:var(--gold-2)}
 .band h2{color:#fff}
-.band em.accent{color:var(--gold-2)}
 .band p{max-width:46ch;color:var(--on-dark-2)}
 .band .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .pol{padding:clamp(24px,4vw,40px);border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)}
 .pol h2{font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink);margin-bottom:8px}
-.pol a{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:68px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.pol a{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:60px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .pol li:last-child a{border-bottom:0}
 .pol b{display:block;font-weight:600;color:var(--ink)}
 .pol small{display:block;font-size:.88rem;color:var(--muted)}
@@ -183,9 +182,9 @@
   <section class="s-hero">
     <div class="wrap s-hero-in">
       <div class="s-copy">
-        <span class="eyebrow">Official support</span>
+        <span class="eyebrow">Support</span>
         <h1>How can we <em class="accent">help?</em></h1>
-        <p class="lede">Get help with your account, purchases, subscriptions or AI designs.</p>
+        <p class="lede">Help with your account, purchases and designs.</p>
         <nav class="jump" aria-label="Help topics">
           <a href="#t-buy"><svg aria-hidden="true"><use href="#i-card"/></svg>Purchases</a>
           <a href="#t-acc"><svg aria-hidden="true"><use href="#i-user"/></svg>Account</a>
@@ -199,7 +198,7 @@
           <h2 id="contact-title">Contact us</h2>
         </div>
         <a class="addr" href="mailto:support@livinai.app">support@livinai.app</a>
-        <p>Include your device model, its system version and a short description of the issue.</p>
+        <p>Include your device model, system version and a short description of the issue.</p>
         <div class="acts">
           <a class="btn btn-primary" href="mailto:support@livinai.app?subject=Livinai%20Support"><svg aria-hidden="true"><use href="#i-mail"/></svg>Email support</a>
           <button class="btn btn-secondary" type="button" data-copy="support@livinai.app"><svg aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Copy address</span></button>
@@ -217,10 +216,9 @@
       <div class="s-aside">
         <span class="eyebrow">Help topics</span>
         <h2 id="help-title">Quick <em class="accent">answers</em></h2>
-        <p>Most questions are answered here. If yours is not, email <a href="mailto:support@livinai.app">support@livinai.app</a>.</p>
         <aside class="note" aria-label="For your security">
           <svg aria-hidden="true"><use href="#i-shield"/></svg>
-          <div><strong>For your security</strong><p>Never send passwords, Apple verification codes or full payment-card details. Livinai support will never ask for them.</p></div>
+          <div><strong>For your security</strong><p>Never send passwords, Apple verification codes or full card details. We will never ask for them.</p></div>
         </aside>
       </div>
 
@@ -285,7 +283,7 @@
       <div class="band reveal">
         <span class="eyebrow">For business and teams</span>
         <h2>Questions about <em class="accent">Livinai for Business?</em></h2>
-        <p>Staging, 3D walkthroughs and catalogues for teams. Team owners manage invoices and billing in Team account.</p>
+        <p>Team owners manage invoices and billing in Team account.</p>
         <div class="acts">
           <a class="btn btn-light" href="/business/#demo">Business enquiries <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-outline-light" href="/business/account/">Team account</a>
@@ -294,10 +292,10 @@
       <nav class="pol reveal" style="--d:80ms" aria-labelledby="pol-title">
         <h2 id="pol-title">Policies</h2>
         <ul class="clean">
-          <li><a href="/privacy/"><span><b>Privacy policy</b><small>How we handle your information</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="/terms/"><span><b>Terms of use</b><small>The rules for using Livinai</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="/refunds/"><span><b>Refund policy</b><small>How to ask for a refund</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="/acceptable-use/"><span><b>Acceptable use</b><small>What you may and may not create</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="/privacy/"><span><b>Privacy policy</b></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="/terms/"><span><b>Terms of use</b></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="/refunds/"><span><b>Refund policy</b></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="/acceptable-use/"><span><b>Acceptable use</b></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
         </ul>
       </nav>
     </div>
@@ -307,7 +305,7 @@
 <footer class="ftr">
   <div class="wrap">
     <div class="ftr-grid">
-      <div class="ftr-brand"><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26" loading="lazy"><p>AI interior design, exterior design and 3D walkthroughs, in your pocket.</p></div>
+      <div class="ftr-brand"><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26" loading="lazy"><p>AI home design and 3D walkthroughs.</p></div>
       <div><h2>App</h2><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
       <div><h2>Business</h2><ul class="clean"><li><a href="/business/">Livinai for Business</a></li><li><a href="/business/#catalogue">Catalogue Studio</a></li><li><a href="/business/#pricing">Pricing</a></li><li><a href="/business/#demo">Book a demo</a></li></ul></div>
       <div><h2>Help</h2><ul class="clean"><li><a href="/support/" aria-current="page">Support</a></li><li><a href="mailto:support@livinai.app">support@livinai.app</a></li><li><a href="mailto:hello@livinai.app">Contact us</a></li></ul></div>

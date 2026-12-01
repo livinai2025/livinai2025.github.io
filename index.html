@@ -6,7 +6,7 @@
 <title>Livinai: AI interior and exterior design app</title>
 <meta name="description" content="Redesign any room, home exterior or garden from one photo, or draw a floor plan and walk through it in 3D. Livinai is the AI home design app for iPhone and Android.">
 <meta name="google-site-verification" content="-CA9lM7yBlSuKU8desbEKLCvKZhcLF6pDLpUi4Rvw5c">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#FBF9F5">
 <link rel="canonical" href="https://livinai.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Livinai">
@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/business/img/arches-after-1200.webp" imagesrcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" fetchpriority="high">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=2">
-<script src="/assets/js/livinai.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/css/livinai.css?v=3">
+<script src="/assets/js/livinai.js?v=3" defer></script>
 <style>
 /* Home page only. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 
@@ -53,15 +53,15 @@
 /* hero */
 .hero{position:relative;padding:clamp(40px,6vw,84px) 0 clamp(56px,7vw,104px);overflow:hidden;isolation:isolate}
 .hero::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;z-index:-1;pointer-events:none;
-  background:radial-gradient(40% 50% at 50% 0%,rgba(220,192,146,.38),transparent 70%),radial-gradient(30% 40% at 8% 45%,rgba(47,118,89,.12),transparent 70%),radial-gradient(30% 40% at 94% 60%,rgba(220,192,146,.26),transparent 70%)}
-.hero-copy{display:grid;justify-items:center;text-align:center;gap:24px;max-width:920px;margin:0 auto}
+  background:radial-gradient(42% 50% at 50% 0%,rgba(210,188,150,.24),transparent 70%),radial-gradient(30% 40% at 6% 45%,rgba(236,228,214,.55),transparent 70%),radial-gradient(30% 40% at 94% 60%,rgba(210,188,150,.14),transparent 70%)}
+.hero-copy{display:grid;justify-items:center;text-align:center;gap:28px;max-width:920px;margin:0 auto}
 .hero h1{max-width:19ch}
 .hero .lede{text-align:center}
 .hero .stores{justify-content:center;margin-top:4px}
 .assure{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:.88rem;color:var(--muted)}
 .assure span{display:inline-flex;align-items:center;gap:7px}
 .assure svg{width:17px;height:17px;color:var(--green-3)}
-.stage-wrap{position:relative;max-width:1140px;margin:clamp(44px,6vw,72px) auto 0}
+.stage-wrap{position:relative;max-width:1140px;margin:clamp(56px,7vw,88px) auto 0}
 .stage{position:relative;padding:8px;border-radius:var(--r-xl);background:rgba(255,255,255,.72);border:1px solid var(--line);box-shadow:var(--sh-3)}
 
 /* before / after */
@@ -76,24 +76,11 @@
 .ba .knob svg{width:22px;height:22px}
 .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 .ba .lbl{position:absolute;top:16px;height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:rgba(17,26,21,.55);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none}
-.ba .lbl.l{left:16px}.ba .lbl.r{right:16px;background:rgba(22,74,55,.86)}
+.ba .lbl.l{left:16px}.ba .lbl.r{right:16px;background:rgba(31,77,60,.86)}
 .switch{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;margin:18px auto 0;padding:5px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)}
 .switch button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-size:.88rem;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
 .switch button:hover{color:var(--ink)}
-.switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.float{position:absolute;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.8);box-shadow:var(--sh-2);font-size:.84rem;color:var(--ink-2);pointer-events:none;animation:bob 7s ease-in-out infinite;will-change:transform}
-.float b{display:block;font-weight:600;color:var(--ink);font-size:.86rem}
-.float small{display:block;color:var(--muted);font-size:.76rem}
-.float .sw{display:flex}
-.float .sw i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-6px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.float .sw i:first-child{margin-left:0}
-.float .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--sage);color:var(--green)}
-.float .ico svg{width:18px;height:18px}
-.float.f1{left:-28px;top:18%}
-.float.f2{right:-28px;bottom:16%;animation-delay:-3.5s}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@media (max-width:1240px){ .float.f1{left:-12px} .float.f2{right:-12px} }
-@media (max-width:900px){ .float{display:none} }
+.switch button[aria-pressed="true"]{background:var(--green);color:#fff}
 @media (max-width:640px){
   .stage{padding:5px;border-radius:22px}
   .ba{border-radius:18px;aspect-ratio:4/3}
@@ -102,24 +89,23 @@
 }
 
 /* tags */
-.tag{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:.76rem;font-weight:500;background:var(--sage);color:var(--green)}
-.tag.gold{background:var(--gold-3);color:var(--gold-ink)}
+.tag{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:.76rem;font-weight:500;background:var(--gold-3);color:var(--gold-ink)}
 
 /* features bento */
-.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
 .tile{display:grid;grid-template-rows:auto 1fr}
 .tile figure{margin:0;overflow:hidden;border-radius:calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;background:var(--bg-3);aspect-ratio:4/3}
 .tile figure img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .tile:hover figure img{transform:scale(1.03)}
 .tile figure.plan{background:#faf0ea}
 .tile figure.plan img{object-fit:contain}
-.tile .body{display:grid;gap:10px;align-content:start;padding:24px 26px 28px}
+.tile .body{display:grid;gap:10px;align-content:start;padding:28px 30px 32px}
 .tile .body p{color:var(--muted);font-size:.96rem}
 .t-int{grid-column:span 7}.t-ext{grid-column:span 5}
 .t-int figure,.t-ext figure{aspect-ratio:auto;height:clamp(280px,30vw,380px)}
 .t-gar,.t-plan,.t-edit{grid-column:span 4}
-.t-edit{grid-template-rows:1fr;background:linear-gradient(160deg,var(--sage-3),#fff 60%)}
-.t-edit .body{gap:18px;padding:28px 26px}
+.t-edit{grid-template-rows:1fr;background:linear-gradient(160deg,var(--bg),#fff 60%)}
+.t-edit .body{gap:18px;padding:32px 30px}
 .edits{display:grid;gap:4px}
 .edits li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .edits li:first-child{border-top:0}
@@ -143,10 +129,10 @@
 }
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;position:relative}
-.step{position:relative;display:grid;gap:14px;align-content:start;padding:30px 28px 32px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,24px);position:relative}
+.step{position:relative;display:grid;gap:14px;align-content:start;padding:34px 32px 36px}
 .step .n{display:flex;align-items:center;justify-content:space-between}
-.step .n .num{font-family:var(--serif);font-size:3rem;font-weight:300;line-height:1;letter-spacing:-.03em;background:linear-gradient(180deg,var(--gold),#d8b98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.step .n .num{font-family:var(--serif);font-size:3rem;font-weight:300;font-style:italic;line-height:1;letter-spacing:-.03em;color:var(--green-2)}
 .step p{color:var(--muted);font-size:.96rem}
 @media (min-width:901px){
   .steps::before{content:"";position:absolute;left:12%;right:12%;top:62px;height:1px;background:repeating-linear-gradient(90deg,var(--line-3) 0 6px,transparent 6px 12px);z-index:0}
@@ -161,12 +147,12 @@
 .marquee li{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-family:var(--serif);font-size:1.05rem;font-weight:350;color:var(--ink-2);white-space:nowrap}
 .marquee li.own{background:var(--green);border-color:var(--green);color:#fff;font-style:italic}
 @keyframes slide{to{transform:translateX(-50%)}}
-.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
 .gallery figure{margin:0;position:relative;border-radius:var(--r-md);overflow:hidden;aspect-ratio:4/5;background:var(--bg-3);box-shadow:var(--sh-1)}
 .gallery figure.wide{grid-column:span 2;aspect-ratio:auto}
 .gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .gallery figure:hover img{transform:scale(1.03)}
-.gallery figure::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,rgba(10,20,15,.55));pointer-events:none}
+.gallery figure::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,rgba(17,20,15,.5));pointer-events:none}
 .gallery figcaption{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;color:#fff;font-size:.92rem;font-weight:600;line-height:1.3;text-shadow:0 1px 8px rgba(0,0,0,.3)}
 .gallery figcaption small{display:block;font-weight:400;font-size:.8rem;opacity:.85}
 @media (max-width:1000px){ .gallery{grid-template-columns:repeat(2,minmax(0,1fr))} .gallery figure.wide{aspect-ratio:8/5} }
@@ -178,7 +164,7 @@
 
 /* split layouts */
 .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,96px);align-items:center}
-.split .copy{display:grid;gap:22px;justify-items:start}
+.split .copy{display:grid;gap:26px;justify-items:start}
 .ticks{display:grid;gap:14px}
 .ticks li{display:flex;gap:12px;align-items:flex-start;color:var(--ink-2)}
 .ticks svg{width:22px;height:22px;flex:none;color:var(--green-3);margin-top:1px}
@@ -203,44 +189,36 @@
 
 /* dark 3D section */
 .dark{background:var(--deep);color:var(--on-dark);overflow:hidden;isolation:isolate}
-.dark::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 70% at 0% 0%,rgba(47,118,89,.35),transparent 70%),radial-gradient(50% 60% at 100% 100%,rgba(180,135,74,.2),transparent 70%)}
+.dark::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 70% at 0% 0%,rgba(40,96,75,.26),transparent 70%),radial-gradient(50% 60% at 100% 100%,rgba(169,132,79,.1),transparent 70%)}
 .dark::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .dark h2{color:#fff}
-.dark em.ac{color:var(--gold-2)}
 .dark .eyebrow{color:var(--gold-2)}
 .dark .lede{color:var(--on-dark-2)}
 .dark .ticks li{color:var(--on-dark-2)}
-.dark .ticks svg{color:var(--gold-2)}
+.dark .ticks svg{color:var(--on-dark-3)}
 .walk-media{position:relative;justify-self:center;width:100%;max-width:540px}
 .walk-media .frame{border-radius:var(--r-xl);overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.6);border:1px solid var(--line-dark)}
 .walk-media img{width:100%;height:auto}
-.walk-media::before{content:"";position:absolute;inset:4% -14% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(220,192,146,.22),rgba(220,192,146,.08) 55%,transparent)}
-.walk-stats{display:grid;grid-template-columns:repeat(3,auto);gap:12px 32px;padding-top:22px;margin-top:4px;border-top:1px solid var(--line-dark);width:100%}
-.walk-stats div{display:grid;gap:2px}
-.walk-stats b{font-family:var(--serif);font-weight:350;font-size:1.6rem;color:#fff;line-height:1.1}
-.walk-stats span{font-size:.82rem;color:var(--on-dark-3)}
+.walk-media::before{content:"";position:absolute;inset:4% -14% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(210,188,150,.12),rgba(210,188,150,.04) 55%,transparent)}
 .dark .acts{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:900px){ .walk-media{max-width:460px;order:-1} }
-@media (max-width:420px){ .walk-stats{grid-template-columns:1fr 1fr} }
 
 /* business teaser */
-.biz{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:var(--r-xl);background:linear-gradient(135deg,#fff,var(--gold-3));border:1px solid var(--line);box-shadow:var(--sh-2)}
-.biz .copy{display:grid;gap:20px;justify-items:start;align-content:center;padding:clamp(32px,5vw,64px)}
+.biz{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:var(--r-xl);background:linear-gradient(135deg,#fff,var(--bg-2));border:1px solid var(--line);box-shadow:var(--sh-2)}
+.biz .copy{display:grid;gap:24px;justify-items:start;align-content:center;padding:clamp(36px,5.5vw,72px)}
 .biz figure{margin:0;position:relative;min-height:100%;background:var(--bg-3)}
 .biz figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.biz .who{display:flex;flex-wrap:wrap;gap:8px}
-.biz .who li{height:32px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid var(--line);font-size:.84rem;font-weight:500;color:var(--ink-2)}
 .biz .acts{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:900px){ .biz{grid-template-columns:1fr} .biz figure{min-height:0;aspect-ratio:16/10;order:-1} .biz figure img{position:static} }
 @media (max-width:520px){ .biz .acts .btn{width:100%} }
 
 /* FAQ */
 .faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(40px,6vw,96px);align-items:start}
-.faq-side{position:sticky;top:calc(var(--hdr) + 32px);display:grid;gap:18px;justify-items:start}
+.faq-side{position:sticky;top:calc(var(--hdr) + 32px);display:grid;gap:20px;justify-items:start}
 @media (max-width:900px){ .faq-grid{grid-template-columns:1fr} .faq-side{position:static} }
 .faq details{border-top:1px solid var(--line-2)}
 .faq details:last-child{border-bottom:1px solid var(--line-2)}
-.faq summary{list-style:none;cursor:pointer;padding:22px 0;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-weight:500;font-size:1.06rem;letter-spacing:-.01em;transition:color .2s}
+.faq summary{list-style:none;cursor:pointer;padding:26px 0;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-weight:500;font-size:1.06rem;letter-spacing:-.01em;transition:color .2s}
 .faq summary:hover{color:var(--green)}
 .faq summary::-webkit-details-marker{display:none}
 .faq .pm{position:relative;width:32px;height:32px;border-radius:50%;border:1px solid var(--line-2);flex:none;transition:background .25s,border-color .25s,color .25s}
@@ -248,14 +226,14 @@
 .faq .pm::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .3s var(--ease)}
 .faq details[open] .pm{background:var(--green);border-color:var(--green);color:#fff}
 .faq details[open] .pm::after{transform:translate(-50%,-50%) rotate(0)}
-.faq .ans{padding:0 52px 24px 0;color:var(--muted)}
+.faq .ans{padding:0 52px 28px 0;color:var(--muted);max-width:60ch;line-height:1.65}
 .faq .ans a{color:var(--green)}
 .faq .ans strong{color:var(--ink-2);font-weight:600}
 @media (max-width:640px){ .faq .ans{padding-right:0} }
 
 /* final CTA */
-.get{position:relative;overflow:hidden;isolation:isolate;display:grid;justify-items:center;text-align:center;gap:22px;padding:clamp(48px,7vw,96px) clamp(20px,5vw,64px);border-radius:var(--r-xl);background:linear-gradient(160deg,var(--sage-3) 0%,#fff 45%,var(--gold-3) 100%);border:1px solid var(--line);box-shadow:var(--sh-2)}
-.get::before{content:"";position:absolute;width:620px;height:620px;left:50%;top:-360px;transform:translateX(-50%);z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(220,192,146,.45),transparent)}
+.get{position:relative;overflow:hidden;isolation:isolate;display:grid;justify-items:center;text-align:center;gap:24px;padding:clamp(56px,8vw,112px) clamp(20px,5vw,64px);border-radius:var(--r-xl);background:linear-gradient(160deg,var(--bg) 0%,#fff 45%,var(--bg-2) 100%);border:1px solid var(--line);box-shadow:var(--sh-2)}
+.get::before{content:"";position:absolute;width:620px;height:620px;left:50%;top:-360px;transform:translateX(-50%);z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(210,188,150,.24),transparent)}
 .get .appicon{width:84px;height:84px;border-radius:22px;background:#fff;padding:10px;box-shadow:var(--sh-2)}
 .get .stores{justify-content:center}
 .get .lede{margin-inline:auto}
@@ -324,7 +302,7 @@
     <div class="hero-copy">
       <span class="eyebrow">AI home design app</span>
       <h1>See your home <em class="ac">redesigned</em> before you change a thing</h1>
-      <p class="lede">Take a photo of any room, home exterior or garden. Pick a style and colours, and Livinai shows you the new look in moments.</p>
+      <p class="lede">Take a photo of a room, a home or a garden. Pick a style and see the new look in moments.</p>
       <div class="stores">
         <a class="store" href="https://apps.apple.com/app/id6800486898" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
         <a class="store" href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener"><svg><use href="#i-play"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
@@ -337,14 +315,6 @@
     </div>
 
     <div class="stage-wrap" data-offscreen-pause>
-      <div class="float f1" aria-hidden="true">
-        <span class="sw"><i style="background:#e9dfcf"></i><i style="background:#7d3b2c"></i><i style="background:#5b6b3a"></i><i style="background:#b4874a"></i></span>
-        <span><b>Your colours</b><small>Pick a palette or keep yours</small></span>
-      </div>
-      <div class="float f2" aria-hidden="true">
-        <span class="ico"><svg><use href="#i-home"/></svg></span>
-        <span><b>Same room, new look</b><small>Walls and windows stay</small></span>
-      </div>
       <div class="stage">
         <div class="ba" id="heroBa" data-ba>
           <img class="after" src="/business/img/arches-after-1200.webp" srcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" sizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" alt="The same arched hall furnished with a curved cream sofa, olive velvet chair and marble table" width="1600" height="900" fetchpriority="high" decoding="async">
@@ -372,33 +342,32 @@
         <span class="eyebrow">What it does</span>
         <h2>One photo. <em class="ac nw">A whole new look.</em></h2>
       </div>
-      <p class="lede">Start from what you have: a photo of a room, the outside of your home, your garden, or a floor plan.</p>
+      <p class="lede">Start from a photo of a room, your home, your garden, or a floor plan.</p>
     </div>
     <div class="bento">
       <article class="card lift tile t-int reveal">
         <figure><img src="/business/img/living-fireplace-960.webp" srcset="/business/img/living-fireplace-640.webp 640w, /business/img/living-fireplace-960.webp 960w, /business/img/living-fireplace.webp 1200w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 700px" alt="A redesigned living room with a curved terracotta sofa and travertine fireplace" width="1200" height="904" loading="lazy" decoding="async"></figure>
-        <div class="body"><span class="tag">From a room photo</span><h3>Interior design</h3><p>Choose the room type, style and colours. Livinai keeps your walls and windows and restyles everything else.</p></div>
+        <div class="body"><h3>Interior design</h3><p>Your walls and windows stay. Everything else gets a new style.</p></div>
       </article>
       <article class="card lift tile t-ext reveal" style="--d:.08s">
         <figure><img src="/assets/img/home/exterior-facade-960.webp" srcset="/assets/img/home/exterior-facade-640.webp 640w, /assets/img/home/exterior-facade-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 500px" alt="A two-storey home with a warm stone facade, oak cladding and a planted front garden" width="1400" height="933" loading="lazy" decoding="async"></figure>
-        <div class="body"><span class="tag">From an outdoor photo</span><h3>Exterior design</h3><p>Try new facades, materials and colours on a house or building before you call a builder.</p></div>
+        <div class="body"><h3>Exterior design</h3><p>Try new facades, materials and colours before you call a builder.</p></div>
       </article>
       <article class="card lift tile t-gar reveal">
         <figure><img src="/assets/img/home/garden-960.webp" srcset="/assets/img/home/garden-640.webp 640w, /assets/img/home/garden-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 400px" alt="A designed garden with a stone path, olive trees, grasses and a long reflecting pool" width="1400" height="933" loading="lazy" decoding="async"></figure>
-        <div class="body"><span class="tag">From an outdoor photo</span><h3>Gardens and balconies</h3><p>Plan planting, paving and outdoor seating for a garden, terrace or balcony.</p></div>
+        <div class="body"><h3>Gardens and balconies</h3><p>Plan planting, paving and outdoor seating.</p></div>
       </article>
       <article class="card lift tile t-plan reveal" style="--d:.08s">
         <figure class="plan"><img src="/business/img/plan-to-3d.webp" alt="A floor plan turning into a furnished 3D room" width="840" height="486" loading="lazy" decoding="async"></figure>
-        <div class="body"><span class="tag">From a floor plan</span><h3>3D walkthrough</h3><p>Draw your rooms, give each one a type and style, then walk through the furnished result.</p></div>
+        <div class="body"><h3>3D walkthrough</h3><p>Draw your rooms, then walk through them furnished.</p></div>
       </article>
       <article class="card lift tile t-edit reveal" style="--d:.16s">
         <div class="body">
-          <span class="tag gold">Small changes</span>
           <h3>Change one thing, keep the rest</h3>
           <ul class="clean edits">
-            <li><span class="ic"><svg><use href="#i-swap"/></svg></span><div><b>Add or remove</b><span>Take something out, put something in, or swap one piece.</span></div></li>
-            <li><span class="ic"><svg><use href="#i-wall"/></svg></span><div><b>Walls</b><span>A new finish on the walls. Nothing else moves.</span></div></li>
-            <li><span class="ic"><svg><use href="#i-floor"/></svg></span><div><b>Floor</b><span>A new floor, under the furniture you already have.</span></div></li>
+            <li><span class="ic"><svg><use href="#i-swap"/></svg></span><div><b>Add or remove</b><span>Swap one piece, or take it out.</span></div></li>
+            <li><span class="ic"><svg><use href="#i-wall"/></svg></span><div><b>Walls</b><span>A new finish. Nothing else moves.</span></div></li>
+            <li><span class="ic"><svg><use href="#i-floor"/></svg></span><div><b>Floor</b><span>A new floor under your furniture.</span></div></li>
           </ul>
         </div>
       </article>
@@ -414,9 +383,9 @@
       <h2>A new look in <em class="ac">three steps</em></h2>
     </div>
     <ol class="clean steps">
-      <li class="card step reveal"><div class="n"><span class="num">01</span><span class="ic"><svg><use href="#i-camera"/></svg></span></div><h3>Add a photo</h3><p>Take a picture or pick one from your gallery. A clear, well-lit photo gives the best result.</p></li>
-      <li class="card step reveal" style="--d:.1s"><div class="n"><span class="num">02</span><span class="ic gold"><svg><use href="#i-palette"/></svg></span></div><h3>Choose your style</h3><p>Pick the room type, a design style and a colour palette. Or describe a style of your own.</p></li>
-      <li class="card step reveal" style="--d:.2s"><div class="n"><span class="num">03</span><span class="ic"><svg><use href="#i-spark"/></svg></span></div><h3>See it and save it</h3><p>Compare the new design with your photo, then keep your favourites in your Collection.</p></li>
+      <li class="card step reveal"><div class="n"><span class="num">01</span><span class="ic"><svg><use href="#i-camera"/></svg></span></div><h3>Add a photo</h3><p>Take one, or pick one from your gallery.</p></li>
+      <li class="card step reveal" style="--d:.1s"><div class="n"><span class="num">02</span><span class="ic"><svg><use href="#i-palette"/></svg></span></div><h3>Choose a style</h3><p>Pick a style and colours, or describe your own.</p></li>
+      <li class="card step reveal" style="--d:.2s"><div class="n"><span class="num">03</span><span class="ic"><svg><use href="#i-spark"/></svg></span></div><h3>See it and save it</h3><p>Compare it with your photo and keep your favourites.</p></li>
     </ol>
   </div>
 </section>
@@ -427,7 +396,7 @@
     <div class="head center reveal">
       <span class="eyebrow">Styles and rooms</span>
       <h2>Every room, <em class="ac">inside and out</em></h2>
-      <p class="lede">Start from 14 design styles, or write your own. Use them on any room, outside space or garden.</p>
+      <p class="lede">14 design styles, or write your own.</p>
     </div>
   </div>
   <div class="marquee reveal" aria-label="Design styles" data-offscreen-pause>
@@ -469,10 +438,9 @@
     <div class="copy reveal">
       <span class="tag gold"><svg width="14" height="14" aria-hidden="true"><use href="#i-bag"/></svg>Pro feature</span>
       <h2>Love the look? <em class="ac">Shop it.</em></h2>
-      <p class="lede">Livinai picks out the key pieces in your design and finds close matches in stores in your country.</p>
+      <p class="lede">Livinai finds close matches for the key pieces in your design, in stores in your country.</p>
       <ul class="clean ticks">
         <li><svg><use href="#i-check"/></svg>Up to 6 key pieces from each design</li>
-        <li><svg><use href="#i-check"/></svg>Stores that sell in your country</li>
         <li><svg><use href="#i-check"/></svg>Only pieces that really look alike</li>
       </ul>
       <a class="btn btn-secondary" href="#download">Get the app <svg class="arr"><use href="#i-arrow"/></svg></a>
@@ -486,11 +454,10 @@
     <div class="copy reveal">
       <span class="eyebrow">3D walkthrough</span>
       <h2>Walk through a home <em class="ac">before it exists</em></h2>
-      <p class="lede">Planning a new home or a renovation? Draw it, furnish it, and step inside.</p>
+      <p class="lede">Draw your plan, furnish it, and step inside.</p>
       <ul class="clean ticks">
-        <li><svg><use href="#i-check"/></svg>Draw rooms to scale on a metric grid</li>
-        <li><svg><use href="#i-check"/></svg>Give each room its own type and style</li>
-        <li><svg><use href="#i-check"/></svg>Walk through the furnished home in real time</li>
+        <li><svg><use href="#i-check"/></svg>Draw rooms to scale</li>
+        <li><svg><use href="#i-check"/></svg>A style for every room</li>
         <li><svg><use href="#i-check"/></svg>Share your plan by email</li>
       </ul>
       <div class="acts">
@@ -510,12 +477,9 @@
       <div class="copy">
         <span class="eyebrow">For business</span>
         <h2>Selling spaces? <em class="ac">Show what they could be.</em></h2>
-        <p class="lede">Virtual staging, 3D walkthroughs and furniture catalogues in real rooms. Made for teams that sell homes and furniture.</p>
-        <ul class="clean who">
-          <li>Estate agents</li><li>Interior studios</li><li>Developers</li><li>Furniture brands</li>
-        </ul>
+        <p class="lede">Virtual staging, 3D tours and furniture catalogues for teams that sell homes and furniture.</p>
         <div class="acts">
-          <a class="btn btn-primary" href="/business/">Explore Livinai for Business <svg class="arr"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-primary" href="/business/">Livinai for Business <svg class="arr"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-secondary" href="/business/#demo">Book a demo</a>
         </div>
       </div>
@@ -530,15 +494,13 @@
     <div class="faq-side reveal">
       <span class="eyebrow">FAQ</span>
       <h2>Questions, <em class="ac">answered</em></h2>
-      <p class="lede">Can't find what you need? Our support page has more help.</p>
       <a class="link" href="/support/">Visit support <svg><use href="#i-arrow"/></svg></a>
     </div>
     <div class="faq reveal">
-      <details><summary>Is Livinai free?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Every new account gets <strong>2 free designs</strong>. After that, you can subscribe to Livinai Pro, buy coins, or earn coins by watching a short ad.</p></div></details>
-      <details><summary>Which phones does it work on?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Livinai is available for iPhone on the <a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a> and for Android on <a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a>.</p></div></details>
-      <details><summary>Do I need an account?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes, so your designs are saved. Sign in with Apple or Google. There is no password to remember.</p></div></details>
-      <details><summary>Are my photos private?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes. Your photos and designs are private to your account unless you choose to share or export them. Read our <a href="/privacy/">privacy policy</a> for details.</p></div></details>
-      <details><summary>How do I delete my account?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>In the app, open <strong>Profile, then Account, then Delete Account</strong>. Deleting your account does not cancel an App Store subscription. Cancel that in your Apple account settings.</p></div></details>
+      <details><summary>Is Livinai free?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Every new account gets <strong>2 free designs</strong>. After that, subscribe to Livinai Pro, buy coins, or earn coins by watching a short ad.</p></div></details>
+      <details><summary>Do I need an account?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes, so your designs are saved. Sign in with Apple or Google, with no password.</p></div></details>
+      <details><summary>Are my photos private?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes. Your photos and designs stay private unless you share or export them. See our <a href="/privacy/">privacy policy</a>.</p></div></details>
+      <details><summary>How do I delete my account?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>In the app, open <strong>Profile, then Account, then Delete Account</strong>. This does not cancel an App Store subscription. Cancel that in your Apple account settings.</p></div></details>
     </div>
   </div>
 </section>
@@ -549,7 +511,7 @@
     <div class="get reveal">
       <img class="appicon" src="/assets/img/icon-168.webp" alt="" width="84" height="84" loading="lazy" decoding="async">
       <h2>Start designing <em class="ac">today</em></h2>
-      <p class="lede">Download Livinai for iPhone or Android and get 2 free designs.</p>
+      <p class="lede">2 free designs on iPhone or Android.</p>
       <div class="stores">
         <a class="store" href="https://apps.apple.com/app/id6800486898" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
         <a class="store" href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener"><svg><use href="#i-play"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
@@ -565,7 +527,7 @@
     <div class="ftr-grid">
       <div>
         <img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="103" height="28" loading="lazy">
-        <p>AI interior design, exterior design and 3D walkthroughs, in your pocket.</p>
+        <p>AI home design and 3D walkthroughs.</p>
         <div class="stores">
           <a class="store" href="https://apps.apple.com/app/id6800486898" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
           <a class="store" href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener"><svg><use href="#i-play"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
