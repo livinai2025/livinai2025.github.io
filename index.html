@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/business/img/arches-after-1200.webp" imagesrcset="/business/img/arches-after-800.webp 800w, /business/img/arches-after-1200.webp 1200w, /business/img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1188px) calc(100vw - 64px), 1124px" fetchpriority="high">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=3">
-<script src="/assets/js/livinai.js?v=3" defer></script>
+<link rel="stylesheet" href="/assets/css/livinai.css?v=4">
+<script src="/assets/js/livinai.js?v=4" defer></script>
 <style>
 /* Home page only. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css. */
 
@@ -56,6 +56,15 @@
   background:radial-gradient(42% 50% at 50% 0%,rgba(210,188,150,.24),transparent 70%),radial-gradient(30% 40% at 6% 45%,rgba(236,228,214,.55),transparent 70%),radial-gradient(30% 40% at 94% 60%,rgba(210,188,150,.14),transparent 70%)}
 .hero-copy{display:grid;justify-items:center;text-align:center;gap:28px;max-width:920px;margin:0 auto}
 .hero h1{max-width:19ch}
+/* entrance: the copy rises in line by line, then the before/after stage */
+.hero-copy > *{animation:rise .9s var(--ease) both}
+.hero-copy > :nth-child(2){animation-delay:.08s}.hero-copy > :nth-child(3){animation-delay:.16s}.hero-copy > :nth-child(4){animation-delay:.24s}.hero-copy > :nth-child(5){animation-delay:.32s}
+.stage-wrap{animation:rise 1.1s .3s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+/* a hairline under the accent word draws in after the headline */
+.hero h1 em.ac{position:relative;white-space:nowrap}
+.hero h1 em.ac::after{content:"";position:absolute;left:.04em;right:.1em;bottom:.02em;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold-2));transform:scaleX(0);transform-origin:left;animation:draw 1.1s .7s var(--ease) forwards}
+@keyframes draw{to{transform:scaleX(1)}}
 .hero .lede{text-align:center}
 .hero .stores{justify-content:center;margin-top:4px}
 .assure{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:.88rem;color:var(--muted)}
@@ -180,26 +189,21 @@
 .spot span{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);font-size:.78rem;font-weight:600;white-space:nowrap;box-shadow:0 6px 16px -6px rgba(0,0,0,.3)}
 .spot.left{flex-direction:row-reverse;transform:translate(calc(-100% + 9px),-50%)}
 @keyframes ping{0%{transform:scale(.8);opacity:1}80%,100%{transform:scale(1.9);opacity:0}}
-.shop-card{position:absolute;right:-28px;top:32px;width:230px;padding:14px;border-radius:18px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--sh-2);display:grid;gap:10px;font-size:.82rem}
+.shop-card{position:absolute;right:-64px;top:40px;animation:float 7s ease-in-out infinite;width:230px;padding:14px;border-radius:18px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--sh-2);display:grid;gap:10px;font-size:.82rem}
 .shop-card b{font-size:.86rem}
 .shop-card .row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink-2)}
 .shop-card .row em{font-style:normal;color:var(--green);font-weight:600;font-size:.76rem}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media (max-width:1100px){ .shop-card{right:12px} }
 @media (max-width:640px){ .shop-card{display:none} .spot span{font-size:.72rem;height:28px;padding:0 10px} }
 
-/* dark 3D section */
-.dark{background:var(--deep);color:var(--on-dark);overflow:hidden;isolation:isolate}
-.dark::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 70% at 0% 0%,rgba(40,96,75,.26),transparent 70%),radial-gradient(50% 60% at 100% 100%,rgba(169,132,79,.1),transparent 70%)}
-.dark::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.dark h2{color:#fff}
-.dark .eyebrow{color:var(--gold-2)}
-.dark .lede{color:var(--on-dark-2)}
+/* dark 3D section (base look is the shared .dark in livinai.css) */
 .dark .ticks li{color:var(--on-dark-2)}
-.dark .ticks svg{color:var(--on-dark-3)}
+.dark .ticks svg{color:var(--gold-2)}
 .walk-media{position:relative;justify-self:center;width:100%;max-width:540px}
 .walk-media .frame{border-radius:var(--r-xl);overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.6);border:1px solid var(--line-dark)}
 .walk-media img{width:100%;height:auto}
-.walk-media::before{content:"";position:absolute;inset:4% -14% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(210,188,150,.12),rgba(210,188,150,.04) 55%,transparent)}
+.walk-media::before{content:"";position:absolute;inset:4% -14% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(220,192,146,.22),rgba(220,192,146,.06) 55%,transparent);filter:blur(10px)}
 .dark .acts{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:900px){ .walk-media{max-width:460px;order:-1} }
 
@@ -231,12 +235,17 @@
 .faq .ans strong{color:var(--ink-2);font-weight:600}
 @media (max-width:640px){ .faq .ans{padding-right:0} }
 
-/* final CTA */
-.get{position:relative;overflow:hidden;isolation:isolate;display:grid;justify-items:center;text-align:center;gap:24px;padding:clamp(56px,8vw,112px) clamp(20px,5vw,64px);border-radius:var(--r-xl);background:linear-gradient(160deg,var(--bg) 0%,#fff 45%,var(--bg-2) 100%);border:1px solid var(--line);box-shadow:var(--sh-2)}
-.get::before{content:"";position:absolute;width:620px;height:620px;left:50%;top:-360px;transform:translateX(-50%);z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(210,188,150,.24),transparent)}
-.get .appicon{width:84px;height:84px;border-radius:22px;background:#fff;padding:10px;box-shadow:var(--sh-2)}
+/* final CTA: a deep green card with a champagne glow */
+.get{position:relative;overflow:hidden;isolation:isolate;display:grid;justify-items:center;text-align:center;gap:24px;padding:clamp(64px,9vw,120px) clamp(20px,5vw,64px);border-radius:var(--r-xl);background:linear-gradient(180deg,var(--deep),var(--deep-2));color:var(--on-dark);box-shadow:var(--sh-3)}
+.get::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(640px 380px at 50% -10%,rgba(220,192,146,.3),transparent 70%),radial-gradient(520px 420px at 0% 100%,rgba(47,118,89,.45),transparent 70%),radial-gradient(520px 420px at 100% 100%,rgba(180,135,74,.18),transparent 70%)}
+.get::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.08;mix-blend-mode:overlay;background-image:var(--noise)}
+.get h2{color:#fff}
+.get em.ac{color:var(--gold-2)}
+.get .lede{margin-inline:auto;color:var(--on-dark-2)}
+.get .appicon{width:84px;height:84px;border-radius:22px;background:#fff;padding:10px;box-shadow:0 20px 40px -16px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.06)}
 .get .stores{justify-content:center}
-.get .lede{margin-inline:auto}
+.get .store{background:#fff;color:var(--deep);box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}
+.get .store:hover{background:var(--bg)}
 
 /* reduced motion: show the style names as a still list */
 @media (prefers-reduced-motion:reduce){
@@ -345,15 +354,15 @@
       <p class="lede">Start from a photo of a room, your home, your garden, or a floor plan.</p>
     </div>
     <div class="bento">
-      <article class="card lift tile t-int reveal">
+      <article class="card lift tile t-int reveal settle">
         <figure><img src="/business/img/living-fireplace-960.webp" srcset="/business/img/living-fireplace-640.webp 640w, /business/img/living-fireplace-960.webp 960w, /business/img/living-fireplace.webp 1200w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 700px" alt="A redesigned living room with a curved terracotta sofa and travertine fireplace" width="1200" height="904" loading="lazy" decoding="async"></figure>
         <div class="body"><h3>Interior design</h3><p>Your walls and windows stay. Everything else gets a new style.</p></div>
       </article>
-      <article class="card lift tile t-ext reveal" style="--d:.08s">
+      <article class="card lift tile t-ext reveal settle" style="--d:.08s">
         <figure><img src="/assets/img/home/exterior-facade-960.webp" srcset="/assets/img/home/exterior-facade-640.webp 640w, /assets/img/home/exterior-facade-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 500px" alt="A two-storey home with a warm stone facade, oak cladding and a planted front garden" width="1400" height="933" loading="lazy" decoding="async"></figure>
         <div class="body"><h3>Exterior design</h3><p>Try new facades, materials and colours before you call a builder.</p></div>
       </article>
-      <article class="card lift tile t-gar reveal">
+      <article class="card lift tile t-gar reveal settle">
         <figure><img src="/assets/img/home/garden-960.webp" srcset="/assets/img/home/garden-640.webp 640w, /assets/img/home/garden-960.webp 960w" sizes="(max-width:700px) calc(100vw - 32px), (max-width:1000px) 48vw, 400px" alt="A designed garden with a stone path, olive trees, grasses and a long reflecting pool" width="1400" height="933" loading="lazy" decoding="async"></figure>
         <div class="body"><h3>Gardens and balconies</h3><p>Plan planting, paving and outdoor seating.</p></div>
       </article>
@@ -406,14 +415,14 @@
     </ul>
   </div>
   <div class="wrap">
-    <div class="gallery reveal">
-      <figure><img src="/business/img/living-burgundy-720.webp" srcset="/business/img/living-burgundy-480.webp 480w, /business/img/living-burgundy-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Living room with a curved burgundy velvet sofa and abstract art" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Living room</figcaption></figure>
-      <figure><img src="/business/img/bedroom-walnut-720.webp" srcset="/business/img/bedroom-walnut-480.webp 480w, /business/img/bedroom-walnut-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Warm bedroom with a walnut bed and plum velvet headboard" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
-      <figure><img src="/business/img/scene-kitchen-720.webp" srcset="/business/img/scene-kitchen-480.webp 480w, /business/img/scene-kitchen-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Light oak kitchen with a fluted island and a round dining table" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Kitchen</figcaption></figure>
-      <figure><img src="/business/img/scene-bathroom-720.webp" srcset="/business/img/scene-bathroom-480.webp 480w, /business/img/scene-bathroom-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Stone bathroom with a freestanding bathtub under an arch" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
-      <figure class="wide"><img src="/assets/img/home/garden-960.webp" srcset="/assets/img/home/garden-640.webp 640w, /assets/img/home/garden-960.webp 960w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(100vw - 48px), 600px" alt="Garden with a stone path, olive trees and a reflecting pool" width="1400" height="933" loading="lazy" decoding="async"><figcaption>Garden</figcaption></figure>
-      <figure><img src="/business/img/scene-terrace-720.webp" srcset="/business/img/scene-terrace-480.webp 480w, /business/img/scene-terrace-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Rooftop terrace with a fire pit at sunset" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Terrace</figcaption></figure>
-      <figure><img src="/business/img/scene-villa-720.webp" srcset="/business/img/scene-villa-480.webp 480w, /business/img/scene-villa-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Modern stone villa exterior with olive trees and a pool" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Exterior</figcaption></figure>
+    <div class="gallery">
+      <figure class="reveal settle" style="--d:0.00s"><img src="/business/img/living-burgundy-720.webp" srcset="/business/img/living-burgundy-480.webp 480w, /business/img/living-burgundy-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Living room with a curved burgundy velvet sofa and abstract art" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Living room</figcaption></figure>
+      <figure class="reveal settle" style="--d:0.06s"><img src="/business/img/bedroom-walnut-720.webp" srcset="/business/img/bedroom-walnut-480.webp 480w, /business/img/bedroom-walnut-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Warm bedroom with a walnut bed and plum velvet headboard" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bedroom</figcaption></figure>
+      <figure class="reveal settle" style="--d:0.12s"><img src="/business/img/scene-kitchen-720.webp" srcset="/business/img/scene-kitchen-480.webp 480w, /business/img/scene-kitchen-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Light oak kitchen with a fluted island and a round dining table" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Kitchen</figcaption></figure>
+      <figure class="reveal settle" style="--d:0.18s"><img src="/business/img/scene-bathroom-720.webp" srcset="/business/img/scene-bathroom-480.webp 480w, /business/img/scene-bathroom-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Stone bathroom with a freestanding bathtub under an arch" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Bathroom</figcaption></figure>
+      <figure class="reveal settle wide" style="--d:0.24s"><img src="/assets/img/home/dining-960.webp" srcset="/assets/img/home/dining-640.webp 640w, /assets/img/home/dining-960.webp 960w, /assets/img/home/dining-1400.webp 1400w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(100vw - 48px), 600px" alt="Dining room with a walnut oval table, bouclé chairs and paper pendant lamps under arched windows" width="1400" height="933" loading="lazy" decoding="async"><figcaption>Dining room</figcaption></figure>
+      <figure class="reveal settle" style="--d:0.30s"><img src="/business/img/scene-terrace-720.webp" srcset="/business/img/scene-terrace-480.webp 480w, /business/img/scene-terrace-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Rooftop terrace with a fire pit at sunset" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Terrace</figcaption></figure>
+      <figure class="reveal settle" style="--d:0.36s"><img src="/business/img/scene-villa-720.webp" srcset="/business/img/scene-villa-480.webp 480w, /business/img/scene-villa-720.webp 720w" sizes="(max-width:640px) 76vw, (max-width:1000px) calc(50vw - 40px), 290px" alt="Modern stone villa exterior with olive trees and a pool" width="900" height="1125" loading="lazy" decoding="async"><figcaption>Exterior</figcaption></figure>
     </div>
   </div>
 </section>
@@ -421,7 +430,7 @@
 <!-- Shop the look -->
 <section class="sec" id="shop">
   <div class="wrap split">
-    <div class="shop-media reveal" data-offscreen-pause>
+    <div class="shop-media reveal settle" data-offscreen-pause>
       <div class="frame">
         <img src="/business/img/living-olive-720.webp" srcset="/business/img/living-olive-480.webp 480w, /business/img/living-olive-720.webp 720w, /business/img/living-olive-900.webp 900w" sizes="(max-width:600px) calc(100vw - 32px), 520px" alt="A living room with an olive velvet sofa, walnut coffee table and rust armchair, with the key pieces marked" width="900" height="1125" loading="lazy" decoding="async">
         <span class="spot" style="left:21%;top:57%"><i></i><span>Velvet sofa</span></span>
@@ -449,7 +458,7 @@
 </section>
 
 <!-- 3D walkthrough -->
-<section class="sec dark" id="walkthrough">
+<section class="sec dark grain" id="walkthrough">
   <div class="wrap split">
     <div class="copy reveal">
       <span class="eyebrow">3D walkthrough</span>
@@ -464,7 +473,7 @@
         <a class="btn btn-light" href="#download">Try it in the app <svg class="arr"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
-    <div class="walk-media reveal" style="--d:.1s">
+    <div class="walk-media reveal settle" style="--d:.1s">
       <div class="frame"><img src="/business/img/walkthrough-app-900.webp" srcset="/business/img/walkthrough-app-560.webp 560w, /business/img/walkthrough-app-900.webp 900w" sizes="(max-width:500px) calc(100vw - 32px), (max-width:900px) 460px, 540px" alt="The Livinai app showing a 3D walkthrough of a furnished living room" width="900" height="1024" loading="lazy" decoding="async"></div>
     </div>
   </div>
@@ -473,7 +482,7 @@
 <!-- Business -->
 <section class="sec" id="business">
   <div class="wrap">
-    <div class="biz reveal">
+    <div class="biz reveal settle">
       <div class="copy">
         <span class="eyebrow">For business</span>
         <h2>Selling spaces? <em class="ac">Show what they could be.</em></h2>

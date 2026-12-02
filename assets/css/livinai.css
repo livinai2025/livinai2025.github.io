@@ -11,23 +11,26 @@
   /* one warm neutral family: light sections alternate --bg (ivory) and --bg-2 (warm sand) */
   --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
   /* text and warm, low-contrast hairlines */
-  --ink:#16201b; --ink-2:#2d3732; --muted:#5d655f; --faint:#656b64;
+  --ink:#111a15; --ink-2:#2b3530; --muted:#5d665f; --faint:#6f7771;
   --line:rgba(40,32,20,.08); --line-2:rgba(40,32,20,.14); --line-3:rgba(40,32,20,.26);
-  /* one brand green for actions and emphasis; --deep for dark surfaces */
-  --green:#1f4d3c; --green-2:#28604b; --green-3:#28604b; --deep:#11291f; --deep-2:#0c1f17;
-  /* a very soft green, only where a green tint is needed (active, selected, success) */
-  --green-tint:rgba(31,77,60,.07); --green-tint-2:rgba(31,77,60,.14);
-  /* old sage names now point at warm sand, so nothing turns cool */
+  /* brand forest greens: --green for actions, --deep/--deep-2 for the dark sections */
+  --green:#164a37; --green-2:#1f5d46; --green-3:#2f7659; --deep:#0e2b21; --deep-2:#0a2019;
+  --green-tint:rgba(22,74,55,.07); --green-tint-2:rgba(22,74,55,.14);
+  /* old sage names point at warm sand, so nothing turns cool */
   --sage:var(--bg-2); --sage-2:var(--bg-3); --sage-3:var(--bg);
-  /* muted brass accent, used sparingly: eyebrow labels, small dividers, dots */
-  --gold:#a9844f; --gold-2:#d2bc96; --gold-3:#f3eadb; --gold-ink:#76582f;
+  /* champagne gold: --gold marks, --gold-2 accent words on dark, --gold-3 tint, --gold-ink text on the tint */
+  --gold:#b4874a; --gold-2:#dcc092; --gold-3:#f4e9d6; --gold-ink:#7a5524;
+  --gold-grad:linear-gradient(100deg,#f1dfba 0%,#dcc092 45%,#c79a5c 100%);
   /* text and lines on dark green */
-  --on-dark:#fff; --on-dark-2:rgba(255,255,255,.8); --on-dark-3:rgba(255,255,255,.66); --line-dark:rgba(255,255,255,.12);
+  --on-dark:#fff; --on-dark-2:rgba(255,255,255,.8); --on-dark-3:rgba(255,255,255,.66); --line-dark:rgba(255,255,255,.13);
+  /* the dark section background: deep forest with a green glow and a warm brass light */
+  --dark-glow:radial-gradient(900px 560px at 88% -8%,rgba(180,135,74,.2),transparent 62%),radial-gradient(800px 560px at -8% 108%,rgba(47,118,89,.42),transparent 62%),radial-gradient(600px 400px at 30% 0%,rgba(47,118,89,.25),transparent 70%);
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --r-xl:32px; --r-lg:24px; --r-md:16px; --r-sm:10px;
   /* soft, warm-tinted shadows */
   --sh-1:0 1px 2px rgba(40,32,20,.03),0 2px 8px -2px rgba(40,32,20,.05);
-  --sh-2:0 1px 2px rgba(40,32,20,.03),0 18px 40px -18px rgba(40,32,20,.16);
-  --sh-3:0 2px 6px rgba(40,32,20,.03),0 40px 80px -36px rgba(40,32,20,.24);
+  --sh-2:0 1px 2px rgba(40,32,20,.04),0 18px 40px -18px rgba(40,32,20,.2);
+  --sh-3:0 2px 6px rgba(40,32,20,.04),0 40px 80px -34px rgba(40,32,20,.3);
   --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.22,.7,.2,1); --wrap:1200px; --gutter:clamp(16px,3vw,32px); --sec-y:clamp(96px,11vw,160px);
   --hdr:72px; /* header height */
@@ -62,12 +65,13 @@ h3{font-size:1.15rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 p{margin:0;text-wrap:pretty}
 /* the italic accent word in a heading */
 em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
-/* on dark green the accent word stays a quiet italic, not a second colour */
-.dark em.ac,.dark em.accent,.band em.ac,.band em.accent{color:var(--on-dark-2)}
+/* on dark green the accent word is champagne gold */
+.dark em.ac,.dark em.accent,.band em.ac,.band em.accent{color:var(--gold-2)}
 .lede{font-size:clamp(1.05rem,1.3vw,1.18rem);line-height:1.65;color:var(--muted);max-width:52ch}
 /* small uppercase label above a heading */
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink)}
 .eyebrow::before{content:"";width:18px;height:1px;background:currentColor;opacity:.7}
+.dark .eyebrow{color:var(--gold-2)}
 
 /* ── 4. Sections ───────────────────────────────────────────────────────── */
 .sec{padding:var(--sec-y) 0;position:relative}
@@ -80,6 +84,15 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .head.row > div{display:grid;gap:18px;justify-items:start}
 @media (max-width:860px){ .head.row{grid-template-columns:1fr} }
 
+/* .dark: a deep forest-green section with green and brass light (add .grain for film grain) */
+.sec.dark,.dark{background:var(--deep);color:var(--on-dark);overflow:hidden;isolation:isolate}
+.dark::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--dark-glow)}
+.dark h2{color:var(--on-dark)}
+/* light cards inside a dark section keep dark text */
+.dark .form,.dark .app,.dark .card{color:var(--ink)}
+.dark .lede{color:var(--on-dark-2)}
+.grain::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.08;mix-blend-mode:overlay;background-image:var(--noise)}
+
 /* ── 5. Buttons and links ──────────────────────────────────────────────── */
 /* pill buttons: 44px (.btn-sm), 52px (default), 58px (.btn-lg) */
 .btn{--h:52px;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:var(--h);padding:0 24px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:.96rem;line-height:1.2;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .25s var(--ease),border-color .25s,color .25s,transform .25s var(--ease),box-shadow .25s}
@@ -89,6 +102,11 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .btn:active{transform:translateY(0) scale(.98)}
 .btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px -14px rgba(17,41,31,.6)}
 .btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 28px -14px rgba(17,41,31,.65)}
+/* a soft band of light crosses primary and light buttons on hover */
+.btn-primary,.btn-light{position:relative;overflow:hidden;isolation:isolate}
+.btn-primary::after,.btn-light::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);transform:translateX(-110%);transition:transform .8s var(--ease)}
+.btn-light::after{background:linear-gradient(110deg,transparent 30%,rgba(220,192,146,.35) 50%,transparent 70%)}
+.btn-primary:hover::after,.btn-light:hover::after{transform:translateX(110%)}
 .btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink)}
 .btn-secondary:hover{border-color:var(--line-3)}
 /* on dark backgrounds */
@@ -141,9 +159,10 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 }
 
 /* ── 7. Footer ─────────────────────────────────────────────────────────── */
-/* deep green with one faint warm glow; first column is the brand, then link columns (any number) */
-.ftr{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#132e23,var(--deep));color:var(--on-dark-2);padding:clamp(64px,8vw,96px) 0 32px}
-.ftr::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(640px 420px at 92% 0%,rgba(210,188,150,.07),transparent 70%)}
+/* deep forest green with a warm brass glow; first column is the brand, then link columns (any number) */
+.ftr{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,var(--deep),var(--deep-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:var(--on-dark-2);padding:clamp(64px,8vw,96px) 0 32px}
+.ftr::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 440px at 92% 0%,rgba(180,135,74,.16),transparent 70%),radial-gradient(620px 420px at 0% 100%,rgba(47,118,89,.22),transparent 70%)}
+.ftr::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:var(--noise)}
 .ftr-grid{display:grid;grid-auto-flow:column;grid-template-columns:1.6fr;grid-auto-columns:1fr;gap:32px}
 .ftr .logo{height:28px;width:auto;margin-bottom:18px;filter:brightness(0) invert(1)}
 .ftr p{color:var(--on-dark-3);font-size:.94rem;max-width:32ch}
@@ -170,6 +189,9 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
    set --d on an element for a small stagger */
 .js .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
 .js .reveal.in{opacity:1;transform:none}
+/* .settle: photos inside start slightly zoomed and ease back as they reveal (uses `scale`, so hover zooms still work) */
+.js .reveal.settle img,.js .reveal .settle img{scale:1.07;transition:scale 1.8s var(--ease),transform .8s var(--ease),opacity .45s var(--ease)}
+.js .reveal.in.settle img,.js .reveal.in .settle img{scale:1}
 /* looping animations (marquees, floating cards) pause while scrolled off screen:
    livinai.js sets .is-off on [data-offscreen-pause] elements */
 .is-off,.is-off *{animation-play-state:paused!important}
@@ -177,4 +199,5 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .js .reveal{opacity:1;transform:none}
+  .js .reveal.settle img,.js .reveal .settle img{scale:1}
 }
