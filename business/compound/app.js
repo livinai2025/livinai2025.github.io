@@ -5,17 +5,36 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=7';
-import * as S from './site.js?v=7';
-import { makeUnits, makeVillas, unitBox, floorName, money, STATUS } from './data.js?v=7';
-import { planSVG, totalArea } from './plan.js?v=7';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=7';
+import { buildWorld } from './world.js?v=8';
+import * as S from './site.js?v=8';
+import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=8';
+import { planSVG, totalArea } from './plan.js?v=8';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=8';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const TOUR_URL = '/3d/?demo=apartment&embed=1';
 const TOUR_DATA = '/3d/demo/apartment.json?v=2';
+
+// A developer's compound opens with ?id=…; without it this is the sample compound.
+const qs = new URLSearchParams(location.search);
+const COMPOUND_ID = (qs.get('id') || '').match(/^[a-f0-9]{24}$/i)?.[0] || null;
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = (LOCAL && qs.get('api')) || 'https://ai-interior-design-g5oc.onrender.com';
+const tourUrl = (token) => `/3d/?h=${encodeURIComponent(token)}&embed=1${LOCAL && qs.get('api') ? `&api=${encodeURIComponent(qs.get('api'))}` : ''}`;
+
+/** A published compound, or the owner's own one while they are signed in on this site. */
+async function loadCompound(id) {
+  const headers = {};
+  try { const t = localStorage.getItem('lvb_user'); if (t) headers.Authorization = `Bearer ${t}`; } catch { /* private mode */ }
+  let res;
+  try { res = await fetch(`${API}/api/business/compounds/public/${id}`, { headers }); }
+  catch { throw new Error('We could not reach Livinai. Check your connection and reload.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.compound) throw new Error(data.message || 'This compound could not be opened.');
+  return data.compound;
+}
 
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(innerWidth, innerHeight) < 760;
@@ -47,7 +66,19 @@ async function main() {
   host.appendChild(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('The 3D view stopped', 'Your device ran short of graphics memory. Reload the page to continue.'); });
 
-  const tourPromise = fetch(TOUR_DATA).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let C = null;
+  if (COMPOUND_ID) {
+    $('#loader h1').textContent = 'Opening the compound';
+    $('#loader p').textContent = 'Built in 3D';
+    try { C = await loadCompound(COMPOUND_ID); }
+    catch (e) { return fail('This compound is not available', e.message); }
+    S.applySite(C.layout || {}, C);
+    setCurrency(C.currency || 'USD');
+    document.title = `${C.name} · Compound Explorer`;
+    $('#loader h1').textContent = C.name;
+    $('#loader p').textContent = [C.city, 'built in 3D'].filter(Boolean).join(' · ');
+  }
+  const tourPromise = C ? Promise.resolve(null) : fetch(TOUR_DATA).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let world;
   try {
     world = await buildWorld(renderer, Q, setProgress);
@@ -57,8 +88,25 @@ async function main() {
   }
   const tour = await tourPromise;
   const planArea = tour ? Math.round(totalArea(tour)) : 83;
-  makeUnits(world.buildings, planArea);
-  makeVillas(world.villas, VILLA_FACTS);
+  makeUnits(world.buildings, planArea, C);
+  makeVillas(world.villas, VILLA_FACTS, C);
+  const SAMPLE = !C;
+  const side = (r) => (r.face === 'N' ? 'south' : 'north');
+  const facts = (list) => list.filter(([, v]) => v != null && v !== '').map(([k, v, wide]) => `<div${wide ? ' class="wide"' : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  const m2 = (n) => (n == null ? null : `${Math.round(n)} m²`);
+  const priceOf = (u) => (u.status === 'sold' ? 'Sold' : money(u.price));
+  const planImg = (plan, alt) => (plan?.image ? `<img class="plan-img" src="${esc(plan.image)}" alt="${esc(alt)}" loading="lazy">` : '');
+  /** "Ask about this home": the developer's own email, phone or WhatsApp. */
+  function enquiry(what) {
+    const ct = C?.contact;
+    if (!ct) return '';
+    const msg = `Hello, I'm interested in ${what} at ${C.name}.`;
+    const links = [];
+    if (ct.whatsapp) links.push(`<a class="btn" href="https://wa.me/${esc(ct.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`);
+    if (ct.phone) links.push(`<a class="btn" href="tel:${esc(ct.phone)}">Call</a>`);
+    if (ct.email) links.push(`<a class="btn" href="mailto:${esc(ct.email)}?subject=${encodeURIComponent(`${what} at ${C.name}`)}&body=${encodeURIComponent(msg)}">Email</a>`);
+    return `<div class="ask"><b>Ask about ${esc(what)}</b>${ct.name ? `<small>${esc(ct.name)}</small>` : ''}<div class="ask-acts">${links.join('')}</div></div>`;
+  }
   const byId = new Map(world.buildings.map((b) => [b.id, b]));
   const villaById = new Map(world.villas.map((v) => [v.id, v]));
   const rowVillas = (r) => world.villas.filter((v) => v.row === r);
@@ -224,13 +272,14 @@ async function main() {
   const panel = $('#panel'), body = $('#panelBody');
   const allUnits = () => [...world.buildings.flatMap((b) => b.units), ...world.villas];
   const countAvail = (list) => list.filter((u) => u.status === 'available').length;
-  const minPrice = (list) => Math.min(...list.filter((u) => u.status === 'available').map((u) => u.price));
+  const minPrice = (list) => { const p = list.filter((u) => u.status === 'available' && u.price != null).map((u) => u.price); return p.length ? Math.min(...p) : null; };
+  const fromPrice = (list) => { const p = minPrice(list); return p == null ? '' : ` · from ${money(p)}`; };
 
   function renderHome() {
     const units = allUnits();
     body.innerHTML = `
       <header class="p-head">
-        <span class="eyebrow">${esc(S.COMPOUND.tagline)} · ${esc(S.COMPOUND.city)}</span>
+        <span class="eyebrow">${esc([S.COMPOUND.tagline, S.COMPOUND.city].filter(Boolean).join(' · '))}</span>
         <h1>${esc(S.COMPOUND.name)}</h1>
         <p class="p-sub">Pick a building or a villa on the map, or from the lists.</p>
       </header>
@@ -243,26 +292,26 @@ async function main() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 3 2v4M10 15l1-6 4 3h3M11 9l-3 2-1 3"/></svg>
         <span><b>Walk the streets</b><small>See the compound at eye level</small></span>
       </button>
-      <h2 class="p-h2 sec-h">Villas <small>${world.villas.length} villas · 3 floors each</small></h2>
-      <ul class="blist">${S.VILLA_ROWS.map((r) => {
+      ${world.villas.length ? `<h2 class="p-h2 sec-h">Villas <small>${world.villas.length} villas${SAMPLE ? ' · 3 floors each' : ''}</small></h2>
+      <ul class="blist">${S.VILLA_ROWS.filter((r) => rowVillas(r.id).length).map((r) => {
         const list = rowVillas(r.id), a = countAvail(list), pct = Math.round((a / list.length) * 100);
         return `<li><button type="button" data-row="${r.id}">
           <span class="bnum v">${r.id}</span>
-          <span class="binfo"><b>${esc(r.street)} · ${r.id === 'A' || r.id === 'C' ? 'south' : 'north'} side</b><small>${list.length} villas${r.pool ? ' with pools' : ''}${a ? ` · from ${money(minPrice(list))}` : ''}</small>
+          <span class="binfo"><b>${esc(r.street)} · ${side(r)} side</b><small>${list.length} villas${r.pool ? ' with pools' : ''}${a ? fromPrice(list) : ''}</small>
             <i class="meter"><i style="width:${pct}%"></i></i></span>
           <span class="bavail ${a ? '' : 'none'}">${a ? `${a} available` : 'Sold out'}</span>
         </button></li>`;
-      }).join('')}</ul>
-      <h2 class="p-h2 sec-h">Apartment buildings <small>${world.buildings.reduce((n, b) => n + b.units.length, 0)} homes</small></h2>
+      }).join('')}</ul>` : ''}
+      ${world.buildings.length ? `<h2 class="p-h2 sec-h">Apartment buildings <small>${world.buildings.reduce((n, b) => n + b.units.length, 0)} homes</small></h2>
       <ul class="blist">${world.buildings.map((b) => {
-        const a = countAvail(b.units), pct = Math.round((a / b.units.length) * 100);
+        const a = countAvail(b.units), pct = Math.round((a / (b.units.length || 1)) * 100);
         return `<li><button type="button" data-b="${b.id}">
           <span class="bnum">${b.id}</span>
-          <span class="binfo"><b>Building ${b.id}</b><small>${b.floors} floors · ${b.units.length} homes${a ? ` · from ${money(minPrice(b.units))}` : ''}</small>
+          <span class="binfo"><b>${esc(b.label)}</b><small>${b.floors} floors · ${b.units.length} homes${a ? fromPrice(b.units) : ''}</small>
             <i class="meter"><i style="width:${pct}%"></i></i></span>
           <span class="bavail ${a ? '' : 'none'}">${a ? `${a} available` : 'Sold out'}</span>
         </button></li>`;
-      }).join('')}</ul>`;
+      }).join('')}</ul>` : ''}`;
     body.querySelectorAll('[data-b]').forEach((el) => {
       el.addEventListener('click', () => selectBuilding(Number(el.dataset.b)));
       el.addEventListener('mouseenter', () => hoverBuilding(Number(el.dataset.b)));
@@ -290,7 +339,7 @@ async function main() {
       <div class="legend">${Object.values(STATUS).map((s) => `<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>
       <ul class="ulist">${list.map((v) => `
         <li><button type="button" data-v="${v.id}">
-          <span class="uname"><b>Villa ${v.id}</b><small>${v.beds} bedrooms · ${v.area} m² · plot ${v.plot} m²${v.pool ? ' · pool' : ''}</small></span>
+          <span class="uname"><b>Villa ${v.id}</b><small>${[v.beds != null ? `${v.beds} bedrooms` : '', m2(v.area), `plot ${v.plot} m²`, v.pool ? 'pool' : ''].filter(Boolean).join(' · ')}</small></span>
           <span class="uright"><span class="pill s-${v.status}">${STATUS[v.status].label}</span>${v.status !== 'sold' ? `<small>${money(v.price)}</small>` : ''}</span>
         </button></li>`).join('')}</ul>`;
     body.querySelector('[data-act="home"]').addEventListener('click', () => goHome());
@@ -303,7 +352,35 @@ async function main() {
   }
   const villaPlan = (v, f, title) => planSVG(villaTour(f), { mirror: v.mirror, bounds: VILLA_BOUNDS, title });
   const floorTabs = (cur) => `<div class="ftabs" role="tablist" aria-label="Floors">${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-vf="${i}" aria-selected="${i === cur}">${esc(f.short)}</button>`).join('')}</div>`;
+  /** A developer's villa: their type's facts, floor plans and 3D tour. */
+  function renderRealVilla(v) {
+    const t = v.vtype, floors = t?.floors || [];
+    const f = Math.min(state.vfloor, Math.max(0, floors.length - 1)), fl = floors[f];
+    const tourToken = fl?.plan?.tour || t?.plan?.tour || null;
+    body.innerHTML = `
+      <header class="p-head">
+        ${backBtn('row', S.VILLA_ROWS.find((x) => x.id === v.row).street)}
+        <div class="u-title"><h1>Villa ${esc(v.id)}</h1><span class="pill s-${v.status}">${STATUS[v.status].label}</span></div>
+        <p class="p-sub">${esc([v.street, t?.name].filter(Boolean).join(' · '))}</p>
+      </header>
+      <div class="facts">${facts([
+        ['Built-up area', m2(v.area)], ['Plot', m2(v.plot)],
+        ['Bedrooms', v.beds], ['Bathrooms', v.baths], ['Terraces', m2(v.terraces)], ['View', v.view],
+        ['Outdoor', v.extra, true], ['Price', priceOf(v), true],
+      ])}</div>
+      ${floors.length > 1 ? `<div class="ftabs" role="tablist" aria-label="Floors">${floors.map((x, i) => `<button type="button" role="tab" data-vf="${i}" aria-selected="${i === f}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      ${fl?.plan?.image || t?.plan?.image ? `<button class="plan" type="button" data-act="plan" aria-label="Open the plan larger">${planImg(fl?.plan || t.plan, `${fl?.name || 'Floor'} plan of villa ${v.id}`)}<span class="plan-zoom">Tap to enlarge</span></button>` : '<p class="hint-row">Floor plans are coming soon.</p>'}
+      <div class="u-actions">
+        ${tourToken ? `<button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>` : ''}
+      </div>
+      ${enquiry(`villa ${v.id}`)}`;
+    body.querySelector('[data-act="row"]').addEventListener('click', () => selectRow(v.row, { fly: false }));
+    body.querySelectorAll('[data-vf]').forEach((el) => el.addEventListener('click', () => { state.vfloor = Number(el.dataset.vf); updateHighlights(); renderVilla(v); body.querySelector(`[data-vf="${state.vfloor}"]`)?.focus(); }));
+    body.querySelector('[data-act="plan"]')?.addEventListener('click', () => openImagePlan(`Villa ${v.id}${fl ? ` · ${fl.name}` : ''}`, v.street, fl?.plan || t.plan));
+    body.querySelector('[data-act="tour"]')?.addEventListener('click', () => openTourSheet(`Villa ${v.id} · 3D walkthrough`, [v.street, fl?.name].filter(Boolean).join(' · '), tourUrl(tourToken)));
+  }
   function renderVilla(v) {
+    if (!SAMPLE) return renderRealVilla(v);
     const f = state.vfloor, fl = VILLA_FACTS.floors[f];
     body.innerHTML = `
       <header class="p-head">
@@ -353,7 +430,7 @@ async function main() {
     body.innerHTML = `
       <header class="p-head">
         <button class="back" type="button" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All buildings</button>
-        <h1>Building ${b.id}</h1>
+        <h1>${esc(b.label)}</h1>
         <p class="p-sub">${b.floors} floors · ${b.units.length} homes · ${countAvail(b.units)} available</p>
       </header>
       <div class="stack" role="grid" aria-label="Homes by floor">
@@ -375,12 +452,34 @@ async function main() {
   function floorList(b, f) {
     return `<h2 class="p-h2">${floorName(f)}</h2><ul class="ulist">${b.units.filter((u) => u.floor === f).map((u) => `
       <li><button type="button" data-u="${u.id}">
-        <span class="uname"><b>Home ${u.num}</b><small>${u.beds} bedroom · ${u.area} m² · ${u.view}</small></span>
+        <span class="uname"><b>Home ${u.num}</b><small>${esc([u.beds != null ? `${u.beds} bedroom${u.beds === 1 ? '' : 's'}` : '', m2(u.area), u.view].filter(Boolean).join(' · '))}</small></span>
         <span class="uright"><span class="pill s-${u.status}">${STATUS[u.status].label}</span>${u.status !== 'sold' ? `<small>${money(u.price)}</small>` : ''}</span>
       </button></li>`).join('')}</ul>`;
   }
 
+  function renderRealUnit(b, u) {
+    const t = u.plan;
+    body.innerHTML = `
+      <header class="p-head">
+        ${backBtn('building', b.label)}
+        <div class="u-title"><h1>Home ${esc(u.num)}</h1><span class="pill s-${u.status}">${STATUS[u.status].label}</span></div>
+        <p class="p-sub">${esc([b.label, floorName(u.floor), u.type].filter(Boolean).join(' · '))}</p>
+      </header>
+      <div class="facts">${facts([
+        ['Size', m2(u.area)], ['Bedrooms', u.beds], ['Bathrooms', u.baths], ['View', u.view],
+        ['Outdoor space', u.extra, true], ['Price', priceOf(u), true],
+      ])}</div>
+      ${t?.image ? `<button class="plan" type="button" data-act="plan" aria-label="Open the floor plan larger">${planImg(t, `Floor plan of home ${u.num}`)}<span class="plan-zoom">Tap to enlarge</span></button>` : '<p class="hint-row">The floor plan is coming soon.</p>'}
+      <div class="u-actions">
+        ${t?.tour ? `<button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>` : ''}
+      </div>
+      ${enquiry(`home ${u.num} in ${b.label}`)}`;
+    body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
+    body.querySelector('[data-act="plan"]')?.addEventListener('click', () => openImagePlan(`Home ${u.num}`, [b.label, floorName(u.floor), m2(u.area)].filter(Boolean).join(' · '), t));
+    body.querySelector('[data-act="tour"]')?.addEventListener('click', () => openTourSheet(`Home ${u.num} · 3D walkthrough`, `${b.label} · ${floorName(u.floor)}`, tourUrl(t.tour)));
+  }
   function renderUnit(b, u) {
+    if (!SAMPLE) return renderRealUnit(b, u);
     const plan = tour ? planSVG(tour, { mirror: u.mirror, title: `Floor plan of home ${u.num}` }) : '<p class="hint-row">The floor plan could not load.</p>';
     body.innerHTML = `
       <header class="p-head">
@@ -458,8 +557,19 @@ async function main() {
     lastFocus?.focus?.();
   }
   $('#sheetClose').addEventListener('click', closeSheet);
+  function openImagePlan(title, sub, plan) {
+    openSheet(`<div class="sheet-head"><b>${esc(title)}</b><span>${esc(sub || '')}</span></div><div class="sheet-plan">${planImg(plan, `${title} plan`)}</div>`, `${title} plan`);
+  }
+  function openTourSheet(title, sub, url) {
+    paused = true;
+    openSheet(`<div class="sheet-head"><b>${esc(title)}</b><span>${esc(sub || '')}</span></div>
+      <iframe class="tour" src="${esc(url)}" title="${esc(title)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, title);
+    const frame = sheetBody.querySelector('iframe.tour');
+    frame.addEventListener('load', () => frame.focus());
+    frame.focus();
+  }
   function openPlan(b, u, plan) {
-    openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)}</b><span>Building ${b.id} · ${floorName(u.floor)} · ${u.area} m²</span></div><div class="sheet-plan">${plan}</div>`, `Floor plan of home ${u.num}`);
+    openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)}</b><span>${esc(b.label)} · ${floorName(u.floor)} · ${u.area} m²</span></div><div class="sheet-plan">${plan}</div>`, `Floor plan of home ${u.num}`);
   }
   function openVillaPlan(v, f) {
     const draw = (k) => {
@@ -475,7 +585,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=7');
+    const { openDollhouse } = await import('./dollhouse.js?v=8');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -493,7 +603,7 @@ async function main() {
   }
   function openTour(b, u) {
     paused = true;
-    openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)} · 3D walkthrough</b><span>Building ${b.id} · ${floorName(u.floor)} · Sample interior</span></div>
+    openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)} · 3D walkthrough</b><span>${esc(b.label)} · ${floorName(u.floor)} · Sample interior</span></div>
       <iframe class="tour" src="${TOUR_URL}" title="3D walkthrough of home ${esc(u.num)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, `3D walkthrough of home ${u.num}`);
     // Arrow keys walk inside the tour, so it takes the keyboard as soon as it loads.
     const frame = sheetBody.querySelector('iframe.tour');
@@ -505,11 +615,12 @@ async function main() {
   const pinsEl = $('#pins');
   const pins = new Map();
   const pinItems = [
-    ...world.buildings.map((b) => ({ key: `b-${b.id}`, x: b.x, y: b.H + 3.2, z: b.z, label: String(b.id), units: b.units, aria: `Building ${b.id}`, go: () => selectBuilding(b.id), hover: (on) => hoverBuilding(on ? b.id : null) })),
+    ...world.buildings.map((b) => ({ key: `b-${b.id}`, x: b.x, y: b.H + 3.2, z: b.z, label: String(b.id), units: b.units, aria: b.label, go: () => selectBuilding(b.id), hover: (on) => hoverBuilding(on ? b.id : null) })),
     ...S.VILLA_ROWS.map((r) => {
       const list = rowVillas(r.id), x0 = Math.min(...list.map((v) => v.x)), x1 = Math.max(...list.map((v) => v.x));
+      if (!list.length) return null;
       return { key: `row-${r.id}`, x: (x0 + x1) / 2, y: 13, z: list[0].z, label: r.id, villa: true, units: list, aria: `Villas on ${r.street}`, go: () => selectRow(r.id), hover: (on) => hoverVillas(on ? r.id : null) };
-    }),
+    }).filter(Boolean),
   ];
   for (const it of pinItems) {
     const a = countAvail(it.units);

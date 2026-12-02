@@ -1,23 +1,25 @@
-/* Livinai Compound Explorer: the sample compound's layout (metres; x = east, z = south). */
+/* Livinai Compound Explorer: the compound's layout (metres; x = east, z = south).
+   The values below are the sample compound. A developer's compound replaces them with
+   applySite() before the 3D world is built; any part it leaves out stays as the sample. */
 
-export const COMPOUND = {
+export let COMPOUND = {
   name: 'Livinai Gardens',
   tagline: 'Sample compound',
   city: 'New Cairo',
 };
 
 // Perimeter wall and the gate in its south side.
-export const WALL = { x0: -140, x1: 140, z0: -236, z1: 110, gate: [-13, 13], h: 2.6 };
+export let WALL = { x0: -140, x1: 140, z0: -236, z1: 110, gate: [-13, 13], h: 2.6 };
 
 // The painted ground covers this area; beyond it is open desert.
-export const GROUND = { x0: -160, x1: 160, z0: -256, z1: 215 };
+export let GROUND = { x0: -160, x1: 160, z0: -256, z1: 215 };
 
 export const ROAD_W = 8;
 export const SIDEWALK = 2.4;
 export const VILLA_ROAD_W = 7;
 
 /** Roads as centre lines with widths. `ring` is drawn with rounded corners. */
-export const ROADS = [
+export let ROADS = [
   { id: 'ring', ring: { x: 120, z: 90, r: 16 }, w: 9 },
   { id: 'blvdW', pts: [[-5.75, 207], [-5.75, 44]], w: 7, oneWay: true },
   { id: 'blvdE', pts: [[5.75, 207], [5.75, 44]], w: 7, oneWay: true },
@@ -36,10 +38,10 @@ export const ROADS = [
   { id: 'vlinkW', pts: [[-50, -90], [-50, -140]], w: VILLA_ROAD_W, villa: true },
   { id: 'vlinkE', pts: [[50, -90], [50, -140]], w: VILLA_ROAD_W, villa: true },
 ];
-export const ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
+export let ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
 
 // Junctions (no parked cars or trees right at them).
-export const JUNCTIONS = [
+export let JUNCTIONS = [
   [-50, -90], [50, -90], [-50, 90], [50, 90], [-50, 0], [50, 0], [-120, 0], [120, 0],
   [-50, 36], [50, 36], [0, 90], [0, 36], [0, 110], [0, 200],
   [-120, -90], [120, -90], [-120, 90], [120, 90],
@@ -47,7 +49,7 @@ export const JUNCTIONS = [
 ];
 
 /** Residential buildings. `entry` is the side with the lobby door. */
-export const BUILDINGS = [
+export let BUILDINGS = [
   { id: 1, x: -98, z: -45, w: 16, d: 34, floors: 7, entry: 'S' },
   { id: 2, x: -72, z: -45, w: 16, d: 34, floors: 7, entry: 'S' },
   { id: 3, x: 85, z: -66, w: 36, d: 15, floors: 7, entry: 'N' },
@@ -74,14 +76,15 @@ export const VILLA_STOREY = 3.2;
  * Four rows of villas on two streets. `face` is the side the front door looks to (the street).
  * `front` and `back` are the lot edges (z); `spans` the lot runs along the street (x).
  */
-export const VILLA_ROWS = [
+export let VILLA_ROWS = [
   { id: 'A', street: 'Palm Street', face: 'N', front: -134.1, back: -96.9, spans: [[-110, -55.9], [-44.1, 44.1], [55.9, 110]], setback: 6, pool: true },
   { id: 'B', street: 'Palm Street', face: 'S', front: -145.9, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
   { id: 'C', street: 'Olive Street', face: 'N', front: -194.1, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
   { id: 'D', street: 'Olive Street', face: 'S', front: -205.9, back: -236, spans: [[-112.1, 112.1]], setback: 5.5, pool: true },
 ];
 
-export const VILLAS = (() => {
+export let VILLAS = [];
+function villaList() {
   const out = [];
   for (const row of VILLA_ROWS) {
     const [, nz] = sideNormal[row.face];
@@ -94,7 +97,7 @@ export const VILLAS = (() => {
         const lx0 = x0 + lw * i, lx1 = lx0 + lw;
         n++;
         out.push({
-          id: `${row.id}${n}`, row: row.id, street: row.street, face: row.face, pool: row.pool,
+          id: `${row.id}${n}`, row: row.id, street: row.street, face: row.face, pool: row.pool, rowType: row.type || '',
           x: (lx0 + lx1) / 2, z: row.front + inward * (row.setback + VILLA_D / 2),
           lot: { x0: lx0, x1: lx1, front: row.front, back: row.back }, mirror: n % 2 === 0,
           plot: Math.round(lw * Math.abs(row.back - row.front)),
@@ -103,7 +106,39 @@ export const VILLAS = (() => {
     }
   }
   return out;
-})();
+}
+VILLAS = villaList();
+
+/** Layout keys a compound may send, and the value each replaces. */
+const KEYS = {
+  wall: 'WALL', ground: 'GROUND', roads: 'ROADS', roundabout: 'ROUNDABOUT', junctions: 'JUNCTIONS',
+  buildings: 'BUILDINGS', villaRows: 'VILLA_ROWS', park: 'PARK', clubhouse: 'CLUBHOUSE', poolDeck: 'POOL_DECK',
+  pool: 'POOL', kidsPool: 'KIDS_POOL', playground: 'PLAYGROUND', courts: 'COURTS', gate: 'GATE',
+};
+const setters = {
+  WALL: (v) => { WALL = v; }, GROUND: (v) => { GROUND = v; }, ROADS: (v) => { ROADS = v; }, ROUNDABOUT: (v) => { ROUNDABOUT = v; },
+  JUNCTIONS: (v) => { JUNCTIONS = v; }, BUILDINGS: (v) => { BUILDINGS = v; }, VILLA_ROWS: (v) => { VILLA_ROWS = v; }, PARK: (v) => { PARK = v; },
+  CLUBHOUSE: (v) => { CLUBHOUSE = v; }, POOL_DECK: (v) => { POOL_DECK = v; }, POOL: (v) => { POOL = v; }, KIDS_POOL: (v) => { KIDS_POOL = v; },
+  PLAYGROUND: (v) => { PLAYGROUND = v; }, COURTS: (v) => { COURTS = v; }, GATE: (v) => { GATE = v; },
+};
+
+/**
+ * Use a developer's compound instead of the sample: `layout` from the server (any part
+ * may be missing) and `info` = { name, city, tagline }. Call before buildWorld().
+ */
+export function applySite(layout, info = {}) {
+  COMPOUND = { name: info.name || COMPOUND.name, tagline: info.tagline || 'New project', city: info.city || '' };
+  for (const [k, name] of Object.entries(KEYS)) if (layout && layout[k] != null) setters[name](layout[k]);
+  // Road ends are junctions unless the layout lists them.
+  if (layout?.roads && !layout.junctions) {
+    const ends = [];
+    for (const r of ROADS) if (r.pts?.length) ends.push(r.pts[0], r.pts[r.pts.length - 1]);
+    JUNCTIONS = ends;
+  }
+  for (const b of BUILDINGS) b.label = b.name || `Building ${b.id}`;
+  VILLAS = villaList();
+}
+for (const b of BUILDINGS) b.label = `Building ${b.id}`;
 
 /**
  * Plan point (px across the front, pz from the back garden (0) to the front door (VILLA_D)) to world x/z.
@@ -137,14 +172,14 @@ export function villaLot(v) {
 }
 
 // The central park and what is in it.
-export const PARK = { x0: -43.6, x1: 43.6, z0: -83.1, z1: 29.6 };
-export const CLUBHOUSE = { x: 0, z: -72, w: 32, d: 13 };
-export const POOL_DECK = { x0: -21, x1: 21, z0: -54, z1: -24 };
-export const POOL = { x: 0, z: -40, w: 28, d: 10, r: 2.5 };
-export const KIDS_POOL = { x: -14, z: -29.5, r: 3.4 };
-export const PLAYGROUND = { x0: -36, x1: -18, z0: -17, z1: -3 };
-export const COURTS = [{ x0: 15, x1: 25, z0: -16, z1: 4 }, { x0: 27, x1: 37, z0: -16, z1: 4 }];
-export const GATE = { z: 110, canopy: { w: 26, d: 10, h: 6.4 } };
+export let PARK = { x0: -43.6, x1: 43.6, z0: -83.1, z1: 29.6 };
+export let CLUBHOUSE = { x: 0, z: -72, w: 32, d: 13 };
+export let POOL_DECK = { x0: -21, x1: 21, z0: -54, z1: -24 };
+export let POOL = { x: 0, z: -40, w: 28, d: 10, r: 2.5 };
+export let KIDS_POOL = { x: -14, z: -29.5, r: 3.4 };
+export let PLAYGROUND = { x0: -36, x1: -18, z0: -17, z1: -3 };
+export let COURTS = [{ x0: 15, x1: 25, z0: -16, z1: 4 }, { x0: 27, x1: 37, z0: -16, z1: 4 }];
+export let GATE = { z: 110, canopy: { w: 26, d: 10, h: 6.4 } };
 
 
 /** Where a building's lobby door is, and the point on the street it walks out to. */
@@ -177,7 +212,7 @@ export function nearJunction(x, z, dist = 14) {
 /** Paint the compound's ground. `paint` decides what each surface looks like. */
 export function drawLayout(ctx, paint) {
   const P = (kind) => paint(kind);
-  const ring = ROADS[0].ring;
+  const ring = ROADS.find((r) => r.ring)?.ring;
 
   // Everything starts as desert sand; inside the wall it is lawn.
   ctx.fillStyle = P('sand');
@@ -246,7 +281,7 @@ export function drawLayout(ctx, paint) {
     ctx.lineWidth = r.w + extra;
     ctx.beginPath();
     if (r.ring) {
-      roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
+      roundRect(ctx, -r.ring.x, -r.ring.z, r.ring.x * 2, r.ring.z * 2, r.ring.r);
     } else {
       ctx.moveTo(...r.pts[0]);
       for (const p of r.pts.slice(1)) ctx.lineTo(...p);
@@ -298,16 +333,18 @@ export { roundRect };
 
 /** Road markings, crossings and parking lines, drawn on the colour map only. */
 export function drawMarkings(ctx) {
-  const ring = ROADS[0].ring;
+  const ring = ROADS.find((r) => r.ring)?.ring;
   ctx.save();
   ctx.lineCap = 'butt';
   // Centre dashes.
   ctx.strokeStyle = 'rgba(240,236,222,0.85)';
   ctx.lineWidth = 0.15;
   ctx.setLineDash([3, 4]);
-  ctx.beginPath();
-  roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
-  ctx.stroke();
+  if (ring) {
+    ctx.beginPath();
+    roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
+    ctx.stroke();
+  }
   for (const r of ROADS) {
     if (r.ring || r.oneWay) continue;
     ctx.beginPath(); ctx.moveTo(...r.pts[0]); for (const p of r.pts.slice(1)) ctx.lineTo(...p); ctx.stroke();

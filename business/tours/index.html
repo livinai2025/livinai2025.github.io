@@ -138,6 +138,24 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 .sample:hover .btn svg.arr{transform:translateX(3px)}
 @media (max-width:760px){.sample{grid-template-columns:minmax(0,1fr)}.sample-im{min-height:0;aspect-ratio:4/3}}
 
+/* compounds */
+.cmp-head{margin-top:clamp(32px,5vw,48px)}
+.cmp-lede{margin:-6px 0 16px}
+.cmps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-bottom:16px}
+.cmp{padding:18px;display:grid;gap:10px;align-content:start;min-width:0}
+.cmp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cmp h3{font-family:var(--serif);font-size:1.3rem;font-weight:400;letter-spacing:-.01em;overflow-wrap:anywhere}
+.cmp .badge.off{background:var(--bg-2);color:var(--muted)}
+.cmp .acts{display:flex;flex-wrap:wrap;gap:6px}
+.cmp .mini{text-decoration:none}
+.cmp-new{display:grid;gap:14px}
+.cmp-new h3{font-size:1.05rem;font-weight:600}
+.cmp-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.cmp-fields label{display:grid;gap:6px;font-size:.82rem;font-weight:500;color:var(--ink-2)}
+.cmp-fields :is(input,select){height:44px;border:1px solid var(--line-2);border-radius:12px;padding:0 12px;font:inherit;font-size:.92rem;background:#fff;color:var(--ink);min-width:0;width:100%}
+.cmp-fine{font-size:.84rem}
+.cmp-new .btn{justify-self:start}
+
 /* tours: steps in the sign-in aside */
 .steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
 .steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:var(--on-dark-2);font-size:.95rem;line-height:1.5;counter-increment:s}
@@ -259,7 +277,9 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
   let toastT;
   function say(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
   $('#signOut').addEventListener('click', () => { Biz.signOut(); load(); });
-  const S = { plans: [], me: null, links: {} };
+  const S = { plans: [], me: null, links: {}, compounds: [], canPublishCompounds: false };
+  const SITE = Biz.SITE;
+  const compoundLink = (id) => `${SITE}compound/?id=${encodeURIComponent(id)}`;
   function embedCode(url) {
     const link = new URL(url);
     link.searchParams.set('embed', '1');
@@ -312,13 +332,80 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
       ${pro ? '' : '<p class="note pro-note">Public 3D tour links are part of Livinai Pro and the Team plan. <a href="/business/#pricing">See plans</a></p>'}
       ${S.plans.length ? `<div class="list-head"><h2>Your 3D plans</h2><span>${S.plans.length} plan${S.plans.length === 1 ? '' : 's'}</span></div><div class="tours">${S.plans.map(p => card(p, pro)).join('')}</div>`
         : `<section class="card panel"><div class="empty"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M9.5 20v-5.5h5V20"/></svg></span><h2>No 3D plans yet</h2><p class="muted">Draw a floor plan, or upload a photo of one, in the 3D Walkthrough in the Livinai app. It appears here.</p>
-          <div class="row"><a class="btn btn-secondary btn-sm" href="${Biz.stores.ios}" rel="noopener">App Store</a><a class="btn btn-secondary btn-sm" href="${Biz.stores.android}" rel="noopener">Google Play</a></div></div></section>`}`;
+          <div class="row"><a class="btn btn-secondary btn-sm" href="${Biz.stores.ios}" rel="noopener">App Store</a><a class="btn btn-secondary btn-sm" href="${Biz.stores.android}" rel="noopener">Google Play</a></div></div></section>`}
+      ${compoundsHtml()}`;
   }
+
+  /* ── compounds: a developer's whole project in the 3D Compound Explorer ── */
+  const CURRENCIES = ['USD', 'EGP', 'AED', 'SAR', 'QAR', 'KWD', 'EUR', 'GBP'];
+  function compoundCard(c) {
+    const link = compoundLink(c.id);
+    const meta = [c.city, c.buildings != null ? `${c.buildings} buildings` : '', c.homes ? `${c.homes} homes` : '', c.villas ? `${c.villas} villas` : '', c.published ? `${c.views} view${c.views === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+    return `<article class="card cmp">
+      <div class="cmp-top"><h3>${esc(c.name)}</h3><span class="badge${c.published ? '' : ' off'}">${c.published ? 'Published' : 'Draft'}</span></div>
+      <p class="meta">${esc(meta) || 'Starts from the sample layout'}</p>
+      ${c.published ? `<div class="linkbox"><input readonly value="${esc(link)}" aria-label="Compound link"><button class="mini" data-copy="${esc(link)}" type="button">Copy</button></div>` : ''}
+      <div class="acts"><a class="mini" href="${esc(link)}" target="_blank" rel="noopener">${c.published ? 'Open' : 'Preview'}</a>
+        ${c.published ? `<button class="mini" data-cpub="${esc(c.id)}" data-v="0" type="button">Unpublish</button><button class="mini" data-cembed="${esc(c.id)}" type="button">Embed on a website</button>`
+          : `<button class="mini" data-cpub="${esc(c.id)}" data-v="1" type="button">Publish</button>`}
+        <button class="mini danger" data-cdel="${esc(c.id)}" type="button">Delete</button></div>
+      <div class="embedbox" data-cembedbox="${esc(c.id)}" hidden><textarea class="embed" readonly aria-label="Embed code">${esc(embedCode(link))}</textarea><button class="mini" data-copy="${esc(embedCode(link))}" type="button">Copy code</button></div>
+    </article>`;
+  }
+  function compoundsHtml() {
+    return `<div class="list-head cmp-head"><h2>Your compounds</h2><span>${S.compounds.length || ''}</span></div>
+      <p class="muted cmp-lede">Show a whole project in 3D: buildings, villas, prices and which homes are still available.</p>
+      ${S.compounds.length ? `<div class="cmps">${S.compounds.map(compoundCard).join('')}</div>` : ''}
+      <form class="card panel cmp-new" id="cmpNew">
+        <h3>New compound</h3>
+        <div class="cmp-fields">
+          <label>Project name<input name="name" maxlength="80" required placeholder="e.g. Palm Gardens"></label>
+          <label>City<input name="city" maxlength="80" placeholder="e.g. New Cairo"></label>
+          <label>Currency<select name="currency">${CURRENCIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label>Sales email<input name="email" type="email" maxlength="254" placeholder="sales@yourcompany.com"></label>
+          <label>Sales phone or WhatsApp<input name="phone" maxlength="30" placeholder="+20 100 000 0000"></label>
+        </div>
+        <p class="muted cmp-fine">It starts on our sample layout with your name. Buyers can call, WhatsApp or email you from any home. ${S.canPublishCompounds ? '' : 'Publishing needs Livinai Pro or a Team plan.'}</p>
+        <button class="btn btn-primary btn-sm" type="submit">Create compound</button>
+      </form>`;
+  }
+  view.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'cmpNew') return;
+    e.preventDefault();
+    const f = new FormData(e.target), btn = e.target.querySelector('button[type="submit"]');
+    const phone = String(f.get('phone') || '').trim();
+    btn.disabled = true;
+    try {
+      const r = await Biz.call('/compounds', { method: 'POST', body: { name: f.get('name'), city: f.get('city'), currency: f.get('currency'), contact: { email: f.get('email'), phone, whatsapp: phone } } });
+      S.compounds.unshift({ id: r.compound.id, name: r.compound.name, city: r.compound.city, published: false, views: 0, buildings: null, homes: 0, villas: 0 });
+      render();
+      say('Compound created. Open Preview to see it in 3D.');
+    } catch (err) { say(err.message); btn.disabled = false; }
+  });
 
   view.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.copy) { try { await navigator.clipboard.writeText(b.dataset.copy); say('Copied.'); } catch { say('Press Ctrl+C to copy.'); } return; }
     if (b.dataset.embed) { const box = view.querySelector(`[data-embedbox="${b.dataset.embed}"]`); box.hidden = !box.hidden; return; }
+    if (b.dataset.cembed) { const box = view.querySelector(`[data-cembedbox="${b.dataset.cembed}"]`); box.hidden = !box.hidden; return; }
+    if (b.dataset.cpub || b.dataset.cdel) {
+      const id = b.dataset.cpub || b.dataset.cdel, c = S.compounds.find((x) => x.id === id);
+      if (b.dataset.cdel && !confirm(`Delete "${c.name}"? Its link stops working and this cannot be undone.`)) return;
+      b.disabled = true;
+      try {
+        if (b.dataset.cdel) {
+          await Biz.call(`/compounds/${id}`, { method: 'DELETE' });
+          S.compounds = S.compounds.filter((x) => x !== c);
+          say('Compound deleted.');
+        } else {
+          const r = await Biz.call(`/compounds/${id}`, { method: 'PATCH', body: { published: b.dataset.v === '1' } });
+          c.published = r.compound.published;
+          say(c.published ? 'Published. Share the link with buyers.' : 'Unpublished. The link is off.');
+        }
+        render();
+      } catch (err) { say(err.message); b.disabled = false; }
+      return;
+    }
     const id = b.dataset.on || b.dataset.off; if (!id) return;
     b.disabled = true;
     try {
@@ -339,8 +426,9 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
   async function load() {
     if (!Biz.store.get('lvb_user')) return signIn();
     try {
-      const [me, list] = await Promise.all([Biz.me(), wt('/plans')]);
+      const [me, list, cmp] = await Promise.all([Biz.me(), wt('/plans'), Biz.call('/compounds').catch(() => ({ compounds: [] }))]);
       S.me = me; S.plans = list.plans || [];
+      S.compounds = cmp.compounds || []; S.canPublishCompounds = Boolean(cmp.canPublish);
       render();
     } catch (e) {
       if (e.status === 401) { Biz.signOut(); return signIn(); }

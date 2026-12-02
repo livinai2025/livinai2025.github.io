@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
-import { rng } from './tex.js?v=7';
-import { FLOOR_H } from './site.js?v=7';
+import { rng } from './tex.js?v=8';
+import { FLOOR_H } from './site.js?v=8';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },
@@ -8,7 +8,11 @@ export const STATUS = {
   sold: { label: 'Sold', color: '#9aa09b' },
 };
 
-export const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+let CURRENCY = 'USD';
+export const setCurrency = (c) => { try { new Intl.NumberFormat('en-US', { style: 'currency', currency: c }); CURRENCY = c; } catch { CURRENCY = 'USD'; } };
+/** A price, or "Price on request" when the developer has not set one. */
+export const money = (n) => (n == null || !Number.isFinite(Number(n)) ? 'Price on request'
+  : new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }).format(n));
 
 export function floorName(f, short = false) {
   if (f === 0) return short ? 'G' : 'Ground floor';
@@ -21,7 +25,8 @@ export function floorName(f, short = false) {
  * Four homes per floor. Slab buildings: two each side of a central core along the long axis.
  * Towers: one in each corner.
  */
-export function makeUnits(buildings, planArea = 83) {
+export function makeUnits(buildings, planArea = 83, compound = null) {
+  if (compound) return realUnits(buildings, compound);
   const rand = rng(77);
   const park = { x: 0, z: -27 };
   for (const b of buildings) {
@@ -52,6 +57,46 @@ export function makeUnits(buildings, planArea = 83) {
   }
 }
 
+/** Where slot k (0 to 3) sits on a floor, and which way that home looks. */
+function slotOf(b, k) {
+  const longX = b.w >= b.d;
+  const sl = k % 2 === 0 ? -1 : 1, sa = k < 2 ? -1 : 1;
+  const nx = b.tower ? sl : longX ? 0 : sa, nz = b.tower ? sa : longX ? sa : 0;
+  return { sl, sa, nx, nz };
+}
+
+/**
+ * A developer's homes. A building with homes listed shows exactly those; a building with
+ * none listed yet shows four homes a floor, available, price on request.
+ */
+function realUnits(buildings, c) {
+  const types = new Map((c.homeTypes || []).map((t) => [t.id, t]));
+  const firstType = c.homeTypes?.[0] || null;
+  const listed = new Map();
+  for (const u of c.units || []) {
+    if (!listed.has(u.building)) listed.set(u.building, []);
+    listed.get(u.building).push(u);
+  }
+  for (const b of buildings) {
+    const rows = listed.get(b.id) || [];
+    const homes = rows.length ? rows : [...Array(b.floors).keys()].flatMap((f) => [0, 1, 2, 3].map((slot) => ({ building: b.id, floor: f, slot })));
+    b.units = homes
+      .filter((u) => u.floor < b.floors)
+      .sort((a, z) => a.floor - z.floor || a.slot - z.slot)
+      .map((u) => {
+        const t = types.get(u.type) || firstType;
+        const num = u.num || (u.floor === 0 ? `G${u.slot + 1}` : `${u.floor}0${u.slot + 1}`);
+        const s = slotOf(b, u.slot);
+        return {
+          id: `${b.id}-${num}`, num, building: b.id, floor: u.floor, k: u.slot, ...s,
+          status: u.status || 'available', price: u.price ?? null, view: u.view || '',
+          area: t?.area ?? t?.plan?.area ?? null, beds: t?.beds ?? null, baths: t?.baths ?? null,
+          extra: t?.extra || '', mirror: s.sl > 0, type: t?.name || '', plan: t?.plan || null,
+        };
+      });
+  }
+}
+
 /** The 3D box of one home on the outside of its building (for the highlight). */
 export function unitBox(b, u) {
   const y = u.floor * FLOOR_H + FLOOR_H / 2, sy = FLOOR_H - 0.12;
@@ -69,7 +114,23 @@ export function unitBox(b, u) {
 }
 
 /** One record per villa: availability and price (sample data). */
-export function makeVillas(villas, facts) {
+export function makeVillas(villas, facts, compound = null) {
+  if (compound) {
+    const types = new Map((compound.villaTypes || []).map((t) => [t.id, t]));
+    const rec = new Map((compound.villas || []).map((v) => [v.id, v]));
+    for (const v of villas) {
+      const r = rec.get(v.id) || {};
+      const t = types.get(r.type) || types.get(v.rowType) || compound.villaTypes?.[0] || null;
+      v.vtype = t;
+      v.status = r.status || 'available';
+      v.price = r.price ?? null;
+      v.view = r.view || '';
+      v.type = t?.name || 'Villa';
+      v.beds = t?.beds ?? null; v.baths = t?.baths ?? null; v.area = t?.area ?? null; v.terraces = t?.terraces ?? null;
+      v.extra = t?.extra || (v.pool ? 'Private pool and garden' : 'Private garden');
+    }
+    return;
+  }
   const rand = rng(311);
   for (const v of villas) {
     const r = rand();

@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as T from './tex.js?v=7';
-import * as S from './site.js?v=7';
-import { VILLA_FLOORS } from './villa-plan.js?v=7';
+import * as T from './tex.js?v=8';
+import * as S from './site.js?v=8';
+import { VILLA_FLOORS } from './villa-plan.js?v=8';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=7';
-import { wallSegments } from './plan.js?v=7';
+import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=8';
+import { wallSegments } from './plan.js?v=8';
 
 const STOREY = 3.2, WALL_H = 2.75, SLAB = 0.22, GAP = 3.4;
 const KIND = (n) => (/bath|wc|en-suite|laundry|shower/i.test(n) ? 'wet' : /kitchen/i.test(n) ? 'kitchen' : /hall|stair|landing/i.test(n) ? 'hall' : /balcon|terrace/i.test(n) ? 'out' : 'wood');
