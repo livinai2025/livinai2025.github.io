@@ -227,8 +227,8 @@ body:has(.sheet:not([hidden])),body:has(.tryframe:not([hidden])){overflow:hidden
   try { cat = sample ? window.LivinaiSampleCatalogue : (await Biz.call('/catalogues/' + encodeURIComponent(id) + (qs.get('print') === '1' ? '?count=0' : ''), { auth: false })).catalogue; }
   catch (e) { e.status === 404 ? fail('Catalogue not found', 'This catalogue could not be found. It may have been unpublished.') : fail('Something went wrong', e.message); return; }
   if (sample) {
-    // Full-size studio photos for the two sample pieces whose original cut-outs are small.
-    const studio = { 's-armchair': '/business/img/v2/pages/catalogue-sora-product.webp', 's-sideboard': '/business/img/v2/pages/catalogue-linea-product.webp' };
+    // Full-size studio photos for the sample pieces (their cut-outs are small thumbnails).
+    const studio = { 's-armchair': '/business/img/v2/pages/catalogue-sora-product.webp', 's-sideboard': '/business/img/v2/pages/catalogue-linea-product.webp', 's-alder': '/business/img/catalogue-alder-product.webp', 's-tessa': '/business/img/catalogue-tessa-product.webp' };
     cat = { ...cat, products: cat.products.map(p => studio[p.id] ? { ...p, photoUrl: studio[p.id], cutoutUrl: studio[p.id] } : p) };
   }
 
