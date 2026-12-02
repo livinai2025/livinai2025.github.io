@@ -7,7 +7,7 @@
   const SITE = local ? `${location.origin}/business/` : 'https://livinai.app/business/';
   const TEAM_PLAN = {
     currency: 'USD', seatsIncluded: 3, maxSeats: 200, trialDays: 14,
-    trialCredits: 10, monthlyCredits: 100, creditsPerExtraSeat: 33,
+    trialCredits: 10, monthlyCredits: 500, creditsPerExtraSeat: 150,
     // Per seat with a 3-seat minimum: `team` is the 3-seat price.
     prices: { month: { team: 9900, seat: 3300 }, year: { team: 94800, seat: 31600 } },
   };
