@@ -156,7 +156,7 @@ const snapshot = () => JSON.stringify(S.layout);
 function mark() { S.undo.push(snapshot()); if (S.undo.length > 80) S.undo.shift(); S.redo = []; }
 function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.layout = JSON.parse(S.undo.pop()); afterHistory(); }
 function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.layout = JSON.parse(S.redo.pop()); afterHistory(); }
-function afterHistory() { if (S.sel && !itemOf(S.sel)) S.sel = null; pruneUnits(); draw(); renderInspector(); saveLayout(); }
+function afterHistory() { if (S.sel && !itemOf(S.sel)) S.sel = null; pruneUnits(); draw(); renderInspector(); if (S.tab === 'look') renderLooks(); saveLayout(); }
 
 /** Drop homes that no longer fit (a building deleted or made lower). */
 function pruneUnits() {
@@ -915,6 +915,8 @@ function siteInspector() {
       <p class="keys">Set the scale: click two points you know the distance between, like the ends of a road, then type the real metres.</p>`
       : `<p class="keys">Upload your masterplan to trace over it. A picture or a PDF.</p><div class="acts"><button class="btn sm primary" type="button" data-act="upload">Upload masterplan</button></div>`}
     </div>
+    <div class="sect"><h4>Outside look</h4><p class="keys">${(lay.looks || []).length ? `${lay.looks.length} look${lay.looks.length > 1 ? 's' : ''} set from your photos.` : 'Add a photo of your buildings and AI matches their colours, materials, windows and roof in 3D.'}</p>
+      <div class="acts"><button class="btn sm${(lay.looks || []).length ? '' : ' primary'}" type="button" data-goto="look">${(lay.looks || []).length ? 'Change the look' : 'Match my buildings'}</button></div></div>
     <div class="sect"><h4>Wall and gate</h4><div class="fields">
       ${field('Width (m)', num('wall.w', r1(w.x1 - w.x0), 60, 5000, 1))}${field('Depth (m)', num('wall.d', r1(w.z1 - w.z0), 60, 5000, 1))}
       ${field('Gate on the south side (m from the left)', num('gate.x', r1(lay.gate.x - w.x0), 20, w.x1 - w.x0 - 20, 0.5), 'full')}
@@ -940,7 +942,7 @@ function renderInspector() {
       <label class="check"><input type="checkbox" data-f="tower" ${it.tower ? 'checked' : ''}>Tower (homes in the four corners)</label>
       ${it.poly ? '' : `<div class="f full">Lobby side${segBtns('entry', it.entry || 'S', Object.entries(SIDES))}</div>`}</div>
       <p class="keys">Each floor has up to 4 homes. Set them in <a href="#" data-goto="homes">Homes and prices</a>.</p>
-      ${modelBox(`building.${sel.i}`)}${acts()}`;
+      ${lookPick('apartments', it.look)}${modelBox(`building.${sel.i}`)}${acts()}`;
   } else if (sel.kind === 'villaRow') {
     const width = it.spans[0][1] - it.spans[0][0], depth = Math.abs(it.back - it.front), n = villaCount(it);
     const types = S.c.villaTypes || [];
@@ -951,13 +953,14 @@ function renderInspector() {
       ${field('Front garden (m)', num('setback', it.setback ?? 5.5, 2, 20))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}
       ${field('Villa type', `<select data-f="type"><option value="">${types.length ? 'Choose' : 'Add one in Home types'}</option>${types.map((t) => `<option value="${esc(t.id)}" ${t.id === it.type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`)}
       <label class="check"><input type="checkbox" data-f="pool" ${it.pool ? 'checked' : ''}>Private pools in the back gardens</label></div>
+      ${lookPick('villas', it.look)}
       <p class="keys">The thick line is the street side, where the front doors are. Drag the round handle to turn the row.</p>${acts()}`;
   } else if (sel.kind === 'road' || sel.kind === 'path') {
     body = `<h3>${K.label}</h3><p class="sub">${it.pts.length} points${S.vsel != null ? ` · point ${S.vsel + 1} selected` : ''}</p>
       <div class="fields">${field('Width (m)', num('w', it.w ?? (sel.kind === 'road' ? 8 : 2.4), sel.kind === 'road' ? 5 : 1, sel.kind === 'road' ? 30 : 6))}</div>
       <p class="keys">Drag a point to move it. Double-click the ${sel.kind} to add a bend. Select a point and press <kbd>Del</kbd> to remove it.</p>${acts()}`;
   } else if (['pool', 'clubhouse'].includes(sel.kind)) {
-    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}</div><p class="keys">Drag the round handle above it to turn it. Hold Shift for 15° steps.</p>${sel.kind === 'clubhouse' ? modelBox('clubhouse') : ''}${acts()}`;
+    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}</div><p class="keys">Drag the round handle above it to turn it. Hold Shift for 15° steps.</p>${sel.kind === 'clubhouse' ? lookPick('club', it.look) + modelBox('clubhouse') : ''}${acts()}`;
   } else if (sel.kind === 'playground') {
     body = `<h3>Playground</h3><p class="sub">${r1(it.x1 - it.x0)} × ${r1(it.z1 - it.z0)} m. Drag a corner to resize.</p>${acts(false)}`;
   } else if (sel.kind === 'court') {
@@ -992,6 +995,7 @@ $('#insp').addEventListener('input', (e) => {
   else if (S.sel.kind === 'villaRow' && f === 'face') return;
   else if (S.sel.kind === 'villaRow' && f === 'id') { const id = String(v).replace(/[^A-Za-z0-9]/g, '').slice(0, 8); if (!id || lay.villaRows.some((r) => r !== it && r.id === id)) return; it.id = id; }
   else if (S.sel.kind === 'villaRow' && f === 'count') { const width = it.spans[0][1] - it.spans[0][0]; it.count = clamp(Math.round(v), 1, Math.max(1, Math.floor(width / MIN_LOT))); }
+  else if (f === 'look') { if (v) it.look = v; else delete it.look; }
   else it[f] = v;
   draw(); saveLayout();
   if (f === 'tower' || f === 'name') { const sub = $('#insp h3'); if (sub && f === 'name') sub.textContent = buildingLabel(it); }
@@ -1097,9 +1101,140 @@ function showTab(t) {
   if (t === 'types') renderTypes();
   if (t === 'homes') renderHomes();
   if (t === 'details') renderDetails();
+  if (t === 'look') renderLooks();
   history.replaceState(null, '', `?id=${ID}${apiParam}#${t}`);
 }
 $$('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ── outside look ─────────────────────────────────────────────────────── */
+/* A look is how buildings of one kind look outside: colours, materials, windows, balconies and
+   roof. AI reads it from a photo or render (POST /compounds/:id/read-look); the developer can
+   change any of it. The explorer builds every building of that kind with the first look for its
+   kind, or the one a building, villa row or the clubhouse picks. */
+const LOOK_KINDS = [['apartments', 'Apartment buildings'], ['villas', 'Villas'], ['club', 'Clubhouse']];
+const LOOK_OPTS = {
+  wallMat: [['plaster', 'Plaster'], ['stone', 'Stone'], ['brick', 'Brick'], ['concrete', 'Concrete'], ['wood', 'Wood'], ['metal', 'Metal panels']],
+  accentWhere: [['none', 'Not used'], ['corners', 'Corners'], ['verticals', 'Vertical strips'], ['ground', 'Ground floor'], ['top', 'Top floor'], ['frames', 'Round windows']],
+  windows: [['punched', 'Separate windows'], ['tall', 'Floor-to-ceiling'], ['ribbon', 'Long strips'], ['curtain', 'All glass']],
+  balconies: [['none', 'None'], ['some', 'Some'], ['most', 'Most windows']],
+  railing: [['glass', 'Glass'], ['metal', 'Metal bars'], ['solid', 'Solid wall']],
+  glass: [['blue', 'Blue'], ['clear', 'Clear'], ['dark', 'Dark'], ['green', 'Green'], ['bronze', 'Bronze']],
+  fins: [['none', 'None'], ['wood', 'Wood shutters'], ['metal', 'Metal fins']],
+  roof: [['flat', 'Flat'], ['pitched', 'Sloped tiles']],
+};
+const LOOK_COLORS = [['wall', 'Walls'], ['accent', 'Second colour'], ['trim', 'Bands and edges'], ['frame', 'Window frames'], ['roofColor', 'Roof tiles']];
+const newLook = (kind) => ({ for: kind, wall: '#efe6d6', wallMat: 'plaster', accent: '#d8c3a0', accentMat: 'stone', accentWhere: 'corners', trim: '#f5f1e8', frame: '#2b2e30', glass: 'blue', windows: 'punched', balconies: 'some', railing: 'glass', bands: true, fins: 'none', roof: 'flat', roofColor: '#9a5b3e', summary: '' });
+/** A look's name, or its kind ("Villas", "Villas 2" when there are several). */
+function lookName(l) {
+  if (l.name) return l.name;
+  const base = LOOK_KINDS.find(([k]) => k === l.for)?.[1] || 'Look', same = (L()?.looks || []).filter((o) => o.for === l.for), n = same.indexOf(l);
+  return same.length > 1 && n >= 0 ? `${base} ${n + 1}` : base;
+}
+/** Which drawn things use a look (by default the first look of a kind is used by all of that kind). */
+function lookUsers(l) {
+  const lay = L(), mine = (x) => (x.look && lay.looks.some((o) => o.id === x.look && o.for === l.for) ? x.look === l.id : lay.looks.find((o) => o.for === l.for) === l);
+  if (l.for === 'apartments') { const b = lay.buildings.filter(mine); return b.length === lay.buildings.length && b.length ? 'All buildings' : b.map(buildingLabel).join(', ') || 'No buildings yet'; }
+  if (l.for === 'villas') { const r = lay.villaRows.filter(mine); return r.length === lay.villaRows.length && r.length ? 'All villas' : r.map((x) => `Row ${x.id}`).join(', ') || 'No villas yet'; }
+  return lay.clubhouse ? (mine(lay.clubhouse) ? 'The clubhouse' : 'Not used') : 'No clubhouse yet';
+}
+function lookPick(kind, cur) {
+  const list = (L()?.looks || []).filter((l) => l.for === kind);
+  if (list.length < 2) return list.length ? `<p class="keys">Outside look: ${esc(lookName(list[0]))}. <a href="#" data-goto="look">Change it</a></p>` : `<p class="keys"><a href="#" data-goto="look">Match the outside look to your photos</a></p>`;
+  return `<div class="fields">${field('Outside look', `<select data-f="look">${list.map((l, i) => `<option value="${i ? esc(l.id) : ''}" ${(cur ? cur === l.id : !i) ? 'selected' : ''}>${esc(lookName(l))}</option>`).join('')}</select>`, 'full')}</div>`;
+}
+const opt = (list, cur) => list.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+function lookCard(l, i) {
+  const pick = (k, label) => field(label, `<select data-lk="${i}.${k}">${opt(LOOK_OPTS[k], l[k])}</select>`);
+  const colors = LOOK_COLORS.filter(([k]) => k !== 'roofColor' || l.roof === 'pitched').filter(([k]) => k !== 'accent' || l.accentWhere !== 'none');
+  return `<article class="card look" data-look="${i}">
+    <div class="look-top">
+      <span class="look-photo" style="${l.photo ? `background-image:url('${esc(l.photo)}')` : ''}">${l.photo ? '' : 'No photo'}</span>
+      <div style="min-width:0;flex:1"><input class="look-name" data-lk="${i}.name" value="${esc(l.name || '')}" maxlength="40" placeholder="${esc(lookName({ for: l.for }))}" aria-label="Look name">
+        <p class="keys" style="margin:2px 0 0">${esc(l.summary || 'Set by hand')}</p><p class="keys" style="margin:0"><b>Used by:</b> ${esc(lookUsers(l))}</p></div>
+    </div>
+    <div class="swatches">${colors.map(([k, label]) => `<label class="sw"><input type="color" data-lk="${i}.${k}" value="${esc(l[k] || '#cccccc')}"><span>${label}</span></label>`).join('')}</div>
+    <div class="fields">
+      ${pick('wallMat', 'Walls are')}${pick('accentWhere', 'Second colour on')}
+      ${l.accentWhere !== 'none' ? field('Second material', `<select data-lk="${i}.accentMat">${opt(LOOK_OPTS.wallMat, l.accentMat)}</select>`) : ''}
+      ${pick('windows', 'Windows')}${l.for !== 'club' ? pick('balconies', 'Balconies') : ''}${pick('railing', 'Railings')}${pick('glass', 'Glass')}
+      ${l.for === 'apartments' ? pick('fins', 'Shutters or fins') : ''}${l.for !== 'club' ? pick('roof', 'Roof') : ''}
+      ${l.for === 'apartments' ? field('Floor height (m)', `<input type="number" data-lk="${i}.floorH" value="${esc(l.floorH ?? 3.2)}" min="2.8" max="4.5" step="0.05">`) : ''}
+      <label class="check"><input type="checkbox" data-lk="${i}.bands" ${l.bands ? 'checked' : ''}>A band at every floor</label>
+    </div>
+    <div class="acts"><button class="btn sm" type="button" data-look-photo="${i}">Read another photo</button><button class="btn sm danger" type="button" data-look-del="${i}">Delete</button></div>
+  </article>`;
+}
+function renderLooks() {
+  const v = $('#lookView');
+  if (!S.layout) { v.innerHTML = '<h2 class="h">Outside look</h2><div class="card empty">Draw your compound in Layout first, then come back to match its look.</div>'; return; }
+  const looks = L().looks || [];
+  v.innerHTML = `<h2 class="h">Outside look</h2>
+    <p class="lede">Add a photo or render of your buildings. AI reads the colours, materials, windows and roof, and your 3D compound is built to look the same. Change anything after, then open Preview in 3D.</p>
+    ${LOOK_KINDS.map(([kind, label]) => {
+      const mine = looks.map((l, i) => [l, i]).filter(([l]) => l.for === kind);
+      const has = kind === 'apartments' ? L().buildings.length : kind === 'villas' ? L().villaRows.length : L().clubhouse;
+      return `<section class="look-kind"><h3 class="h3">${label}${has ? '' : ' <small>(none drawn yet)</small>'}</h3>
+        <div class="types">${mine.map(([l, i]) => lookCard(l, i)).join('')}
+          <div class="card look-add" data-kind="${kind}"><b>${mine.length ? 'Another look' : `Match your ${label.toLowerCase()}`}</b>
+            <p class="keys">${mine.length ? 'For buildings that look different. Pick it on each one in Layout.' : 'A clear daytime photo or render of the outside works best.'}</p>
+            <div class="acts"><button class="btn sm primary" type="button" data-look-add="${kind}">Add a photo</button><button class="btn sm" type="button" data-look-hand="${kind}">Set it by hand</button></div></div>
+        </div></section>`;
+    }).join('')}`;
+}
+const lookId = () => { const used = new Set((L().looks || []).map((l) => l.id)); for (let n = 1; ; n++) if (!used.has(`look${n}`)) return `look${n}`; };
+let lookTarget = null;
+$('#lookView').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const lay = L(); lay.looks ||= [];
+  if (b.dataset.lookAdd || b.dataset.lookPhoto != null) {
+    if (lay.looks.length >= 12 && !b.dataset.lookPhoto) { say('A compound can have up to 12 looks.'); return; }
+    lookTarget = b.dataset.lookAdd ? { kind: b.dataset.lookAdd } : { i: Number(b.dataset.lookPhoto), kind: lay.looks[Number(b.dataset.lookPhoto)].for };
+    $('#lookFile').click();
+  } else if (b.dataset.lookHand) {
+    if (lay.looks.length >= 12) { say('A compound can have up to 12 looks.'); return; }
+    mark(); lay.looks.push({ id: lookId(), ...newLook(b.dataset.lookHand) }); renderLooks(); saveLayout();
+  } else if (b.dataset.lookDel != null) {
+    const l = lay.looks[Number(b.dataset.lookDel)];
+    if (!confirm(`Delete the look "${lookName(l)}"? Buildings using it go back to the standard look.`)) return;
+    mark(); lay.looks.splice(Number(b.dataset.lookDel), 1);
+    for (const x of [...lay.buildings, ...lay.villaRows, lay.clubhouse].filter(Boolean)) if (x.look === l.id) delete x.look;
+    renderLooks(); saveLayout();
+  }
+});
+$('#lookView').addEventListener('focusin', (e) => { if (e.target.matches('[data-lk]')) mark(); });
+$('#lookView').addEventListener('input', (e) => {
+  const el = e.target.closest('[data-lk]'); if (!el) return;
+  const [i, k] = el.dataset.lk.split('.'), l = L().looks[Number(i)]; if (!l) return;
+  if (el.type === 'checkbox') l[k] = el.checked;
+  else if (el.type === 'number') { const n = Number(el.value); if (!Number.isFinite(n)) return; l[k] = clamp(n, 2.8, 4.5); }
+  else l[k] = el.value;
+  saveLayout();
+  if (['roof', 'accentWhere'].includes(k)) renderLooks();
+});
+$('#lookFile').addEventListener('change', async () => {
+  const file = $('#lookFile').files[0]; $('#lookFile').value = '';
+  const target = lookTarget; lookTarget = null;
+  if (!file || !target) return;
+  if (file.size > 40 * 1024 * 1024) { say('That photo is too large. Use one under 40 MB.'); return; }
+  const card = target.i != null ? $(`[data-look="${target.i}"]`) : $(`.look-add[data-kind="${target.kind}"]`);
+  const veil = document.createElement('div'); veil.className = 'look-busy'; veil.innerHTML = '<div class="spin"></div><p>Reading your photo…</p>';
+  card?.appendChild(veil);
+  try {
+    const big = await imageToCanvas(file);
+    const s = Math.min(1, 1600 / Math.max(big.width, big.height));
+    const c = document.createElement('canvas'); c.width = Math.round(big.width * s); c.height = Math.round(big.height * s);
+    c.getContext('2d').drawImage(big, 0, 0, c.width, c.height);
+    const r = await api(`/compounds/${ID}/read-look`, { method: 'POST', body: { image: c.toDataURL('image/jpeg', 0.86), kind: target.kind } });
+    const lay = L(); lay.looks ||= [];
+    const { floors, ...look } = r.look;
+    mark();
+    if (target.i != null && lay.looks[target.i]) { const old = lay.looks[target.i]; lay.looks[target.i] = { ...look, id: old.id, name: old.name, for: old.for, ...(old.floorH ? { floorH: old.floorH } : {}) }; }
+    else lay.looks.push({ ...look, id: lookId(), for: target.kind });
+    saveLayout(); renderLooks();
+    say(`Done. ${look.summary || 'Look read from your photo.'} Open Preview in 3D to see it.`, 8000);
+  } catch (e) { say(e.message, 6000); }
+  finally { veil.remove(); }
+});
 
 /* ── home types ───────────────────────────────────────────────────────── */
 /** The plan builder, set to put the new plan on this home or villa type. */
@@ -1535,6 +1670,6 @@ async function main() {
   renderInspector();
   setTool('select');
   const t = location.hash.slice(1);
-  showTab(['layout', 'types', 'homes', 'details'].includes(t) ? t : 'layout');
+  showTab(['layout', 'look', 'types', 'homes', 'details'].includes(t) ? t : 'layout');
 }
 main();

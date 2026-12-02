@@ -138,6 +138,9 @@ export function rowPivot(row) {
 function prepBuilding(b) {
   b.label = b.name || `Building ${b.id}`;
   b.a = rad(b.rot);
+  // The look's floor height (a developer's own 3D model sets its own later).
+  const lk = lookFor('apartments', b.look);
+  if (lk?.floorH) b.floorH = lk.floorH;
   if (Array.isArray(b.poly) && b.poly.length >= 3) {
     const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]);
     b.x = (Math.min(...xs) + Math.max(...xs)) / 2; b.z = (Math.min(...zs) + Math.max(...zs)) / 2;
@@ -161,7 +164,7 @@ function villaList() {
         const a = rad(row.rot), pivot = rowPivot(row);
         const [wx, wz] = rotXZ(x, z, pivot.x, pivot.z, a);
         out.push({
-          id: `${row.id}${n}`, row: row.id, street: row.street, face: row.face, pool: row.pool, rowType: row.type || '',
+          id: `${row.id}${n}`, row: row.id, street: row.street, face: row.face, pool: row.pool, rowType: row.type || '', look: row.look || '',
           x, z, wx, wz, rot: a, pivot,
           lot: { x0: lx0, x1: lx1, front: row.front, back: row.back }, mirror: n % 2 === 0,
           plot: Math.round(lw * Math.abs(row.back - row.front)),
@@ -183,6 +186,12 @@ export let MASTERPLAN = null;
 /** The developer's own 3D models by id ({ url, size: { w, d, h }, front, fit }), from the compound. */
 export let MODELS = new Map();
 export const setModels = (list) => { MODELS = new Map((list || []).filter((m) => m?.url).map((m) => [m.id, m])); };
+/** Outside looks (colours, materials, windows, roof), from the compound's layout. */
+export let LOOKS = [];
+/** The look a building, villa row or the clubhouse uses: its own pick, else the first for its kind. */
+export function lookFor(kind, id) {
+  return (id && LOOKS.find((l) => l.id === id)) || LOOKS.find((l) => l.for === kind) || null;
+}
 /** Its loaded image (world.js loads it before painting). */
 export let GROUND_PHOTO = null;
 export const setGroundPhoto = (img) => { GROUND_PHOTO = img; };
@@ -206,6 +215,7 @@ const setters = {
  */
 export function applySite(layout, info = {}) {
   COMPOUND = { name: info.name || COMPOUND.name, tagline: info.tagline || 'New project', city: info.city || '' };
+  LOOKS = Array.isArray(layout?.looks) ? layout.looks.filter((l) => l?.id) : [];
   if (layout?.custom) return applyCustom(layout);
   for (const [k, name] of Object.entries(KEYS)) if (layout && layout[k] != null) setters[name](layout[k]);
   // Road ends are junctions unless the layout lists them.

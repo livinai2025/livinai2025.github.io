@@ -133,6 +133,24 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--lin
 .floor-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center}
 .floor-row input{height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;min-width:0}
 .empty{padding:28px;text-align:center;color:var(--muted)}
+
+/* outside look */
+.look-kind{margin-bottom:26px}
+.h3{font:400 1.25rem/1.2 var(--serif);margin:0 0 12px}
+.h3 small{font:400 .8rem var(--sans);color:var(--muted)}
+.look{position:relative;padding:16px;display:grid;gap:12px}
+.look-top{display:flex;gap:12px;align-items:flex-start}
+.look-photo{flex:none;width:96px;height:72px;border-radius:10px;background:var(--bg-2) center/cover no-repeat;display:grid;place-items:center;font-size:.72rem;color:var(--muted)}
+.look-name{width:100%;height:34px;border:1px solid transparent;border-radius:8px;padding:0 6px;margin-left:-6px;font:400 1.1rem var(--serif);background:transparent}
+.look-name:hover,.look-name:focus{border-color:var(--line-2);background:#fff}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{display:grid;justify-items:center;gap:4px;width:72px;font-size:.7rem;color:var(--muted);text-align:center;line-height:1.2}
+.sw input{width:44px;height:44px;padding:0;border:1px solid var(--line-2);border-radius:50%;overflow:hidden;cursor:pointer;background:none}
+.sw input::-webkit-color-swatch-wrapper{padding:0}
+.sw input::-webkit-color-swatch{border:0;border-radius:50%}
+.sw input::-moz-color-swatch{border:0;border-radius:50%}
+.look-add{position:relative;padding:18px;display:grid;gap:6px;align-content:start;border-style:dashed;box-shadow:none;background:transparent}
+.look-busy{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.88);display:grid;place-content:center;justify-items:center;gap:8px;font-size:.86rem;z-index:2}
 .note{padding:12px 14px;border-radius:12px;background:var(--bg-2);color:var(--ink-2);font-size:.86rem}
 
 /* homes table */
@@ -213,6 +231,7 @@ tr.sel{background:#f5f8f2}
   <h1 id="title">Compound editor</h1>
   <div class="tabs" role="tablist" aria-label="Editor sections">
     <button role="tab" data-tab="layout" aria-selected="true">Layout</button>
+    <button role="tab" data-tab="look" aria-selected="false">Outside look</button>
     <button role="tab" data-tab="types" aria-selected="false">Home types</button>
     <button role="tab" data-tab="homes" aria-selected="false">Homes and prices</button>
     <button role="tab" data-tab="details" aria-selected="false">Details</button>
@@ -243,12 +262,14 @@ tr.sel{background:#f5f8f2}
     <aside class="insp" id="insp" aria-label="Selected item"></aside>
   </section>
 
+  <section class="page" data-page="look" hidden><div class="wrap" id="lookView"></div></section>
   <section class="page" data-page="types" hidden><div class="wrap" id="typesView"></div></section>
   <section class="page" data-page="homes" hidden><div class="wrap" id="homesView"></div></section>
   <section class="page" data-page="details" hidden><div class="wrap" id="detailsView"></div></section>
 </main>
 
 <input type="file" id="mpFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+<input type="file" id="lookFile" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="sheetFile" accept=".csv,.xlsx,.xls,text/csv" hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="gate-screen" id="gate"><div class="card"><div class="spin" role="status" aria-label="Loading"></div><p>Opening your compound…</p></div></div>
@@ -260,6 +281,6 @@ tr.sel{background:#f5f8f2}
 } }
 </script>
 <script src="/business/biz.js?v=catalogue-3"></script>
-<script type="module" src="./editor.js?v=9"></script>
+<script type="module" src="./editor.js?v=10"></script>
 </body>
 </html>

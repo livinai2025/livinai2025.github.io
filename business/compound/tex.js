@@ -140,6 +140,60 @@ export function stoneTexture(size = 512) {
   });
 }
 
+/**
+ * Grey versions of the facade materials, to be tinted with a colour from the developer's photos
+ * (the material's colour multiplies them, so they stay near white). Tiles: plaster and concrete
+ * 3 m, stone 2.4 m, brick 1.2 m, wood 2 m, metal 3 m.
+ */
+export function shadeTexture(kind, size = 512) {
+  const n = fbm(size, 5 + kind.length, { base: 4, octaves: 6 });
+  const rand = rng(40 + kind.length);
+  if (kind === 'stone') {
+    const cols = 4, rows = 2, pw = size / cols, ph = size / rows;
+    const tones = Array.from({ length: cols * rows * 2 }, () => 0.9 + rand() * 0.1);
+    return pixels(size, (x, y, o) => {
+      const row = Math.floor(y / ph), off = (row % 2) * pw * 0.5, xx = (x + off) % size, col = Math.floor(xx / pw);
+      const e = Math.min(xx - col * pw, (col + 1) * pw - xx, y - row * ph, (row + 1) * ph - y);
+      let v = tones[(row * cols + col) % tones.length] + (n(x, y) - 0.5) * 0.12 + (rand() - 0.5) * 0.04;
+      if (e < 1.5) v *= 0.74;
+      o[0] = o[1] = o[2] = clamp255(v * 255);
+    });
+  }
+  if (kind === 'brick') {
+    // 24 x 7.5 cm bricks: 5 across, 16 rows in 1.2 m.
+    const cols = 5, rows = 16, pw = size / cols, ph = size / rows;
+    const tones = Array.from({ length: cols * rows }, () => 0.8 + rand() * 0.2);
+    return pixels(size, (x, y, o) => {
+      const row = Math.floor(y / ph), off = (row % 2) * pw * 0.5, xx = (x + off) % size, col = Math.floor(xx / pw);
+      const e = Math.min(xx - col * pw, (col + 1) * pw - xx, y - row * ph, (row + 1) * ph - y);
+      const v = e < 2 ? 1.05 : tones[(row * cols + col) % tones.length] + (n(x, y) - 0.5) * 0.1 + (rand() - 0.5) * 0.06;
+      o[0] = o[1] = o[2] = clamp255(v * 240);
+    });
+  }
+  if (kind === 'wood') {
+    const boards = 8, tone = Array.from({ length: boards }, () => 0.85 + rand() * 0.2);
+    return pixels(size, (x, y, o) => {
+      const b = Math.floor((y / size) * boards);
+      let v = tone[b] + Math.sin((x / size) * 60 + n(x, y * 0.2) * 18) * 0.06 + (rand() - 0.5) * 0.05;
+      if ((y % (size / boards)) < 1.2) v *= 0.6;
+      o[0] = o[1] = o[2] = clamp255(v * 245);
+    });
+  }
+  if (kind === 'concrete' || kind === 'metal') {
+    // Concrete: 1.5 x 1 m panels with fine joints. Metal: standing seams every 50 cm.
+    const metal = kind === 'metal';
+    return pixels(size, (x, y, o) => {
+      let v = (metal ? 0.95 : 0.92) + (n(x, y) - 0.5) * (metal ? 0.04 : 0.14) + (rand() - 0.5) * (metal ? 0.01 : 0.05);
+      if (metal ? x % (size / 6) < 2 : x % (size / 2) < 1.5 || y % (size / 3) < 1.5) v *= metal ? 0.7 : 0.8;
+      o[0] = o[1] = o[2] = clamp255(v * 255);
+    });
+  }
+  return pixels(size, (x, y, o) => {
+    const v = 0.94 + (n(x, y) - 0.5) * 0.12 + (rand() - 0.5) * 0.03;
+    o[0] = o[1] = o[2] = clamp255(v * 255);
+  });
+}
+
 /** Warm wood boards for louvres and soffits (tile = 2 m). */
 export function woodTexture(size = 256) {
   const n = fbm(size, 12, { base: 2, octaves: 4 });

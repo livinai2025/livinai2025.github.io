@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=12';
-import * as S from './site.js?v=12';
-import { VILLA_FLOORS } from './villa-plan.js?v=12';
+import * as T from './tex.js?v=13';
+import * as S from './site.js?v=13';
+import { VILLA_FLOORS } from './villa-plan.js?v=13';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -316,93 +316,199 @@ function makeGround(q, M, trees, detail, maskCanvas) {
 
 /* ── buildings ────────────────────────────────────────────────────────── */
 
-function addBuilding(P, b, rand) {
-  const { x, z, w, d, floors } = b;
-  const H = floors * FH;
-  const plaster = b.tower || b.id % 2 === 0 ? 'plasterB' : 'plasterA';
-  P.box(plaster, x, H / 2, z, w, H, d, 3);
-  P.box('roof', x, H + 0.03, z, w - 0.3, 0.06, d - 0.3, 4);
-  const pt = 0.28, ph = 1.15;
-  P.box('trim', x, H + ph / 2, z - d / 2 + pt / 2, w + 0.1, ph, pt);
-  P.box('trim', x, H + ph / 2, z + d / 2 - pt / 2, w + 0.1, ph, pt);
-  P.box('trim', x - w / 2 + pt / 2, H + ph / 2, z, pt, ph, d);
-  P.box('trim', x + w / 2 - pt / 2, H + ph / 2, z, pt, ph, d);
-  P.box('trim', x, H + ph + 0.05, z - d / 2 + pt / 2, w + 0.3, 0.1, pt + 0.2);
-  P.box('trim', x, H + ph + 0.05, z + d / 2 - pt / 2, w + 0.3, 0.1, pt + 0.2);
-  for (let f = 1; f <= floors; f++) P.box('trim', x, f * FH - 0.12, z, w + 0.26, 0.26, d + 0.26);
-  P.box('stone', x, 0.35, z, w + 0.2, 0.7, d + 0.2, 2.4);
-  // Stone corners.
-  const pw = 1.4;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    P.box('stone', x + sx * (w / 2 - pw / 2 + 0.15), (H + ph) / 2, z + sz * (d / 2 - pw / 2 + 0.15), pw, H + ph, pw, 2.4);
+/* ── looks: the developer's own colours, materials, windows and roofs ───── */
+
+const V3 = THREE.Vector3;
+/** Texture tile size in metres, by material. */
+const TILE = { plaster: 3, stone: 2.4, brick: 1.2, concrete: 3, wood: 2, metal: 3 };
+// Glass: tint, metalness, roughness. Less mirror-like than the sample's glass so the tint reads
+// as it does in photos instead of reflecting the brown ground.
+const GLASS_TINT = { blue: [0x5f8199, 0.3, 0.12], clear: [0x93a9b1, 0.3, 0.1], dark: [0x35414b, 0.3, 0.12], green: [0x5f867b, 0.3, 0.12], bronze: [0x6f5e4a, 0.3, 0.12] };
+/** No look chosen: the sample compound's own style. */
+const BASE_LOOK = { accentWhere: 'corners', windows: 'punched', balconies: 'some', railing: 'glass', bands: true, fins: 'sparse', roof: 'flat' };
+
+/** Materials for each look (L0wall, L0accent, ...): grey textures tinted with the look's colours. */
+function addLookMaterials(M, looks, q) {
+  const maps = new Map();
+  const map = (kind) => { if (!maps.has(kind)) maps.set(kind, T.colorTexture(T.shadeTexture(kind), { anisotropy: q.anisotropy })); return maps.get(kind); };
+  // Metals stay mostly matt: shiny dark metal mirrors the warm ground and reads brown.
+  const rough = { plaster: 0.92, stone: 0.78, brick: 0.88, concrete: 0.85, wood: 0.66, metal: 0.5 };
+  const surface = (kind, color) => new THREE.MeshStandardMaterial({ color, map: map(kind), roughness: rough[kind] ?? 0.9, metalness: kind === 'metal' ? 0.2 : 0 });
+  looks.forEach((l, i) => {
+    const k = `L${i}`, [gc, gm, gr] = GLASS_TINT[l.glass] || GLASS_TINT.blue;
+    M[`${k}wall`] = surface(l.wallMat, l.wall);
+    M[`${k}accent`] = surface(l.accentMat, l.accent);
+    M[`${k}trim`] = new THREE.MeshStandardMaterial({ color: l.trim, roughness: 0.7 });
+    M[`${k}frame`] = new THREE.MeshStandardMaterial({ color: l.frame, metalness: 0.15, roughness: 0.5 });
+    M[`${k}glass`] = new THREE.MeshStandardMaterial({ color: gc, metalness: gm, roughness: gr, envMapIntensity: 1.7 });
+    M[`${k}glassLit`] = new THREE.MeshStandardMaterial({ color: gc, metalness: gm, roughness: gr, envMapIntensity: 1.7, emissive: 0xffc98a, emissiveIntensity: 0 });
+    M[`${k}pitch`] = new THREE.MeshStandardMaterial({ color: l.roofColor, roughness: 0.82 });
+    M[`${k}bars`] = new THREE.MeshStandardMaterial({ color: l.frame, metalness: 0.15, roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  });
+}
+
+/** Material keys for a building, villa or clubhouse: its look's, or the sample's (with `wall` as its plaster). */
+function keysFor(kind, id, wall) {
+  const look = S.lookFor(kind, id), i = look ? S.LOOKS.indexOf(look) : -1;
+  if (!look) return { lk: BASE_LOOK, own: false, wall, accent: 'stone', trim: 'trim', frame: 'frame', glass: 'glass', glassLit: 'glassLit', pitch: 'roof', bars: 'mesh', rail: 'rail', fin: 'wood', wallUV: 3, accentUV: 2.4 };
+  const k = `L${i}`;
+  return {
+    lk: look, own: true, wall: `${k}wall`, accent: `${k}accent`, trim: `${k}trim`, frame: `${k}frame`, glass: `${k}glass`, glassLit: `${k}glassLit`,
+    pitch: `${k}pitch`, bars: `${k}bars`, rail: 'rail', fin: look.fins === 'metal' ? `${k}frame` : 'wood', wallUV: TILE[look.wallMat] || 3, accentUV: TILE[look.accentMat] || 3,
+  };
+}
+
+/** A hipped roof over a rectangle, from height y, rising h. */
+function hipRoof(x0, x1, z0, z1, y, h) {
+  const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], D = [x0, y, z1];
+  const r0 = w >= d ? [x0 + d / 2, y + h, cz] : [cx, y + h, z0 + w / 2], r1 = w >= d ? [x1 - d / 2, y + h, cz] : [cx, y + h, z1 - w / 2];
+  const tris = w >= d ? [[A, B, r1], [A, r1, r0], [C, D, r0], [C, r0, r1], [D, A, r0], [B, C, r1]]
+    : [[A, B, r0], [B, C, r1], [B, r1, r0], [C, D, r1], [D, A, r0], [D, r0, r1]];
+  const pos = [];
+  for (let [p, a, b] of tris) {
+    // Face every slope outwards.
+    const u = [a[0] - p[0], a[1] - p[1], a[2] - p[2]], v = [b[0] - p[0], b[1] - p[1], b[2] - p[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const m = [(p[0] + a[0] + b[0]) / 3 - cx, (p[2] + a[2] + b[2]) / 3 - cz];
+    if (n[0] * m[0] + n[2] * m[1] < 0 || (Math.abs(n[0]) + Math.abs(n[2]) < 1e-9 && n[1] < 0)) [a, b] = [b, a];
+    pos.push(...p, ...a, ...b);
   }
-  // Facades.
-  const sides = ['N', 'S', 'E', 'W'];
-  for (const side of sides) {
-    const ns = side === 'N' || side === 'S';
-    const [nx, nz] = S.sideNormal[side];
-    const L = ns ? w : d;
-    const cx = x + nx * (w / 2), cz = z + nz * (d / 2);
-    const tx = ns ? 1 : 0, tz = ns ? 0 : 1;
+  pos.push(...A, ...B, ...C, ...A, ...C, ...D); // the underside of the eaves
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.computeVertexNormals();
+  return worldUV(g, 2);
+}
+
+/** A balcony railing across the front (at out 1.5) and both sides. */
+function railing(P, K, t, y0, bl) {
+  const r = K.lk.railing;
+  if (r === 'solid') {
+    P.box(K.wall, t, y0 + 0.55, 1.49, bl, 1.0, 0.12, K.wallUV);
+    for (const s of [-1, 1]) P.box(K.wall, t + s * (bl / 2 - 0.06), y0 + 0.55, 0.78, 0.12, 1.0, 1.45, K.wallUV);
+    P.box(K.trim, t, y0 + 1.08, 1.49, bl + 0.04, 0.06, 0.18);
+    return;
+  }
+  const panel = r === 'metal' ? K.bars : K.rail;
+  P.box(panel, t, y0 + 0.6, 1.5, bl - 0.1, 1.05, 0.03);
+  for (const s of [-1, 1]) P.box(panel, t + s * (bl / 2 - 0.06), y0 + 0.6, 0.78, 0.03, 1.05, 1.45);
+  P.box(r === 'metal' ? K.frame : 'metal', t, y0 + 1.13, 1.5, bl - 0.1, 0.05, 0.07);
+}
+
+/**
+ * One outside wall of an apartment building, built in the wall's own frame `Wm` (x along the
+ * wall from its middle, y up, z out of it): parapet, base, floor bands, the look's accents,
+ * then bay by bay the lobby, balconies and windows.
+ * o = { L, H, fh, ph, floors, long, tower, lobby, ends }.
+ */
+function facadeWall(P, K, b, o, rand, Wm) {
+  const lk = K.lk, { L, H, fh, ph, floors } = o;
+  const prev = P.frame;
+  P.frame = prev ? prev.clone().multiply(Wm) : Wm;
+  const at = (t, y, out) => new V3(t, y, out).applyMatrix4(Wm);
+  try {
+    const where = lk.accentWhere;
+    P.box(where === 'top' ? K.accent : K.trim, 0, H + ph / 2, -0.14, L + 0.1, ph, 0.28, where === 'top' ? K.accentUV : 0);
+    P.box(K.trim, 0, H + ph + 0.05, -0.04, L + 0.34, 0.1, 0.48);
+    P.box(where === 'none' ? K.trim : K.accent, 0, 0.35, 0.05, L + 0.34, 0.7, 0.12, K.accentUV);
+    if (lk.bands || lk.windows === 'curtain') for (let f = 1; f <= floors; f++) P.box(K.trim, 0, f * fh - 0.12, 0.08, L + 0.34, 0.26, 0.16);
+    if (where === 'ground') P.box(K.accent, 0, (0.7 + fh - 0.25) / 2, 0.03, L + 0.12, fh - 0.95, 0.06, K.accentUV);
+    if (where === 'top' && floors > 1) P.box(K.accent, 0, (floors - 1) * fh + fh / 2, 0.03, L + 0.12, fh, 0.06, K.accentUV);
+    const pw = o.ends;
+    if (where === 'corners' && L > 2 * pw + 1) for (const s of [-1, 1]) P.box(K.accent, s * (L / 2 - pw / 2 + 0.15), (H + ph) / 2, 0.15 - pw / 2, pw, H + ph, pw, K.accentUV);
+    const strip = o.tower && where === 'corners';
+    if (strip) P.box(K.accent, 0, (H + ph) / 2, 0.12, 1.0, H + ph, 0.3, K.accentUV);
     const usable = L - 2 * pw - 0.4;
-    const bays = Math.max(1, Math.round(usable / 4.2));
-    const bw = usable / bays;
-    const long = L >= 25 || b.tower;
-    const mid = Math.floor(bays / 2);
-    // Towers get a stone strip down the middle of each face.
-    if (b.tower) facadeBox(P, 'stone', side, cx, (H + ph) / 2, cz, 1.0, H + ph, 0.3, 0.12);
+    if (usable < 1.2) return;
+    const bays = Math.max(1, Math.round(usable / 4.2)), bw = usable / bays, mid = Math.floor(bays / 2);
+    if (where === 'verticals') for (let k = 0; k <= bays; k++) P.box(K.accent, -usable / 2 + bw * k, (H + 0.7) / 2, 0.15, 0.6, H - 0.7, 0.3, K.accentUV);
+    const W = lk.windows;
     for (let f = 0; f < floors; f++) {
-      const y0 = f * FH;
-      for (let i = 0; i < bays; i++) {
-        const t = -usable / 2 + bw * (i + 0.5);
-        const px = cx + tx * t, pz = cz + tz * t;
-        const lit = rand() < 0.42 ? 'glassLit' : 'glass';
-        if (b.tower && i === mid && bays % 2 === 1) continue;
-        if (f === 0 && side === b.entry && i === mid) {
+      const y0 = f * fh;
+      for (let k = 0; k < bays; k++) {
+        const t = -usable / 2 + bw * (k + 0.5), lit = rand() < 0.42 ? K.glassLit : K.glass;
+        if (strip && k === mid && bays % 2 === 1) continue;
+        if (f === 0 && o.lobby && k === mid) {
           // Lobby: tall glass doors and a canopy with the building's name.
           const dw = Math.min(bw - 0.4, 3.4);
-          facadeBox(P, 'frame', side, px, 1.45, pz, dw + 0.16, 2.9, 0.1, 0.04);
-          facadeBox(P, 'glassLit', side, px, 1.4, pz, dw, 2.75, 0.06, 0.09);
-          facadeBox(P, 'trim', side, px, 2.95, pz, dw + 2.4, 0.5, 2.8, 1.4);
-          facadeBox(P, 'wood', side, px, 2.69, pz, dw + 2.2, 0.03, 2.6, 1.4);
-          b.sign = { x: px + nx * 2.82, z: pz + nz * 2.82, y: 2.95, nx, nz, w: dw + 2.2 };
+          P.box(K.frame, t, 1.45, 0.04, dw + 0.16, 2.9, 0.1);
+          P.box(K.glassLit, t, 1.4, 0.09, dw, 2.75, 0.06);
+          P.box(K.trim, t, 2.95, 1.4, dw + 2.4, 0.5, 2.8);
+          P.box('wood', t, 2.69, 1.4, dw + 2.2, 0.03, 2.6);
+          const s = at(t, 0, 2.82), n = new V3(0, 0, 1).transformDirection(Wm);
+          b.sign = { x: s.x, z: s.z, y: 2.95, nx: n.x, nz: n.z, w: dw + 2.2 };
           continue;
         }
-        const balcony = f >= 1 && long && (b.tower ? (i === 0 || i === bays - 1) : i % 2 === 0);
-        if (balcony) {
-          const bl = bw - 0.3;
-          facadeBox(P, 'trim', side, px, y0 - 0.05, pz, bl, 0.24, 1.55, 0.78);
-          facadeBox(P, 'rail', side, px, y0 + 0.6, pz, bl - 0.1, 1.05, 0.03, 1.5);
-          facadeBox(P, 'metal', side, px, y0 + 1.13, pz, bl - 0.1, 0.05, 0.07, 1.5);
-          for (const s of [-1, 1]) {
-            const ex = px + tx * s * (bl / 2 - 0.06), ez = pz + tz * s * (bl / 2 - 0.06);
-            facadeBox(P, 'rail', side, ex, y0 + 0.6, ez, 0.03, 1.05, 1.45, 0.78);
-          }
-          const dw = bw - 1.1;
-          facadeBox(P, 'frame', side, px, y0 + 1.32, pz, dw + 0.14, 2.5, 0.1, 0.04);
-          facadeBox(P, lit, side, px, y0 + 1.3, pz, dw, 2.36, 0.06, 0.08);
+        const bal = f >= 1 && bw > 2.4 && (lk.balconies === 'most' || (lk.balconies === 'some' && o.long && (o.tower ? k === 0 || k === bays - 1 : k % 2 === 0)));
+        if (bal) {
+          const bl = bw - 0.3, dh = Math.min(2.36, fh - 0.6);
+          P.box(K.trim, t, y0 - 0.05, 0.78, bl, 0.24, 1.55);
+          railing(P, K, t, y0, bl);
+          if (where === 'frames') P.box(K.accent, t, y0 + 0.15 + dh / 2, 0.03, bw - 0.5, dh + 0.5, 0.06, K.accentUV);
+          P.box(K.frame, t, y0 + 0.14 + dh / 2, 0.04, bw - 0.96, dh + 0.14, 0.1);
+          P.box(lit, t, y0 + 0.12 + dh / 2, 0.08, bw - 1.1, dh, 0.06);
           if (rand() < 0.35) {
             // A planter on some balconies.
-            facadeBox(P, 'wood', side, px + tx * (bl / 2 - 0.5), y0 + 0.3, pz + tz * (bl / 2 - 0.5), 0.6, 0.45, 0.6, 1.05);
-            b.balconyPlants = b.balconyPlants || [];
-            b.balconyPlants.push({ x: px + tx * (bl / 2 - 0.5) + nx * 1.05, y: y0 + 0.65, z: pz + tz * (bl / 2 - 0.5) + nz * 1.05 });
+            P.box('wood', t + bl / 2 - 0.5, y0 + 0.3, 1.05, 0.6, 0.45, 0.6);
+            const p = at(t + bl / 2 - 0.5, 0, 1.05);
+            (b.balconyPlants ||= []).push({ x: p.x, y: y0 + 0.65, z: p.z });
           }
-        } else {
-          const ww = long ? 1.9 : 1.5, wh = 1.95;
-          facadeBox(P, 'frame', side, px, y0 + 0.9 + wh / 2, pz, ww + 0.14, wh + 0.14, 0.1, 0.04);
-          facadeBox(P, lit, side, px, y0 + 0.9 + wh / 2, pz, ww, wh, 0.06, 0.08);
-          facadeBox(P, 'trim', side, px, y0 + 0.86, pz, ww + 0.3, 0.07, 0.28, 0.12);
-          if (long && i % 4 === 1) {
-            for (const s of [-1, 1]) facadeBox(P, 'wood', side, px + tx * s * (ww / 2 + 0.42), y0 + 1.55, pz + tz * s * (ww / 2 + 0.42), 0.45, 2.75, 0.12, 0.1);
+          continue;
+        }
+        if (W === 'curtain' || W === 'ribbon') {
+          // Glass from bay to bay: a curtain wall, or one long strip per floor.
+          const gh = W === 'curtain' ? fh - 0.4 : 1.6, yc = W === 'curtain' ? y0 + 0.1 + gh / 2 : y0 + 0.95 + gh / 2;
+          P.box(K.frame, t, yc, 0.04, bw + 0.01, gh + 0.14, 0.1);
+          P.box(lit, t, yc, 0.09, bw - 0.12, gh, 0.06);
+          const n = Math.max(1, Math.round(bw / 1.4));
+          for (let m = 1; m < n; m++) P.box(K.frame, t - bw / 2 + (bw * m) / n, yc, 0.12, 0.07, gh, 0.06);
+          if (W === 'ribbon') P.box(K.trim, t, y0 + 0.9, 0.12, bw + 0.01, 0.07, 0.28);
+          continue;
+        }
+        const tall = W === 'tall';
+        const ww = tall ? Math.min(bw - 1.2, 2.4) : Math.min(o.long ? 1.9 : 1.5, bw - 0.5), wh = tall ? Math.min(2.4, fh - 0.7) : 1.95;
+        if (ww < 0.6) continue;
+        const yc = tall ? y0 + 0.15 + wh / 2 : y0 + 0.9 + wh / 2;
+        if (where === 'frames') P.box(K.accent, t, yc, 0.03, ww + 0.6, wh + 0.6, 0.06, K.accentUV);
+        P.box(K.frame, t, yc, 0.04, ww + 0.14, wh + 0.14, 0.1);
+        P.box(lit, t, yc, 0.08, ww, wh, 0.06);
+        if (tall) P.box(lk.railing === 'metal' ? K.bars : K.rail, t, y0 + 0.6, 0.16, ww, 0.9, 0.03);
+        else P.box(K.trim, t, y0 + 0.86, 0.12, ww + 0.3, 0.07, 0.28);
+        if (lk.fins === 'sparse' ? o.long && k % 4 === 1 : lk.fins !== 'none') {
+          for (const s of [-1, 1]) {
+            if (lk.fins === 'metal') P.box(K.fin, t + s * (ww / 2 + 0.3), yc, 0.32, 0.08, wh + 0.5, 0.6);
+            else P.box('wood', t + s * (ww / 2 + 0.42), y0 + 1.55, 0.1, 0.45, Math.min(2.75, fh - 0.4), 0.12);
           }
         }
       }
     }
+  } finally { P.frame = prev; }
+}
+
+/** The wall frame for an outside wall: centre (mx, mz), outward normal (nx, nz). */
+const wallFrame = (mx, mz, nx, nz) => new THREE.Matrix4().makeBasis(new V3(nz, 0, -nx), new V3(0, 1, 0), new V3(nx, 0, nz)).setPosition(mx, 0, mz);
+
+function addBuilding(P, b, rand) {
+  const { x, z, w, d, floors } = b;
+  const K = keysFor('apartments', b.look, b.tower || b.id % 2 === 0 ? 'plasterB' : 'plasterA'), lk = K.lk;
+  const fh = b.floorH || FH, H = floors * fh, pitched = lk.roof === 'pitched', ph = pitched ? 0.35 : 1.15;
+  P.box(K.wall, x, H / 2, z, w, H, d, K.wallUV);
+  if (!pitched) P.box('roof', x, H + 0.03, z, w - 0.3, 0.06, d - 0.3, 4);
+  for (const side of ['N', 'S', 'E', 'W']) {
+    const [nx, nz] = S.sideNormal[side], L = side === 'N' || side === 'S' ? w : d;
+    facadeWall(P, K, b, { L, H, fh, ph, floors, long: L >= 25 || b.tower, tower: b.tower, lobby: side === b.entry, ends: lk.accentWhere === 'corners' ? 1.4 : 0.6 }, rand, wallFrame(x + (nx * w) / 2, z + (nz * d) / 2, nx, nz));
+  }
+  b.H = H;
+  if (pitched) {
+    P.add(K.pitch, hipRoof(x - w / 2 - 0.5, x + w / 2 + 0.5, z - d / 2 - 0.5, z + d / 2 + 0.5, H + ph, Math.min(5, Math.min(w, d) * 0.28)));
+    return;
   }
   // Roof: stair and lift room, solar water heaters, AC units.
   const rw = Math.min(7, w - 5), rd = Math.min(4.6, d - 5);
-  P.box(plaster, x, H + 1.7, z, rw, 3.4, rd, 3);
-  P.box('trim', x, H + 3.45, z, rw + 0.3, 0.12, rd + 0.3);
+  P.box(K.wall, x, H + 1.7, z, rw, 3.4, rd, K.wallUV);
+  P.box(K.trim, x, H + 3.45, z, rw + 0.3, 0.12, rd + 0.3);
   const ns = w > d;
   for (let k = 0; k < 6; k++) {
     const along = (k - 2.5) * 2.2;
@@ -421,21 +527,21 @@ function addBuilding(P, b, rand) {
     if (Math.abs(ax - x) < rw / 2 + 0.8 && Math.abs(az - z) < rd / 2 + 0.8) continue;
     P.box('white', ax, H + 0.4, az, 0.9, 0.65, 0.4);
   }
-  b.H = H;
 }
 
 /**
  * A building of any shape, from the outline the developer drew: the walls rise from the outline,
- * with floor bands, windows and balconies along every wall, a parapet and a roof room.
+ * with the look's facade along every wall, a parapet and a roof room.
  */
 function addPolyBuilding(P, b, rand) {
-  const pts = b.poly, floors = b.floors, H = floors * FH;
-  const plaster = b.tower || b.id % 2 === 0 ? 'plasterB' : 'plasterA';
+  const pts = b.poly, floors = b.floors;
+  const K = keysFor('apartments', b.look, b.tower || b.id % 2 === 0 ? 'plasterB' : 'plasterA'), lk = K.lk;
+  const fh = b.floorH || FH, H = floors * fh, ph = 1.15;
   // The mass: the outline pushed up to the roof (shape space is x, -z).
   const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
   const mass = new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false });
   mass.rotateX(-Math.PI / 2);
-  P.add(plaster, worldUV(mass, 3));
+  P.add(K.wall, worldUV(mass, K.wallUV));
   const roof = new THREE.ShapeGeometry(shape); roof.rotateX(-Math.PI / 2); roof.translate(0, H + 0.03, 0);
   P.add('roof', worldUV(roof, 4));
   // Which side of each wall is outside.
@@ -449,52 +555,11 @@ function addPolyBuilding(P, b, rand) {
     if (L < 1.5) return;
     // x along the wall, chosen so (x, up, out) is right-handed and nothing is built mirrored.
     const ux = ((q[0] - p[0]) / L) * outSign, uz = ((q[1] - p[1]) / L) * outSign;
-    const nx = -uz, nz = ux;
-    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
-    // Build this wall in its own frame (x along the wall, z out of it), then place it.
-    const prev = P.frame;
-    P.frame = new THREE.Matrix4().makeBasis(new THREE.Vector3(ux, 0, uz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, nz)).setPosition(mx, 0, mz);
-    try {
-      P.box('trim', 0, H + 0.6, -0.14, L + 0.1, 1.2, 0.28);
-      P.box('stone', 0, 0.35, 0.05, L + 0.2, 0.7, 0.12, 2.4);
-      for (let f = 1; f <= floors; f++) P.box('trim', 0, f * FH - 0.12, 0.08, L + 0.2, 0.26, 0.16);
-      const usable = L - 1.6;
-      if (usable < 1.2) return;
-      const bays = Math.max(1, Math.round(usable / 4.2)), bw = usable / bays, long = L >= 18 || b.tower, mid = Math.floor(bays / 2);
-      for (let f = 0; f < floors; f++) {
-        const y0 = f * FH;
-        for (let k = 0; k < bays; k++) {
-          const t = -usable / 2 + bw * (k + 0.5), lit = rand() < 0.42 ? 'glassLit' : 'glass';
-          if (f === 0 && i === lobbyWall && k === mid) {
-            const dw = Math.min(bw - 0.4, 3.4);
-            P.box('frame', t, 1.45, 0.04, dw + 0.16, 2.9, 0.1);
-            P.box('glassLit', t, 1.4, 0.09, dw, 2.75, 0.06);
-            P.box('trim', t, 2.95, 1.4, dw + 2.4, 0.5, 2.8);
-            P.box('wood', t, 2.69, 1.4, dw + 2.2, 0.03, 2.6);
-            b.sign = { x: mx + ux * t + nx * 2.82, z: mz + uz * t + nz * 2.82, y: 2.95, nx, nz, w: dw + 2.2 };
-            continue;
-          }
-          if (f >= 1 && long && k % 2 === 0 && bw > 2.4) {
-            const bl = bw - 0.3;
-            P.box('trim', t, y0 - 0.05, 0.78, bl, 0.24, 1.55);
-            P.box('rail', t, y0 + 0.6, 1.5, bl - 0.1, 1.05, 0.03);
-            P.box('metal', t, y0 + 1.13, 1.5, bl - 0.1, 0.05, 0.07);
-            P.box('frame', t, y0 + 1.32, 0.04, bw - 0.96, 2.5, 0.1);
-            P.box(lit, t, y0 + 1.3, 0.08, bw - 1.1, 2.36, 0.06);
-          } else {
-            const ww = Math.min(long ? 1.9 : 1.5, bw - 0.5), wh = 1.95;
-            if (ww < 0.6) continue;
-            P.box('frame', t, y0 + 0.9 + wh / 2, 0.04, ww + 0.14, wh + 0.14, 0.1);
-            P.box(lit, t, y0 + 0.9 + wh / 2, 0.08, ww, wh, 0.06);
-            P.box('trim', t, y0 + 0.86, 0.12, ww + 0.3, 0.07, 0.28);
-          }
-        }
-      }
-    } finally { P.frame = prev; }
+    facadeWall(P, K, b, { L, H, fh, ph, floors, long: L >= 18 || b.tower, tower: false, lobby: i === lobbyWall, ends: lk.accentWhere === 'corners' ? 1.2 : 0.6 }, rand, wallFrame((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, -uz, ux));
   });
   // Stair and lift room on the roof, near the middle of the outline.
   const cx = b.x, cz = b.z;
-  if (S.inPoly(cx, cz, pts)) { P.box(plaster, cx, H + 1.7, cz, Math.min(7, b.w - 5), 3.4, Math.min(4.6, b.d - 5), 3); P.box('trim', cx, H + 3.45, cz, Math.min(7, b.w - 5) + 0.3, 0.12, Math.min(4.6, b.d - 5) + 0.3); }
+  if (S.inPoly(cx, cz, pts)) { P.box(K.wall, cx, H + 1.7, cz, Math.min(7, b.w - 5), 3.4, Math.min(4.6, b.d - 5), K.wallUV); P.box(K.trim, cx, H + 3.45, cz, Math.min(7, b.w - 5) + 0.3, 0.12, Math.min(4.6, b.d - 5) + 0.3); }
   b.H = H;
 }
 
@@ -508,32 +573,50 @@ function vbox(P, key, v, px0, pz0, px1, pz1, y0, y1, uv = 0) {
 
 function addVilla(P, v, rand) {
   const W = S.VILLA_W, D = S.VILLA_D, LV = S.VILLA_LEVELS;
-  const walls = v.row === 'A' || v.row === 'C' ? 'plasterA' : 'plasterB';
+  const K = keysFor('villas', v.look, v.row === 'A' || v.row === 'C' ? 'plasterA' : 'plasterB'), lk = K.lk;
+  const walls = K.wall, wUV = K.wallUV, where = lk.accentWhere, pitched = lk.roof === 'pitched';
+  const accent = where === 'none' ? walls : K.accent, aUV = where === 'none' ? wUV : K.accentUV;
+  // On a two-storey villa "top" is its crown (parapet and roof room), not half the house.
+  const lower = where === 'ground' ? K.accent : walls, upper = walls, crown = where === 'top' ? K.accent : walls;
+  const lowerUV = where === 'ground' ? K.accentUV : wUV, upperUV = wUV, crownUV = where === 'top' ? K.accentUV : wUV;
   // Plinth, the two closed storeys and the floor bands between them.
-  vbox(P, 'stone', v, -0.15, -0.15, W + 0.15, D + 0.15, 0, LV[0], 2.4);
-  vbox(P, walls, v, 0, 0, W, D, LV[0], LV[1] - 0.25, 3);
-  vbox(P, walls, v, 0, 0, W, D, LV[1], LV[2] - 0.25, 3);
-  vbox(P, 'trim', v, -0.25, -0.25, W + 0.25, D + 0.25, LV[1] - 0.25, LV[1], 0);
-  vbox(P, 'trim', v, -0.25, -0.25, W + 0.25, D + 0.25, LV[2] - 0.25, LV[2], 0);
-  // Stone wall on the guest-room side of the front.
-  vbox(P, 'stone', v, -0.12, D - 0.02, 3.7, D + 0.14, LV[0], LV[1] - 0.25, 2.4);
+  vbox(P, where === 'none' ? K.trim : K.accent, v, -0.15, -0.15, W + 0.15, D + 0.15, 0, LV[0], K.accentUV);
+  vbox(P, lower, v, 0, 0, W, D, LV[0], LV[1] - 0.25, lowerUV);
+  vbox(P, upper, v, 0, 0, W, D, LV[1], LV[2] - 0.25, upperUV);
+  if (lk.bands) {
+    vbox(P, K.trim, v, -0.25, -0.25, W + 0.25, D + 0.25, LV[1] - 0.25, LV[1], 0);
+    vbox(P, K.trim, v, -0.25, -0.25, W + 0.25, D + 0.25, LV[2] - 0.25, LV[2], 0);
+  } else {
+    vbox(P, lower, v, 0, 0, W, D, LV[1] - 0.25, LV[1], lowerUV);
+    vbox(P, upper, v, 0, 0, W, D, LV[2] - 0.25, LV[2], upperUV);
+  }
+  // Feature wall (stone in the sample) on the guest-room side of the front.
+  vbox(P, accent, v, -0.12, D - 0.02, 3.7, D + 0.14, LV[0], LV[1] - 0.25, aUV);
   // Balcony off the main bedroom.
-  vbox(P, 'trim', v, 0, -1.6, 5.6, 0, LV[1] - 0.22, LV[1], 0);
-  vbox(P, 'rail', v, 0.05, -1.6, 5.55, -1.55, LV[1], LV[1] + 1.05);
-  vbox(P, 'rail', v, 0.0, -1.6, 0.05, 0, LV[1], LV[1] + 1.05);
-  vbox(P, 'rail', v, 5.55, -1.6, 5.6, 0, LV[1], LV[1] + 1.05);
-  // Roof: deck, parapet, the roof room with an overhanging canopy, pergola.
-  vbox(P, 'wood', v, 0.25, 0.25, W - 0.25, D - 0.25, LV[2], LV[2] + 0.03, 2);
-  vbox(P, walls, v, 0, 0, W, 0.25, LV[2], LV[2] + 1.0, 3);
-  vbox(P, walls, v, 0, D - 0.25, 3.2, D, LV[2], LV[2] + 1.0, 3);
-  vbox(P, walls, v, 0, 0, 0.25, D, LV[2], LV[2] + 1.0, 3);
-  vbox(P, walls, v, W - 0.25, 0, W, 5.6, LV[2], LV[2] + 1.0, 3);
-  vbox(P, 'trim', v, -0.05, -0.05, W + 0.05, 0.3, LV[2] + 1.0, LV[2] + 1.08);
-  vbox(P, 'plasterA', v, 3.2, 5.6, W, D, LV[2], LV[2] + 2.85, 3);
-  vbox(P, 'trim', v, 3.0, 4.2, W + 0.2, D + 0.2, LV[2] + 2.85, LV[2] + 3.1);
-  vbox(P, 'wood', v, 3.05, 4.25, W + 0.15, 5.6, LV[2] + 2.83, LV[2] + 2.86, 2);
-  for (let k = 0; k < 9; k++) vbox(P, 'wood', v, 7 + k * 0.48, 0.6, 7.12 + k * 0.48, 4.2, LV[2] + 2.6, LV[2] + 2.78);
-  for (const [px, pz] of [[7, 0.6], [11.1, 0.6]]) vbox(P, 'darkMetal', v, px, pz, px + 0.12, pz + 0.12, LV[2], LV[2] + 2.6);
+  vbox(P, K.trim, v, 0, -1.6, 5.6, 0, LV[1] - 0.22, LV[1], 0);
+  const rail = lk.railing === 'solid' ? walls : lk.railing === 'metal' ? K.bars : K.rail;
+  vbox(P, rail, v, 0.05, -1.6, 5.55, -1.55 + (lk.railing === 'solid' ? 0.1 : 0), LV[1], LV[1] + 1.05, lk.railing === 'solid' ? wUV : 0);
+  vbox(P, rail, v, 0.0, -1.6, 0.05 + (lk.railing === 'solid' ? 0.07 : 0), 0, LV[1], LV[1] + 1.05, lk.railing === 'solid' ? wUV : 0);
+  vbox(P, rail, v, 5.55 - (lk.railing === 'solid' ? 0.07 : 0), -1.6, 5.6, 0, LV[1], LV[1] + 1.05, lk.railing === 'solid' ? wUV : 0);
+  if (pitched) {
+    // A hipped tile roof instead of the roof terrace.
+    vbox(P, K.trim, v, -0.55, -0.55, W + 0.55, D + 0.55, LV[2] - 0.1, LV[2] + 0.12, 0);
+    const r = S.villaRect(v, -0.55, -0.55, W + 0.55, D + 0.55);
+    P.add(K.pitch, hipRoof(r.x0, r.x1, r.z0, r.z1, LV[2] + 0.12, 2.5));
+  } else {
+    // Roof: deck, parapet, the roof room with an overhanging canopy, pergola.
+    vbox(P, 'wood', v, 0.25, 0.25, W - 0.25, D - 0.25, LV[2], LV[2] + 0.03, 2);
+    vbox(P, crown, v, 0, 0, W, 0.25, LV[2], LV[2] + 1.0, crownUV);
+    vbox(P, crown, v, 0, D - 0.25, 3.2, D, LV[2], LV[2] + 1.0, crownUV);
+    vbox(P, crown, v, 0, 0, 0.25, D, LV[2], LV[2] + 1.0, crownUV);
+    vbox(P, crown, v, W - 0.25, 0, W, 5.6, LV[2], LV[2] + 1.0, crownUV);
+    vbox(P, K.trim, v, -0.05, -0.05, W + 0.05, 0.3, LV[2] + 1.0, LV[2] + 1.08);
+    vbox(P, K.own ? crown : 'plasterA', v, 3.2, 5.6, W, D, LV[2], LV[2] + 2.85, K.own ? crownUV : 3);
+    vbox(P, K.trim, v, 3.0, 4.2, W + 0.2, D + 0.2, LV[2] + 2.85, LV[2] + 3.1);
+    vbox(P, 'wood', v, 3.05, 4.25, W + 0.15, 5.6, LV[2] + 2.83, LV[2] + 2.86, 2);
+    for (let k = 0; k < 9; k++) vbox(P, 'wood', v, 7 + k * 0.48, 0.6, 7.12 + k * 0.48, 4.2, LV[2] + 2.6, LV[2] + 2.78);
+    for (const [px, pz] of [[7, 0.6], [11.1, 0.6]]) vbox(P, 'darkMetal', v, px, pz, px + 0.12, pz + 0.12, LV[2], LV[2] + 2.6);
+  }
   // Windows and doors, straight from the floor plans so the outside matches the inside.
   VILLA_FLOORS.forEach((f, li) => {
     const y = LV[li];
@@ -546,7 +629,7 @@ function addVilla(P, v, rand) {
       else if (on(az - D) && on(bz - D)) side = 'front';
       else if (on(ax) && on(bx)) side = 'left';
       else if (on(ax - W) && on(bx - W)) side = 'right';
-      else if (li === 2) side = on(az - bz) ? 'roomz' : 'roomx'; // the roof room's own walls
+      else if (li === 2 && !pitched) side = on(az - bz) ? 'roomz' : 'roomx'; // the roof room's own walls
       else continue;
       // Roof-room openings on the terrace side face the back (-z); the side window faces left (-x).
       const along = side === 'back' || side === 'front' || side === 'roomz';
@@ -558,21 +641,23 @@ function addVilla(P, v, rand) {
       const box = (key, off, depth, inset, ya, yb) => (along
         ? vbox(P, key, v, p0[0] + inset, p0[1] + out * off - depth / 2, p0[0] + len - inset, p0[1] + out * off + depth / 2, ya, yb)
         : vbox(P, key, v, p0[0] + out * off - depth / 2, p0[1] + inset, p0[0] + out * off + depth / 2, p0[1] + len - inset, ya, yb));
-      box('frame', 0.02, 0.1, -0.07, y0 - 0.07, y1 + 0.07);
+      if (li === 2 && pitched) continue;
+      if (where === 'frames') box(K.accent, 0, 0.06, -0.35, y0 - 0.3, y1 + 0.3);
+      box(K.frame, 0.02, 0.1, -0.07, y0 - 0.07, y1 + 0.07);
       if (o.entrance) {
         box('wood', 0.07, 0.06, 0, y0, y1);
-        box('trim', 0.8, 1.6, -0.9, y1 + 0.35, y1 + 0.55);
+        box(K.trim, 0.8, 1.6, -0.9, y1 + 0.35, y1 + 0.55);
       } else {
-        box(rand() < 0.45 ? 'glassLit' : 'glass', 0.07, 0.05, 0, y0, y1);
-        if (!tall && !door && !o.small) box('trim', 0.12, 0.24, -0.12, y0 - 0.1, y0 - 0.04);
+        box(rand() < 0.45 ? K.glassLit : K.glass, 0.07, 0.05, 0, y0, y1);
+        if (!tall && !door && !o.small) box(K.trim, 0.12, 0.24, -0.12, y0 - 0.1, y0 - 0.04);
       }
     }
   });
   // Low front wall with gaps for the drive and the path.
   const L = S.villaLot(v), fd = D + L.frontDepth - 0.3, sd = L.side;
-  for (const [a, b] of [[-sd + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, W + sd - 0.2]]) if (b - a > 0.3) vbox(P, 'stone', v, a, fd - 0.15, b, fd + 0.15, 0, 0.75, 2.4);
+  for (const [a, b] of [[-sd + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, W + sd - 0.2]]) if (b - a > 0.3) vbox(P, accent, v, a, fd - 0.15, b, fd + 0.15, 0, 0.75, aUV);
   // Carport canopy over the drive.
-  vbox(P, 'trim', v, L.drive.px0 - 0.2, D, L.drive.px1 + 0.2, D + 4.6, 2.7, 2.9);
+  vbox(P, K.trim, v, L.drive.px0 - 0.2, D, L.drive.px1 + 0.2, D + 4.6, 2.7, 2.9);
   vbox(P, 'wood', v, L.drive.px0 - 0.1, D + 0.05, L.drive.px1 + 0.1, D + 4.5, 2.66, 2.7, 2);
   for (const px of [L.drive.px0 - 0.1, L.drive.px1 - 0.02]) vbox(P, 'darkMetal', v, px, D + 4.3, px + 0.12, D + 4.42, 0, 2.7);
   // Pool coping and loungers.
@@ -592,28 +677,29 @@ function addClubhouse(P) {
   const c = S.CLUBHOUSE;
   if (!c) return;
   const h1 = 4.4;
-  P.box('stone', c.x, 0.15, c.z, c.w + 1.5, 0.3, c.d + 1.5, 2.4);
-  P.box('glassLit', c.x, h1 / 2 + 0.2, c.z, c.w - 1, h1 - 0.2, c.d - 1);
+  const K = keysFor('club', c.look, 'plasterA'), upperBox = K.own ? K.wall : 'wood', upperUV = K.own ? K.wallUV : 2;
+  P.box(K.own && K.lk.accentWhere === 'none' ? K.trim : K.accent, c.x, 0.15, c.z, c.w + 1.5, 0.3, c.d + 1.5, K.accentUV);
+  P.box(K.glassLit, c.x, h1 / 2 + 0.2, c.z, c.w - 1, h1 - 0.2, c.d - 1);
   for (let t = -c.w / 2 + 0.5; t <= c.w / 2 - 0.5; t += 1.6) {
-    P.box('frame', c.x + t, h1 / 2 + 0.2, c.z - c.d / 2 + 0.5, 0.09, h1 - 0.2, 0.14);
-    P.box('frame', c.x + t, h1 / 2 + 0.2, c.z + c.d / 2 - 0.5, 0.09, h1 - 0.2, 0.14);
+    P.box(K.frame, c.x + t, h1 / 2 + 0.2, c.z - c.d / 2 + 0.5, 0.09, h1 - 0.2, 0.14);
+    P.box(K.frame, c.x + t, h1 / 2 + 0.2, c.z + c.d / 2 - 0.5, 0.09, h1 - 0.2, 0.14);
   }
   for (let t = -c.d / 2 + 0.5; t <= c.d / 2 - 0.5; t += 1.6) {
-    P.box('frame', c.x - c.w / 2 + 0.5, h1 / 2 + 0.2, c.z + t, 0.14, h1 - 0.2, 0.09);
-    P.box('frame', c.x + c.w / 2 - 0.5, h1 / 2 + 0.2, c.z + t, 0.14, h1 - 0.2, 0.09);
+    P.box(K.frame, c.x - c.w / 2 + 0.5, h1 / 2 + 0.2, c.z + t, 0.14, h1 - 0.2, 0.09);
+    P.box(K.frame, c.x + c.w / 2 - 0.5, h1 / 2 + 0.2, c.z + t, 0.14, h1 - 0.2, 0.09);
   }
-  P.box('trim', c.x, h1 + 0.2, c.z, c.w + 4, 0.45, c.d + 4);
+  P.box(K.trim, c.x, h1 + 0.2, c.z, c.w + 4, 0.45, c.d + 4);
   P.box('wood', c.x, h1 - 0.04, c.z, c.w + 3.8, 0.03, c.d + 3.8, 2);
   // Upper floor: wood-clad box with a glass ribbon.
-  P.box('wood', c.x - 3, h1 + 2.3, c.z, c.w - 10, 3.8, c.d - 2, 2);
-  P.box('glassLit', c.x - 3, h1 + 2.4, c.z + (c.d - 2) / 2 + 0.03, c.w - 12, 2.2, 0.06);
-  P.box('glassLit', c.x - 3, h1 + 2.4, c.z - (c.d - 2) / 2 - 0.03, c.w - 12, 2.2, 0.06);
-  P.box('trim', c.x - 3, h1 + 4.35, c.z, c.w - 8, 0.35, c.d);
+  P.box(upperBox, c.x - 3, h1 + 2.3, c.z, c.w - 10, 3.8, c.d - 2, upperUV);
+  P.box(K.glassLit, c.x - 3, h1 + 2.4, c.z + (c.d - 2) / 2 + 0.03, c.w - 12, 2.2, 0.06);
+  P.box(K.glassLit, c.x - 3, h1 + 2.4, c.z - (c.d - 2) / 2 - 0.03, c.w - 12, 2.2, 0.06);
+  P.box(K.trim, c.x - 3, h1 + 4.35, c.z, c.w - 8, 0.35, c.d);
   // Roof terrace pergola and rail.
   for (let t = 0; t < 8; t++) P.box('wood', c.x + 9 + t * 0.8 - 2.8, h1 + 3.2, c.z, 0.12, 0.25, c.d - 2);
   for (const s of [-1, 1]) for (const e of [-1, 1]) P.box('darkMetal', c.x + 6.2 + (e + 1) * 2.8, h1 + 1.6, c.z + s * (c.d / 2 - 1.5), 0.15, 3, 0.15);
-  P.box('rail', c.x + 9, h1 + 0.95, c.z + c.d / 2 + 1.9, 13, 1.05, 0.04);
-  P.box('rail', c.x + 9, h1 + 0.95, c.z - c.d / 2 - 1.9, 13, 1.05, 0.04);
+  P.box(K.rail, c.x + 9, h1 + 0.95, c.z + c.d / 2 + 1.9, 13, 1.05, 0.04);
+  P.box(K.rail, c.x + 9, h1 + 0.95, c.z - c.d / 2 - 1.9, 13, 1.05, 0.04);
 }
 
 function addPools(group, M) {
@@ -1222,6 +1308,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const scene = new THREE.Scene();
   const rand = T.rng(2026);
   const M = makeMaterials(q);
+  addLookMaterials(M, S.LOOKS, q);
   const detail = T.groundDetail(512);
   progress('Laying out streets and gardens…', 0.1);
   await tick();
@@ -1452,7 +1539,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     envRT = pmrem.fromScene(envScene, 0, 0.1, 2000);
     scene.environment = envRT.texture;
     scene.environmentIntensity = p.env;
-    M.glassLit.emissiveIntensity = p.night * 1.5;
+    for (const [k, m] of Object.entries(M)) if (k.endsWith('glassLit')) m.emissiveIntensity = p.night * 1.5;
     M.lampHead.emissiveIntensity = p.night > 0.5 ? 6 : p.night * 6;
     M.water.emissiveIntensity = p.night * 1.2;
     glows.visible = p.night > 0.3;
