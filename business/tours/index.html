@@ -346,12 +346,12 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
   const CURRENCIES = ['USD', 'EGP', 'AED', 'SAR', 'QAR', 'KWD', 'EUR', 'GBP'];
   function compoundCard(c) {
     const link = compoundLink(c.id);
-    const meta = [c.city, c.buildings != null ? `${c.buildings} buildings` : '', c.homes ? `${c.homes} homes` : '', c.villas ? `${c.villas} villas` : '', c.published ? `${c.views} view${c.views === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+    const meta = [c.city, c.buildings != null ? `${c.buildings} buildings` : '', c.homes ? `${c.homes} homes` : '', c.villas ? `${c.villas} villas` : '', c.published ? `${c.month?.views ?? c.views} visit${(c.month?.views ?? c.views) === 1 ? '' : 's'}${c.month ? ' in 30 days' : ''}` : '', c.month?.asks ? `${c.month.asks} enquir${c.month.asks === 1 ? 'y' : 'ies'}` : ''].filter(Boolean).join(' · ');
     return `<article class="card cmp">
       <div class="cmp-top"><h3>${esc(c.name)}</h3><span class="badge${c.published ? '' : ' off'}">${c.published ? 'Published' : 'Draft'}</span></div>
       <p class="meta">${esc(meta) || 'Starts from the sample layout'}</p>
       ${c.published ? `<div class="linkbox"><input readonly value="${esc(link)}" aria-label="Compound link"><button class="mini" data-copy="${esc(link)}" type="button">Copy</button></div>` : ''}
-      <div class="acts"><a class="mini primary-mini" href="/business/compound/edit/?id=${encodeURIComponent(c.id)}${apiQ}">Edit</a><a class="mini" href="${esc(link)}${apiQ}" target="_blank" rel="noopener">${c.published ? 'Open' : 'Preview'}</a>
+      <div class="acts"><a class="mini primary-mini" href="/business/compound/edit/?id=${encodeURIComponent(c.id)}${apiQ}">Edit</a><a class="mini" href="${esc(link)}${apiQ}" target="_blank" rel="noopener">${c.published ? 'Open' : 'Preview'}</a>${c.published ? `<a class="mini" href="/business/compound/edit/?id=${encodeURIComponent(c.id)}${apiQ}#buyers">Buyers</a>` : ''}
         ${c.published ? `<button class="mini" data-cpub="${esc(c.id)}" data-v="0" type="button">Unpublish</button><button class="mini" data-cembed="${esc(c.id)}" type="button">Embed on a website</button>`
           : `<button class="mini" data-cpub="${esc(c.id)}" data-v="1" type="button">Publish</button>`}
         <button class="mini danger" data-cdel="${esc(c.id)}" type="button">Delete</button></div>
@@ -371,7 +371,7 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
           <label>Sales email<input name="email" type="email" maxlength="254" placeholder="sales@yourcompany.com"></label>
           <label>Sales phone or WhatsApp<input name="phone" maxlength="30" placeholder="+20 100 000 0000"></label>
         </div>
-        <p class="muted cmp-fine">Next you upload your masterplan and draw your buildings, villas and roads on it. Buyers can call, WhatsApp or email you from any home. ${S.canPublishCompounds ? '' : 'Publishing needs Livinai Pro or a Team plan.'}</p>
+        <p class="muted cmp-fine">Next you upload your masterplan and AI draws your buildings, villas and roads, or you send us your files and we build it for you. Buyers can call, WhatsApp or email you from any home. ${S.canPublishCompounds ? '' : 'Publishing needs Livinai Pro or a Team plan.'}</p>
         <button class="btn btn-primary btn-sm" type="submit">Create compound</button>
       </form>`;
   }

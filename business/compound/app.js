@@ -36,6 +36,20 @@ async function loadCompound(id) {
   return data.compound;
 }
 
+/**
+ * Tell the developer's stats what buyers look at: a home opened (once per visit) or an enquiry
+ * tapped. Fire and forget; the owner's own visits are not counted (the server knows them).
+ */
+const opened = new Set();
+function track(type, home) {
+  if (!COMPOUND_ID || !home) return;
+  const k = JSON.stringify(home);
+  if (type === 'open') { if (opened.has(k)) return; opened.add(k); }
+  const headers = { 'Content-Type': 'application/json' };
+  try { const t = localStorage.getItem('lvb_user'); if (t) headers.Authorization = `Bearer ${t}`; } catch { /* private mode */ }
+  try { fetch(`${API}/api/business/compounds/public/${COMPOUND_ID}/event`, { method: 'POST', keepalive: true, headers, body: JSON.stringify({ type, home }) }).catch(() => {}); } catch { /* never mind */ }
+}
+
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(innerWidth, innerHeight) < 760;
 const Q = coarse && small
@@ -294,6 +308,9 @@ async function main() {
 
   /* ── side panel ─────────────────────────────────────────────────────── */
   const panel = $('#panel'), body = $('#panelBody');
+  // The home on screen, for the stats: { villa } or { building, floor, slot }.
+  let shownHome = null;
+  body.addEventListener('click', (e) => { if (e.target.closest('.ask-acts a')) track('ask', shownHome); });
   const allUnits = () => [...world.buildings.flatMap((b) => b.units), ...world.villas];
   const countAvail = (list) => list.filter((u) => u.status === 'available').length;
   const minPrice = (list) => { const p = list.filter((u) => u.status === 'available' && u.price != null).map((u) => u.price); return p.length ? Math.min(...p) : null; };
@@ -450,6 +467,7 @@ async function main() {
     if (!v) return;
     Object.assign(state, { building: null, floor: null, unit: null, row: v.row, villa: id, vfloor: 0 });
     updateHighlights(); setHash(); renderVilla(v); showPanel();
+    shownHome = { villa: id }; if (C) track('open', shownHome);
     body.scrollTop = 0;
     if (fly && mode === 'aerial') viewVilla(v);
   }
@@ -563,6 +581,7 @@ async function main() {
     if (!u) return;
     Object.assign(state, { building: b.id, floor: u.floor, unit: id, row: null, villa: null });
     updateHighlights(); setHash(); renderUnit(b, u); showPanel();
+    shownHome = { building: b.id, floor: u.floor, slot: u.k }; if (C) track('open', shownHome);
     body.scrollTop = 0;
     if (fly && mode === 'aerial') viewUnit(b, u);
   }

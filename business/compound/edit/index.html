@@ -134,6 +134,49 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--lin
 .floor-row input{height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;min-width:0}
 .empty{padding:28px;text-align:center;color:var(--muted)}
 
+/* setup steps */
+.steps{flex:none;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);background:#fff;font-size:.8rem;z-index:4}
+.steps ol{display:flex;gap:4px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+.steps ol button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 5px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:.8rem;font-weight:500}
+.steps ol button:hover{background:var(--bg-2);color:var(--ink)}
+.steps .n{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg-2);font-size:.7rem;font-weight:700;color:var(--ink-2)}
+.steps button.done{color:var(--ink-2)}
+.steps button.done .n{background:var(--green-tint);color:var(--green)}
+.steps button.next{background:var(--green-tint);color:var(--green);font-weight:600}
+.steps button.next .n{background:var(--green);color:#fff}
+.steps-tip{margin:0;flex:1;min-width:200px;color:var(--ink-2)}
+.steps-x{width:30px;height:30px;border:0;border-radius:50%;background:transparent;font-size:1.2rem;color:var(--muted)}
+.steps-x:hover{background:var(--bg-2)}
+.linkbtn{border:0;background:none;padding:0;color:var(--green-2);font:inherit;text-decoration:underline;cursor:pointer}
+@media (max-width:700px){.steps{gap:6px;padding:6px 12px}.steps ol button:not(.next){font-size:0;gap:0;padding:0 3px}.steps ol button:not(.next) .n{font-size:.7rem}.steps-tip{display:none}}
+
+/* we build it for you */
+#dfy{border:0;border-radius:var(--r-lg);padding:0;width:min(560px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.25)}
+#dfy::backdrop{background:rgba(17,41,31,.45)}
+.dfy{padding:24px;display:grid;gap:14px}
+.dfy .lede{margin:0}
+.dfy textarea{border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;font:inherit;font-size:.88rem;resize:vertical}
+.drop{display:grid;gap:4px;justify-items:center;text-align:center;padding:20px;border:1.5px dashed var(--line-3);border-radius:14px;cursor:pointer;font-size:.86rem}
+.drop span{color:var(--muted);font-size:.78rem}
+.drop.over,.drop:hover{border-color:var(--green);background:var(--green-tint)}
+.dfy-files{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:180px;overflow:auto}
+.dfy-files li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--bg-2);font-size:.82rem}
+.dfy-files li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfy-files li small{color:var(--muted);white-space:nowrap}
+.dfy-files li button{border:0;background:none;font-size:1.1rem;color:var(--muted)}
+
+/* buyers */
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.stat-cards .card{padding:16px;display:grid;gap:2px}
+.stat-cards b{font:400 2rem/1 var(--serif)}
+.stat-cards span{font-size:.84rem;color:var(--ink-2)}
+.stat-cards small{font-size:.72rem;color:var(--muted)}
+.chart{padding:16px;display:grid;gap:10px}
+.chart svg{width:100%;height:140px;display:block}
+.chart-x{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
+.tbl td{padding:9px 10px}
+.st{font-weight:600;font-size:.78rem}
+
 /* outside look */
 .look-kind{margin-bottom:26px}
 .h3{font:400 1.25rem/1.2 var(--serif);margin:0 0 12px}
@@ -235,12 +278,14 @@ tr.sel{background:#f5f8f2}
     <button role="tab" data-tab="types" aria-selected="false">Home types</button>
     <button role="tab" data-tab="homes" aria-selected="false">Homes and prices</button>
     <button role="tab" data-tab="details" aria-selected="false">Details</button>
+    <button role="tab" data-tab="buyers" aria-selected="false">Buyers</button>
   </div>
   <span class="spacer"></span>
   <span class="status" id="saveState" role="status"></span>
   <a class="btn" id="previewBtn" target="_blank" rel="noopener">Preview in 3D</a>
   <button class="btn primary" id="publishBtn" type="button">Publish</button>
 </header>
+<nav class="steps" id="steps" aria-label="Setup steps" hidden></nav>
 
 <main>
   <section class="page layout" data-page="layout">
@@ -253,9 +298,10 @@ tr.sel{background:#f5f8f2}
       <div class="start" id="start" hidden>
         <div class="card">
           <h2>Draw your compound</h2>
-          <p>Upload your masterplan (a picture or a PDF). You place each building, villa row, road and pool on top of it, so the 3D view matches your project.</p>
+          <p>Upload your masterplan (a picture or a PDF). AI draws your buildings, villas, roads and pools on it in about a minute, at their real sizes. You check the draft and adjust anything.</p>
           <p class="keys">Until you draw it, buyers see our sample layout with your name, homes and prices.</p>
           <div class="row"><button class="btn primary" type="button" data-start="upload">Upload masterplan</button><button class="btn" type="button" data-start="blank">Start on a blank site</button></div>
+          <p class="keys" style="margin-top:14px">Short on time? <button class="linkbtn" type="button" data-start="dfy">Send us your files and we build it for you.</button></p>
         </div>
       </div>
     </div>
@@ -263,6 +309,7 @@ tr.sel{background:#f5f8f2}
   </section>
 
   <section class="page" data-page="look" hidden><div class="wrap" id="lookView"></div></section>
+  <section class="page" data-page="buyers" hidden><div class="wrap" id="buyersView"></div></section>
   <section class="page" data-page="types" hidden><div class="wrap" id="typesView"></div></section>
   <section class="page" data-page="homes" hidden><div class="wrap" id="homesView"></div></section>
   <section class="page" data-page="details" hidden><div class="wrap" id="detailsView"></div></section>
@@ -270,6 +317,7 @@ tr.sel{background:#f5f8f2}
 
 <input type="file" id="mpFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
 <input type="file" id="lookFile" accept="image/jpeg,image/png,image/webp" hidden>
+<dialog id="dfy" aria-label="We build it for you"></dialog>
 <input type="file" id="sheetFile" accept=".csv,.xlsx,.xls,text/csv" hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="gate-screen" id="gate"><div class="card"><div class="spin" role="status" aria-label="Loading"></div><p>Opening your compound…</p></div></div>
@@ -281,6 +329,6 @@ tr.sel{background:#f5f8f2}
 } }
 </script>
 <script src="/business/biz.js?v=catalogue-3"></script>
-<script type="module" src="./editor.js?v=10"></script>
+<script type="module" src="./editor.js?v=11"></script>
 </body>
 </html>

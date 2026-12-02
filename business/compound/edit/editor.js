@@ -35,6 +35,7 @@ let saveT = null, saving = null;
 function setState(text, err = false) { const el = $('#saveState'); el.textContent = text; el.classList.toggle('err', err); }
 function queueSave(fields, delay = 900) {
   Object.assign(pending, fields);
+  queueMicrotask(() => renderSteps());
   setState('Unsaved changes');
   clearTimeout(saveT);
   saveT = setTimeout(flushSave, delay);
@@ -1076,7 +1077,8 @@ $('#mpFile').addEventListener('change', async () => {
     if (drawn) { lay.masterplan.x = (lay.wall.x0 + lay.wall.x1) / 2; lay.masterplan.z = (lay.wall.z0 + lay.wall.z1) / 2; }
     $('#start').hidden = true;
     fit(); renderInspector(); saveLayout();
-    if (!drawn && confirm('Masterplan added. Let AI read it now and draw the buildings, villas and roads for you? It takes about a minute.')) { readWithAi(); return; }
+    // A fresh drawing: let AI draw the draft straight away (Ctrl+Z undoes it).
+    if (!drawn) { readWithAi(); return; }
     say('Masterplan added. Use "Set the scale" for exact metres, then drag the wall to your boundary.', 6000);
   } catch (e) { say(e.message, 6000); }
   finally { veil.remove(); }
@@ -1089,6 +1091,7 @@ function startLayout() {
 $('#start').addEventListener('click', (e) => {
   const b = e.target.closest('[data-start]'); if (!b) return;
   if (b.dataset.start === 'blank') startLayout();
+  else if (b.dataset.start === 'dfy') openDfy();
   else $('#mpFile').click();
 });
 
@@ -1102,6 +1105,8 @@ function showTab(t) {
   if (t === 'homes') renderHomes();
   if (t === 'details') renderDetails();
   if (t === 'look') renderLooks();
+  if (t === 'buyers') renderBuyers();
+  renderSteps();
   history.replaceState(null, '', `?id=${ID}${apiParam}#${t}`);
 }
 $$('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -1626,6 +1631,7 @@ $('#detailsView').addEventListener('focusin', (e) => { if (e.target.readOnly) e.
 
 /* ── publish and preview ──────────────────────────────────────────────── */
 function renderPublish() {
+  renderSteps();
   const b = $('#publishBtn');
   b.textContent = S.c.published ? 'Published' : 'Publish';
   b.classList.toggle('primary', !S.c.published);
@@ -1642,6 +1648,120 @@ $('#publishBtn').addEventListener('click', async () => {
   } catch (e) { say(e.message, 6000); }
 });
 $('#previewBtn').addEventListener('click', () => { flushSave().catch(() => {}); });
+
+/* ── setup steps: the five things that make a compound ready ──────────── */
+const STEPS_KEY = () => `lvb_steps_hidden_${ID}`;
+function stepsState() {
+  const lay = S.layout, c = S.c;
+  const drawn = Boolean(lay && (lay.buildings.length || lay.villaRows.length));
+  const priced = c.units.some((u) => u.price != null) || c.villas.some((v) => v.price != null);
+  return [
+    { id: 'mp', label: 'Masterplan', done: Boolean(lay?.masterplan || drawn), tip: 'Upload your masterplan (picture or PDF).' },
+    { id: 'draw', label: 'Buildings and villas', done: drawn, tip: lay?.masterplan ? 'Let AI draw them from your masterplan, then check each one.' : 'Draw your buildings, villa rows and roads.' },
+    { id: 'look', label: 'Outside look', done: Boolean(lay?.looks?.length), tip: 'Add a photo of your buildings so the 3D matches them.' },
+    { id: 'homes', label: 'Homes and prices', done: priced, tip: 'Add prices and what is still available (paste or import your price list).' },
+    { id: 'pub', label: 'Publish', done: Boolean(c.published), tip: 'Publish and share the link with buyers.' },
+  ];
+}
+function renderSteps() {
+  const nav = $('#steps');
+  if (!nav || !S.c) return;
+  let hidden = false; try { hidden = localStorage.getItem(STEPS_KEY()) === '1'; } catch { /* private mode */ }
+  const steps = stepsState(), next = steps.find((x) => !x.done);
+  if (hidden || !next) { nav.hidden = true; return; }
+  nav.hidden = false;
+  nav.innerHTML = `<ol>${steps.map((x, i) => `<li><button type="button" data-step="${x.id}" class="${x.done ? 'done' : x === next ? 'next' : ''}" ${x === next ? 'aria-current="step"' : ''}><span class="n">${x.done ? '✓' : i + 1}</span>${x.label}</button></li>`).join('')}</ol>
+    <p class="steps-tip"><b>Next:</b> ${esc(next.tip)}</p>
+    <button class="btn sm" type="button" data-step="dfy">We build it for you</button>
+    <button class="steps-x" type="button" data-step="hide" aria-label="Hide the steps" title="Hide">×</button>`;
+}
+$('#steps').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-step]'); if (!b) return;
+  const id = b.dataset.step;
+  if (id === 'hide') { try { localStorage.setItem(STEPS_KEY(), '1'); } catch { /* private mode */ } renderSteps(); say('Steps hidden. Your compound list shows what is left.'); return; }
+  if (id === 'dfy') return openDfy();
+  if (id === 'mp') { showTab('layout'); $('#mpFile').click(); }
+  else if (id === 'draw') { showTab('layout'); if (L()?.masterplan && !(L().buildings.length || L().villaRows.length)) readWithAi(); else say('Pick a tool on the left: B for a building, R for a row of villas, D for a road.', 6000); }
+  else if (id === 'look') showTab('look');
+  else if (id === 'homes') showTab('homes');
+  else if (id === 'pub') $('#publishBtn').click();
+});
+
+/* ── we build it for you ──────────────────────────────────────────────── */
+const DFY_TYPES = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.xlsx,.xls,.csv,.zip,.rar,.7z,.dwg,.dxf,.skp,.rvt,.glb,.gltf,.fbx,.obj,.3ds,.ppt,.pptx,.doc,.docx,.txt';
+let dfyFiles = [];
+function openDfy() {
+  const d = $('#dfy'), ct = S.c.contact || {};
+  dfyFiles = [];
+  d.innerHTML = `<form method="dialog" class="dfy">
+    <h2 class="h">We build it for you</h2>
+    <p class="lede">Send us what you have: masterplan, renders or photos, price list, floor plans, 3D models. Our team builds the compound, matches the look and adds your homes and prices. We email you when it's ready to check.</p>
+    <label class="drop" id="dfyDrop"><input type="file" id="dfyPick" multiple accept="${DFY_TYPES}" hidden>
+      <b>Add files</b><span>Drop them here or click. PDF, pictures, Excel, CAD, 3D or zip, up to 25 MB each.</span></label>
+    <ul class="dfy-files" id="dfyList"></ul>
+    <label class="f full">Notes and links<textarea id="dfyNote" rows="4" maxlength="2000" placeholder="Links to bigger files (Google Drive, WeTransfer), which render shows which building, anything we should know."></textarea></label>
+    <div class="fields">${field('Email for updates', `<input id="dfyEmail" type="email" maxlength="254" value="${esc(ct.email || '')}" placeholder="you@company.com">`)}${field('Phone or WhatsApp', `<input id="dfyPhone" maxlength="40" value="${esc(ct.whatsapp || ct.phone || '')}">`)}</div>
+    <p class="keys" id="dfyMsg"></p>
+    <div class="acts"><button class="btn primary" type="button" id="dfySend">Send to our team</button><button class="btn" value="close">Cancel</button></div>
+  </form>`;
+  d.showModal();
+  const list = () => { $('#dfyList').innerHTML = dfyFiles.map((f, i) => `<li><span>${esc(f.file.name)}</span><small>${(f.file.size / 1048576).toFixed(1)} MB${f.state ? ` · ${esc(f.state)}` : ''}</small>${f.state ? '' : `<button type="button" data-rm="${i}" aria-label="Remove">×</button>`}</li>`).join(''); };
+  const add = (files) => { for (const file of files) { if (dfyFiles.length >= 30) break; if (file.size > 25 * 1048576) { say(`${file.name} is over 25 MB. Add a link to it in the notes instead.`, 6000); continue; } dfyFiles.push({ file }); } list(); };
+  $('#dfyPick').addEventListener('change', (e) => { add(e.target.files); e.target.value = ''; });
+  const drop = $('#dfyDrop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); });
+  $('#dfyList').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { dfyFiles.splice(Number(b.dataset.rm), 1); list(); } });
+  $('#dfySend').addEventListener('click', async () => {
+    const note = $('#dfyNote').value.trim(), msg = $('#dfyMsg'), btn = $('#dfySend');
+    if (!dfyFiles.length && note.length < 10) { msg.textContent = 'Add your files, or a note with a link to them.'; return; }
+    if ($('#dfyEmail').value && !$('#dfyEmail').checkValidity()) { msg.textContent = 'Check the email address.'; return; }
+    btn.disabled = true;
+    try {
+      const sent = [];
+      for (const f of dfyFiles) {
+        if (f.url) { sent.push({ url: f.url, name: f.file.name }); continue; }
+        f.state = 'sending…'; list();
+        const res = await fetch(`${Biz.API}/api/business/compounds/${ID}/files`, { method: 'POST', headers: { Authorization: `Bearer ${Biz.store.get('lvb_user')}`, 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(f.file.name) }, body: f.file });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { f.state = ''; list(); throw new Error(data.message || `${f.file.name} could not be sent.`); }
+        f.url = data.file.url; f.state = 'sent'; list();
+        sent.push({ url: f.url, name: f.file.name });
+      }
+      await api(`/compounds/${ID}/setup-request`, { method: 'POST', body: { files: sent, message: note, email: $('#dfyEmail').value.trim(), phone: $('#dfyPhone').value.trim() } });
+      $('#dfy').innerHTML = `<div class="dfy"><h2 class="h">Thank you</h2><p class="lede">We have your files. Our team will build your compound and email you${$('#dfyEmail').value ? ` at ${esc($('#dfyEmail').value)}` : ''} when it's ready to check. You can keep working here in the meantime.</p><div class="acts"><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Done</button></div></div>`;
+    } catch (e) { msg.textContent = e.message; btn.disabled = false; }
+  });
+}
+
+/* ── buyers: what people look at and ask about ────────────────────────── */
+async function renderBuyers() {
+  const v = $('#buyersView');
+  v.innerHTML = '<h2 class="h">Buyers</h2><div class="card empty"><div class="spin"></div></div>';
+  let s;
+  try { s = await api(`/compounds/${ID}/stats?days=30`); } catch (e) { v.innerHTML = `<h2 class="h">Buyers</h2><div class="card empty">${esc(e.message)}</div>`; return; }
+  const max = Math.max(1, ...s.days.map((d) => d.views));
+  const W = 600, H = 120, bw = W / s.days.length;
+  const top = 12, hOf = (n) => (n / max) * (H - top);
+  const bars = s.days.map((d, i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - hOf(d.views)).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${hOf(d.views).toFixed(1)}" rx="2" fill="var(--green)"><title>${d.day}: ${d.views} visits, ${d.asks} enquiries</title></rect>${d.asks ? `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${(H - hOf(d.views) - 6).toFixed(1)}" r="4" fill="#c9a24a"/>` : ''}`).join('');
+  const status = { available: 'Available', reserved: 'Reserved', sold: 'Sold' };
+  v.innerHTML = `<h2 class="h">Buyers</h2>
+    <p class="lede">The last 30 days on your public 3D compound. Your own visits are not counted.${s.published ? '' : ' <b>Publish</b> it and share the link to start seeing buyers here.'}</p>
+    <div class="stat-cards">
+      <div class="card"><b>${s.totals.views.toLocaleString()}</b><span>Visits</span></div>
+      <div class="card"><b>${s.totals.opens.toLocaleString()}</b><span>Homes opened</span></div>
+      <div class="card"><b>${s.totals.asks.toLocaleString()}</b><span>Enquiries</span><small>WhatsApp, call or email taps</small></div>
+      <div class="card"><b>${s.totals.allTimeViews.toLocaleString()}</b><span>Visits since the start</span></div>
+    </div>
+    <div class="card chart"><b>Visits per day</b><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visits per day for 30 days">${bars}</svg>
+      <div class="chart-x"><span>${s.days[0].day.slice(5)}</span><span>Gold dot: a day with enquiries</span><span>Today</span></div></div>
+    <h3 class="h3" style="margin-top:24px">Homes buyers like most</h3>
+    ${s.top.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Home</th><th>Opened</th><th>Enquiries</th><th>Status</th></tr></thead><tbody>
+      ${s.top.map((h) => `<tr><td>${esc(h.label)}</td><td>${h.views}</td><td>${h.asks || ''}</td><td>${h.status ? `<span class="st st-${h.status}">${status[h.status] || h.status}</span>` : '<span class="keys">Not listed</span>'}</td></tr>`).join('')}
+    </tbody></table></div><p class="keys">Homes many buyers open but nobody asks about may need a better price or a floor plan.</p>`
+      : '<div class="card empty">No homes opened yet.</div>'}`;
+}
 
 /* ── start ────────────────────────────────────────────────────────────── */
 function gate(html) { $('#gate').innerHTML = `<div class="card">${html}</div>`; $('#gate').hidden = false; }
@@ -1670,6 +1790,6 @@ async function main() {
   renderInspector();
   setTool('select');
   const t = location.hash.slice(1);
-  showTab(['layout', 'look', 'types', 'homes', 'details'].includes(t) ? t : 'layout');
+  showTab(['layout', 'look', 'types', 'homes', 'details', 'buyers'].includes(t) ? t : 'layout');
 }
 main();
