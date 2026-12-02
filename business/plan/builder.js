@@ -337,7 +337,9 @@ function resultHtml() {
     ${p.publicUrl ? `<iframe src="/3d/?h=${encodeURIComponent(p.publicUrl.split('h=')[1] || '')}&embed=1${apiParam ? `&${apiParam}` : ''}" title="3D tour of ${esc(p.title)}" allow="fullscreen" loading="lazy"></iframe>
       <div class="row"><a class="btn sm" href="${esc(p.publicUrl)}" target="_blank" rel="noopener">Open the tour</a><button class="btn sm" type="button" data-copy="${esc(p.publicUrl)}">Copy link</button></div>`
       : '<p class="note">Built. Public tour links are part of Livinai Pro and Team. It is saved in your 3D plans and opens in the Livinai app.</p>'}
-    ${COMPOUND ? `<a class="btn primary" href="/business/compound/edit/?id=${COMPOUND}${apiParam ? `&${apiParam}` : ''}#types">Back to your compound</a>` : '<a class="btn" href="/business/tours/">See all your 3D plans</a>'}
+    ${S.next ? `<a class="btn primary" href="/business/plan/?compound=${COMPOUND}&for=${encodeURIComponent(S.next.path)}&name=${encodeURIComponent(S.next.name)}${apiParam ? `&${apiParam}` : ''}">Next: build the ${esc(S.next.floor)}</a>
+      <p class="sub" style="margin:0">Use the same size for every floor, so they line up when buyers see the villa's floors stacked.</p>` : ''}
+    ${COMPOUND ? `<a class="btn ${S.next ? '' : 'primary'}" href="/business/compound/edit/?id=${COMPOUND}${apiParam ? `&${apiParam}` : ''}#types">Back to your compound</a>` : '<a class="btn" href="/business/tours/">See all your 3D plans</a>'}
   </div>`;
 }
 
@@ -497,8 +499,12 @@ async function linkToCompound(planId) {
     const homeTypes = c.homeTypes || [], villaTypes = c.villaTypes || [];
     if (kind === 'home' && homeTypes[i]) homeTypes[i].planId = planId;
     else if (kind === 'villa' && villaTypes[i]) villaTypes[i].planId = planId;
-    else if (kind === 'vfloor' && villaTypes[i]?.floors?.[k]) villaTypes[i].floors[k].planId = planId;
-    else return;
+    else if (kind === 'vfloor' && villaTypes[i]?.floors?.[k]) {
+      villaTypes[i].floors[k].planId = planId;
+      // A villa is built floor by floor: offer the next one that has no plan yet.
+      const t = villaTypes[i], j = t.floors.findIndex((f, n) => n > Number(k) && !f.planId);
+      if (j >= 0) S.next = { path: `vfloor.${i}.${j}`, name: [t.name || t.id, t.floors[j].name].filter(Boolean).join(' · '), floor: t.floors[j].name };
+    } else return;
     const cleanHome = ({ plan, ...t }) => t;
     const cleanVilla = ({ plan, floors, ...t }) => ({ ...t, floors: (floors || []).map((f) => ({ name: f.name, planId: f.planId ?? null })) });
     await Biz.call(`/compounds/${COMPOUND}`, { method: 'PATCH', body: { homeTypes: homeTypes.map(cleanHome), villaTypes: villaTypes.map(cleanVilla) } });

@@ -363,6 +363,8 @@ async function main() {
     const t = v.vtype, floors = t?.floors || [];
     const f = Math.min(state.vfloor, Math.max(0, floors.length - 1)), fl = floors[f];
     const tourToken = fl?.plan?.tour || t?.plan?.tour || null;
+    // Floors with their own 3D plan: walked one at a time, or seen stacked together.
+    const walkable = floors.map((x, i) => ({ name: x.name, token: x.plan?.tour || null, i })).filter((x) => x.token);
     body.innerHTML = `
       <header class="p-head">
         ${backBtn('row', S.VILLA_ROWS.find((x) => x.id === v.row).street)}
@@ -377,13 +379,17 @@ async function main() {
       ${floors.length > 1 ? `<div class="ftabs" role="tablist" aria-label="Floors">${floors.map((x, i) => `<button type="button" role="tab" data-vf="${i}" aria-selected="${i === f}">${esc(x.name)}</button>`).join('')}</div>` : ''}
       ${fl?.plan?.image || t?.plan?.image ? `<button class="plan" type="button" data-act="plan" aria-label="Open the plan larger">${planImg(fl?.plan || t.plan, `${fl?.name || 'Floor'} plan of villa ${v.id}`)}<span class="plan-zoom">Tap to enlarge</span></button>` : '<p class="hint-row">Floor plans are coming soon.</p>'}
       <div class="u-actions">
-        ${tourToken ? `<button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>` : ''}
+        ${walkable.length > 1 ? `<button class="btn primary" type="button" data-act="stack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>See every floor in 3D</button>` : ''}
+        ${tourToken ? `<button class="btn ${walkable.length > 1 ? '' : 'primary'}" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 3 2v4M10 15l1-6 4 3h3M11 9l-3 2-1 3"/></svg>Walk inside${fl && floors.length > 1 ? ` · ${esc(fl.name)}` : ''}</button>` : ''}
       </div>
       ${enquiry(`villa ${v.id}`)}`;
     body.querySelector('[data-act="row"]').addEventListener('click', () => selectRow(v.row, { fly: false }));
     body.querySelectorAll('[data-vf]').forEach((el) => el.addEventListener('click', () => { state.vfloor = Number(el.dataset.vf); updateHighlights(); renderVilla(v); body.querySelector(`[data-vf="${state.vfloor}"]`)?.focus(); }));
     body.querySelector('[data-act="plan"]')?.addEventListener('click', () => openImagePlan(`Villa ${v.id}${fl ? ` · ${fl.name}` : ''}`, v.street, fl?.plan || t.plan));
-    body.querySelector('[data-act="tour"]')?.addEventListener('click', () => openTourSheet(`Villa ${v.id} · 3D walkthrough`, [v.street, fl?.name].filter(Boolean).join(' · '), tourUrl(tourToken)));
+    body.querySelector('[data-act="tour"]')?.addEventListener('click', () => (fl?.plan?.tour && walkable.length > 1
+      ? openFloorWalk(`Villa ${v.id}`, v.street, walkable, walkable.findIndex((x) => x.i === f))
+      : openTourSheet(`Villa ${v.id} · 3D walkthrough`, [v.street, fl?.name].filter(Boolean).join(' · '), tourUrl(tourToken))));
+    body.querySelector('[data-act="stack"]')?.addEventListener('click', () => openFloorStack(`Villa ${v.id}`, v.street, walkable));
   }
   function renderVilla(v) {
     if (!SAMPLE) return renderRealVilla(v);
@@ -547,7 +553,9 @@ async function main() {
   const sheet = $('#sheet'), sheetBody = $('#sheetBody');
   let paused = false, lastFocus = null;
   function openSheet(html, label) {
-    lastFocus = document.activeElement;
+    // A 3D view already in the sheet (a stack of floors) goes before the sheet is reused.
+    house?.dispose(); house = null;
+    if (sheet.hidden) lastFocus = document.activeElement;
     sheetBody.innerHTML = html;
     sheet.setAttribute('aria-label', label);
     sheet.hidden = false;
@@ -565,6 +573,49 @@ async function main() {
   $('#sheetClose').addEventListener('click', closeSheet);
   function openImagePlan(title, sub, plan) {
     openSheet(`<div class="sheet-head"><b>${esc(title)}</b><span>${esc(sub || '')}</span></div><div class="sheet-plan">${planImg(plan, `${title} plan`)}</div>`, `${title} plan`);
+  }
+  /** Walk one floor of a home with several floors, and switch floors without leaving. */
+  function openFloorWalk(title, sub, floors, start = 0) {
+    paused = true;
+    const tabs = `<div class="ftabs" role="tablist" aria-label="Floors">${floors.map((x, i) => `<button type="button" role="tab" data-wf="${i}" aria-selected="${i === start}">${esc(x.name)}</button>`).join('')}</div>`;
+    openSheet(`<div class="sheet-head"><b>${esc(title)} · 3D walkthrough</b><span>${esc(sub || '')}</span>${tabs}</div>
+      <iframe class="tour" src="${esc(tourUrl(floors[start].token))}" title="${esc(`${title}, ${floors[start].name}`)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, `${title} 3D walkthrough`);
+    const frame = sheetBody.querySelector('iframe.tour');
+    frame.addEventListener('load', () => frame.focus());
+    sheetBody.querySelectorAll('[data-wf]').forEach((el) => el.addEventListener('click', () => {
+      const i = Number(el.dataset.wf);
+      sheetBody.querySelectorAll('[data-wf]').forEach((x) => x.setAttribute('aria-selected', String(x === el)));
+      frame.src = tourUrl(floors[i].token); frame.title = `${title}, ${floors[i].name}`;
+    }));
+  }
+  /** Every floor of a home stacked in 3D (stack.js). Click a floor to look inside, again to walk it. */
+  async function openFloorStack(title, sub, floors) {
+    paused = true;
+    openSheet(`<div class="sheet-head"><b>${esc(title)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
+      <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-sf="all" aria-selected="true">All floors</button>${floors.map((x, i) => `<button type="button" role="tab" data-sf="${i}" aria-selected="false">${esc(x.name)}</button>`).join('')}</div></div>
+      <div class="house" id="house"><div class="house-wait">Opening the floors…</div><button class="btn primary stack-walk" type="button" data-act="walkfloor" hidden>Walk this floor</button></div>`, `${title} in 3D`);
+    const { openStack } = await import('./stack.js?v=3');
+    if (sheet.hidden) return;
+    const host = $('#house');
+    const note = document.createElement('div'); note.className = 'house-note'; note.style.bottom = '72px'; host.appendChild(note);
+    let current = 'all';
+    const walkBtn = host.querySelector('[data-act="walkfloor"]');
+    const choose = (i) => {
+      current = i;
+      sheetBody.querySelectorAll('[data-sf]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.sf === String(i))));
+      walkBtn.hidden = i === 'all';
+      if (i !== 'all') walkBtn.textContent = `Walk inside · ${floors[i].name}`;
+      house?.setFloor(i);
+    };
+    house = openStack(host, {
+      floors, api: API,
+      onWalk: (i) => openFloorWalk(title, sub, floors, i),
+      onStatus: (t) => { host.querySelector('.house-wait')?.remove(); note.textContent = t || ''; note.hidden = !t; },
+    });
+    const setFloor = house.setFloor;
+    house.setFloor = (i) => { setFloor(i); if (current !== i) { current = i; sheetBody.querySelectorAll('[data-sf]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.sf === String(i)))); walkBtn.hidden = i === 'all'; if (i !== 'all') walkBtn.textContent = `Walk inside · ${floors[i].name}`; } };
+    sheetBody.querySelectorAll('[data-sf]').forEach((el) => el.addEventListener('click', () => choose(el.dataset.sf === 'all' ? 'all' : Number(el.dataset.sf))));
+    walkBtn.addEventListener('click', () => { if (current !== 'all') openFloorWalk(title, sub, floors, current); });
   }
   function openTourSheet(title, sub, url) {
     paused = true;
