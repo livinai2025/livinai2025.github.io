@@ -799,12 +799,19 @@ function showTab(t) {
 $$('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
 /* ── home types ───────────────────────────────────────────────────────── */
+/** The plan builder, set to put the new plan on this home or villa type. */
+function planBuilderLink(path) {
+  const [kind, i] = path.split('.'), t = kind === 'home' ? S.c.homeTypes[i] : S.c.villaTypes[i];
+  const floor = kind === 'vfloor' ? t?.floors?.[path.split('.')[2]]?.name : '';
+  const name = [t?.name || t?.id, floor].filter(Boolean).join(' · ');
+  return `/business/plan/?compound=${ID}&for=${encodeURIComponent(path)}&name=${encodeURIComponent(name)}${apiParam}`;
+}
 function planSelect(path, planId) {
   const ready = S.plans.filter((p) => p.access === 'owner' || !p.access);
   const cur = ready.find((p) => String(p.id) === String(planId));
   return `<div class="planpick"><span class="th" style="${cur?.thumbnail ? `background-image:url('${esc(cur.thumbnail)}')` : ''}"></span>
     <span style="flex:1;min-width:0"><select data-plan="${esc(path)}" aria-label="3D plan"><option value="">No 3D plan</option>${ready.map((p) => `<option value="${esc(p.id)}" ${String(p.id) === String(planId) ? 'selected' : ''}>${esc(p.title)}${p.areaMeters ? ` · ${Math.round(p.areaMeters)} m²` : ''}${p.has3d === false ? ' · needs 3D' : ''}</option>`).join('')}</select>
-    <small>${cur ? (cur.has3d === false ? 'Open it in the Livinai app once to build its 3D walkthrough.' : 'Buyers see its floor plan and can walk inside.') : 'Pick the floor plan you made in the Livinai app.'}</small></span></div>`;
+    <small>${cur ? (cur.has3d === false ? 'Not built in 3D yet. Open it in the plan builder or the Livinai app.' : 'Buyers see its floor plan and can walk inside.') : 'Pick a 3D plan, or make one from a floor plan.'} <a href="${planBuilderLink(path)}">Make one from a floor plan</a></small></span></div>`;
 }
 function renderTypes() {
   const c = S.c;

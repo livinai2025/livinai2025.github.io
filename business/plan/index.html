@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Plan Builder · Livinai for Business</title>
+<meta name="description" content="Turn a floor plan into a furnished 3D home you can walk through and share.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbf9f5">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
+  --ink:#16201b; --ink-2:#2d3732; --muted:#5d655f; --faint:#7a817b;
+  --line:rgba(40,32,20,.1); --line-2:rgba(40,32,20,.16); --line-3:rgba(40,32,20,.3);
+  --green:#1f4d3c; --green-2:#28604b; --green-tint:#e6efe9;
+  --gold:#a9844f; --gold-ink:#76582f; --danger:#8a3a2c; --danger-tint:#f6e7e3;
+  --r-lg:20px; --r-md:14px;
+  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
+  --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+a{color:var(--green-2)}
+.top{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(251,249,245,.94);flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border-radius:999px;color:var(--green-2);font-weight:600;font-size:.86rem;text-decoration:none}
+.back:hover{background:var(--green-tint)}
+.title{flex:1;min-width:180px;max-width:360px;height:38px;border:1px solid transparent;border-radius:10px;padding:0 10px;font:400 1.25rem/1 var(--serif);background:transparent}
+.title:hover,.title:focus{border-color:var(--line-2);background:#fff;outline:none}
+.steps{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--bg-2)}
+.steps button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-weight:500;font-size:.84rem;color:var(--ink-2);white-space:nowrap}
+.steps button i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg-3);font-style:normal;font-size:.72rem;font-weight:600}
+.steps button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--sh-1)}
+.steps button[aria-selected="true"] i{background:var(--green);color:#fff}
+.steps button:disabled{opacity:.45;cursor:not-allowed}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-weight:600;font-size:.88rem;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--line-3)}
+.btn.primary{border:0;background:var(--green);color:#fff}
+.btn.primary:hover{background:var(--green-2)}
+.btn.danger{color:var(--danger)}
+.btn.sm{height:32px;padding:0 12px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+.board{position:relative;background:#eef0ea;overflow:hidden;min-width:0}
+#svg{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+.board-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:12px;background:rgba(17,26,21,.82);color:#fff;font-size:.8rem;text-align:center;pointer-events:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);background:#fff;font-weight:600}
+.drop{position:absolute;inset:16px;display:grid;place-items:center;border:2px dashed var(--line-3);border-radius:var(--r-lg);background:rgba(255,255,255,.7);text-align:center;padding:20px;cursor:pointer}
+.drop.over{border-color:var(--green);background:var(--green-tint)}
+.drop b{display:block;font:400 1.5rem/1.2 var(--serif);margin:10px 0 4px}
+.drop p{margin:0;color:var(--muted)}
+.drop .ic{width:56px;height:56px;margin:0 auto;border-radius:16px;background:var(--bg-2);display:grid;place-items:center;color:var(--green)}
+.veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(251,249,245,.82);z-index:4;text-align:center;padding:20px}
+.spin{width:30px;height:30px;margin:0 auto 10px;border:3px solid var(--bg-3);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.side{border-left:1px solid var(--line);background:#fff;overflow-y:auto;padding:18px}
+.side h2{margin:0 0 4px;font:400 1.4rem/1.2 var(--serif)}
+.side .sub{color:var(--muted);margin:0 0 14px;font-size:.86rem}
+.sect{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sect h3{margin:0 0 8px;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.rooms{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.room{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:12px}
+.room.on{border-color:var(--green-2);background:#f5f9f6}
+.room .dot{width:14px;height:14px;border-radius:4px}
+.room input,.room select{height:34px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;min-width:0;width:100%;background:#fff;font-size:.84rem}
+.room select.need{border-color:var(--danger);color:var(--danger)}
+.room small{grid-column:2/-1;color:var(--muted);font-size:.74rem;margin-top:-2px}
+.room .x{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted)}
+.room .x:hover{background:var(--danger-tint);color:var(--danger)}
+.f{display:grid;gap:4px;font-size:.76rem;font-weight:500;color:var(--ink-2)}
+.f input,.f select{height:38px;border:1px solid var(--line-2);border-radius:10px;padding:0 10px;background:#fff;font-size:.88rem;width:100%}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.row .f{flex:1;min-width:120px}
+.note{padding:10px 12px;border-radius:12px;background:var(--bg-2);color:var(--ink-2);font-size:.82rem}
+.warn{padding:10px 12px;border-radius:12px;background:var(--danger-tint);color:var(--danger);font-size:.82rem}
+.ok{padding:10px 12px;border-radius:12px;background:var(--green-tint);color:var(--green);font-size:.82rem}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools button{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--line-2);border-radius:12px;background:#fff;font-weight:500;font-size:.86rem;text-align:left}
+.tools button i{width:12px;height:12px;border-radius:3px;flex:none}
+.tools button[aria-pressed="true"]{border-color:var(--green);background:var(--green-tint);box-shadow:inset 0 0 0 1px var(--green)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font-size:.8rem}
+.seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.styles button{height:40px;border:1px solid var(--line-2);border-radius:12px;background:#fff;font-size:.84rem;font-weight:500}
+.styles button[aria-pressed="true"]{border-color:var(--green);background:var(--green-tint);box-shadow:inset 0 0 0 1px var(--green)}
+.pal{display:grid;gap:6px}
+.pal button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line-2);border-radius:12px;background:#fff;text-align:left}
+.pal button[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.pal .sw{display:flex}
+.pal .sw i{width:16px;height:22px}
+.pal .sw i:first-child{border-radius:6px 0 0 6px}.pal .sw i:last-child{border-radius:0 6px 6px 0}
+.pal b{display:block;font-size:.84rem;font-weight:600}
+.pal small{display:block;color:var(--muted);font-size:.72rem;line-height:1.35}
+.foot{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
+.result{display:grid;gap:10px}
+.result iframe{width:100%;aspect-ratio:4/3;border:0;border-radius:14px;background:#111}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:10px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:.86rem;transition:opacity .25s,transform .25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.gate{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:var(--bg);z-index:40}
+.gate .card{max-width:460px;padding:28px;display:grid;gap:12px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg)}
+.gate h2{margin:0;font:400 1.5rem/1.2 var(--serif)}
+.gate p{margin:0;color:var(--muted)}
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto}
+  .side{border-left:0;border-top:1px solid var(--line);max-height:48vh}
+  .steps{order:5;width:100%;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" id="backLink" href="/business/tours/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span id="backText">3D tours</span></a>
+  <input class="title" id="title" value="New 3D plan" maxlength="80" aria-label="Plan name">
+  <nav class="steps" role="tablist" aria-label="Steps">
+    <button role="tab" data-step="0" aria-selected="true"><i>1</i>Floor plan</button>
+    <button role="tab" data-step="1" aria-selected="false" disabled><i>2</i>Rooms</button>
+    <button role="tab" data-step="2" aria-selected="false" disabled><i>3</i>Doors and windows</button>
+    <button role="tab" data-step="3" aria-selected="false" disabled><i>4</i>Style and 3D</button>
+  </nav>
+  <span class="spacer"></span>
+</header>
+<main>
+  <div class="board" id="board">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="Floor plan"></svg>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+      <div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></div>
+        <b>Drop a floor plan here</b><p>A clear picture or PDF of one home, seen from above. JPG, PNG or PDF.</p></div>
+    </label>
+    <div class="zoom" id="zoom" hidden><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="Fit">⤢</button></div>
+    <div class="board-hint" id="hint" hidden></div>
+    <div class="veil" id="veil" hidden><div><div class="spin"></div><b id="veilText">Working…</b><p class="sub" id="veilSub"></p></div></div>
+  </div>
+  <aside class="side" id="side" aria-live="polite"></aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="gate" id="gate" hidden><div class="card" id="gateCard"></div></div>
+<script src="/business/biz.js?v=catalogue-3"></script>
+<script type="module" src="./builder.js?v=1"></script>
+</body>
+</html>

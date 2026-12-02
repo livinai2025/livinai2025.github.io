@@ -9,6 +9,8 @@ Public website for Livinai, served by GitHub Pages at https://livinai.app
 | `/business/studio/` | Catalogue Studio for signed-in teams (uploads, scenes, publish, try-on) |
 | `/business/tours/`, `/business/account/` | 3D tours and Team account (signed in) |
 | `/business/compound/` | Compound Explorer sample |
+| `/business/compound/?id=…`, `/business/compound/edit/?id=…` | A developer's compound, and its editor |
+| `/business/plan/` | 3D Plan Builder: floor plan to a 3D home. `business/plan/kit/` is generated from the app by `node scripts/build-web-plan-kit.mjs` (main repo); rerun it when the app's plan code changes |
 | `/business/try/`, `/business/c/` | Embeddable business tools (not indexed) |
 | `/support/` | Support |
 | `/privacy/` | Privacy policy |

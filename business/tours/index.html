@@ -149,6 +149,9 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 .cmp .acts{display:flex;flex-wrap:wrap;gap:6px}
 .cmp .mini{text-decoration:none}
 .cmp .primary-mini{background:var(--green);border-color:var(--green);color:#fff}
+.plan-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.plan-cta h2{font-family:var(--serif);font-size:1.35rem;font-weight:400;margin:0 0 4px}
+.plan-cta p{margin:0}
 .cmp-new{display:grid;gap:14px}
 .cmp-new h3{font-size:1.05rem;font-weight:600}
 .cmp-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
@@ -332,8 +335,9 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
     const pro = S.me?.user?.subscribed;
     view.innerHTML = `
       ${pro ? '' : '<p class="note pro-note">Public 3D tour links are part of Livinai Pro and the Team plan. <a href="/business/#pricing">See plans</a></p>'}
+      <div class="card panel plan-cta"><div><h2>Make a 3D home from a floor plan</h2><p class="muted">Upload a plan, check the rooms, add doors and windows, and build a home buyers can walk through.</p></div><a class="btn btn-primary btn-sm" href="/business/plan/${apiQ ? `?${apiQ.slice(1)}` : ''}">Start with a floor plan</a></div>
       ${S.plans.length ? `<div class="list-head"><h2>Your 3D plans</h2><span>${S.plans.length} plan${S.plans.length === 1 ? '' : 's'}</span></div><div class="tours">${S.plans.map(p => card(p, pro)).join('')}</div>`
-        : `<section class="card panel"><div class="empty"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M9.5 20v-5.5h5V20"/></svg></span><h2>No 3D plans yet</h2><p class="muted">Draw a floor plan, or upload a photo of one, in the 3D Walkthrough in the Livinai app. It appears here.</p>
+        : `<section class="card panel"><div class="empty"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"/><path d="M9.5 20v-5.5h5V20"/></svg></span><h2>No 3D plans yet</h2><p class="muted">Make one above from a floor plan, or in the 3D Walkthrough of the Livinai app. It appears here.</p>
           <div class="row"><a class="btn btn-secondary btn-sm" href="${Biz.stores.ios}" rel="noopener">App Store</a><a class="btn btn-secondary btn-sm" href="${Biz.stores.android}" rel="noopener">Google Play</a></div></div></section>`}
       ${compoundsHtml()}`;
   }
