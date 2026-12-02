@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=8';
-import * as S from './site.js?v=8';
-import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=8';
-import { planSVG, totalArea } from './plan.js?v=8';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=8';
+import { buildWorld } from './world.js?v=9';
+import * as S from './site.js?v=9';
+import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=9';
+import { planSVG, totalArea } from './plan.js?v=9';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=9';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -129,9 +129,15 @@ async function main() {
   // Drag turns the view, right-drag (or two fingers) moves it, like most 3D viewers.
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-  controls.target.set(0, 0, -45);
+  // Where the compound is and how big: the sample's numbers, or the drawn wall.
+  const WL = S.WALL, size = Math.max(WL.x1 - WL.x0, WL.z1 - WL.z0);
+  const CENTER = S.CUSTOM ? new THREE.Vector3((WL.x0 + WL.x1) / 2, 0, (WL.z0 + WL.z1) / 2) : new THREE.Vector3(0, 0, -45);
+  const SCALE = S.CUSTOM ? Math.max(0.45, size / 346) : 1;
+  controls.maxDistance = 560 * Math.max(1, SCALE);
+  controls.target.copy(CENTER);
+  if (S.CUSTOM) camera.position.set(CENTER.x + 520 * SCALE, 420 * SCALE, CENTER.z + 760 * SCALE);
   // Keep the view over the compound; never under the ground.
-  const BOUND = { x0: -150, x1: 150, z0: -245, z1: 210 };
+  const BOUND = S.CUSTOM ? { x0: WL.x0 - 15, x1: WL.x1 + 15, z0: WL.z0 - 15, z1: WL.z1 + 60 } : { x0: -150, x1: 150, z0: -245, z1: 210 };
   controls.addEventListener('change', () => {
     const t = controls.target;
     const cx = THREE.MathUtils.clamp(t.x, BOUND.x0, BOUND.x1), cz = THREE.MathUtils.clamp(t.z, BOUND.z0, BOUND.z1), cy = THREE.MathUtils.clamp(t.y, 0, 40);
@@ -236,8 +242,8 @@ async function main() {
     flyTo(pos, target, 1.4);
   }
   // The whole compound: further back on tall (phone) screens so it still fits.
-  const HOME_T = new THREE.Vector3(0, 0, -50);
-  const homePos = () => new THREE.Vector3(200, 250, 240).multiplyScalar(camera.aspect < 1 ? 1.35 : 1).add(HOME_T);
+  const HOME_T = S.CUSTOM ? CENTER.clone() : new THREE.Vector3(0, 0, -50);
+  const homePos = () => new THREE.Vector3(200, 250, 240).multiplyScalar((camera.aspect < 1 ? 1.35 : 1) * SCALE).add(HOME_T);
   const homeView = () => flyTo(homePos(), HOME_T, 1.8);
 
   /* ── selection state and highlights ─────────────────────────────────── */
@@ -585,7 +591,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=8');
+    const { openDollhouse } = await import('./dollhouse.js?v=9');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -735,7 +741,9 @@ async function main() {
   /* ── street walking ─────────────────────────────────────────────────── */
   let mode = 'aerial';
   const EYE = 1.65;
-  const walker = { pos: new THREE.Vector3(-5.75, EYE, 142), yaw: 0, pitch: 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
+  // Street view starts on the drive in, just outside the gate, looking in.
+  const startAt = S.CUSTOM ? new THREE.Vector3(S.GATE.x - 4.6, EYE, S.GATE.z + 16) : new THREE.Vector3(-5.75, EYE, 142);
+  const walker = { pos: startAt, yaw: 0, pitch: 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
   // Metres per second: a brisk walk, and a fast glide with Shift (or the Run button on touch).
   const WALK = 4.2, RUN = 14;
   const R = 0.35;

@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as T from './tex.js?v=8';
-import * as S from './site.js?v=8';
-import { VILLA_FLOORS } from './villa-plan.js?v=8';
+import * as T from './tex.js?v=9';
+import * as S from './site.js?v=9';
+import { VILLA_FLOORS } from './villa-plan.js?v=9';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -176,7 +176,7 @@ function paintGround(q, trees, mask) {
     ctx.shadowBlur = 3.2 * ppm;
     for (const b of S.BUILDINGS) ctx.fillRect(b.x - b.w / 2 - 0.3, b.z - b.d / 2 - 0.3, b.w + 0.6, b.d + 0.6);
     const cl = S.CLUBHOUSE;
-    ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
+    if (cl) ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
     ctx.shadowBlur = 1.2 * ppm;
     ctx.fillRect(S.WALL.x0 - 0.2, S.WALL.z0 - 0.2, S.WALL.x1 - S.WALL.x0 + 0.4, 0.4);
     ctx.fillRect(S.WALL.x0 - 0.2, S.WALL.z0, 0.4, S.WALL.z1 - S.WALL.z0);
@@ -232,6 +232,9 @@ function detailShader(mat, { mask, detail, ground = true }) {
   };
 }
 
+/** Corner radius of a drawn pool. */
+const poolR = (p) => Math.min(2.5, p.w / 4, p.d / 4);
+
 function makeGround(q, M, trees, detail, maskCanvas) {
   const G = S.GROUND, W = G.x1 - G.x0, H = G.z1 - G.z0;
   const { color, mask } = paintGround(q, trees, maskCanvas);
@@ -243,9 +246,12 @@ function makeGround(q, M, trees, detail, maskCanvas) {
   // Ground with holes for the two pools.
   const shape = new THREE.Shape();
   shape.moveTo(G.x0, -G.z0); shape.lineTo(G.x0, -G.z1); shape.lineTo(G.x1, -G.z1); shape.lineTo(G.x1, -G.z0); shape.closePath();
-  const pool = roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r);
-  const kids = circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r);
-  shape.holes.push(toPath(pool), toPath(kids));
+  if (S.CUSTOM) for (const p of S.POOLS) shape.holes.push(toPath(roundedRectShape(p.x, p.z, p.w, p.d, poolR(p))));
+  else {
+    const pool = roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r);
+    const kids = circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r);
+    shape.holes.push(toPath(pool), toPath(kids));
+  }
   const geo = new THREE.ShapeGeometry(shape, 12);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
@@ -270,7 +276,7 @@ function makeGround(q, M, trees, detail, maskCanvas) {
   // The highway carries on past the painted ground.
   const hmat = new THREE.MeshStandardMaterial({ color: SURFACE.asphalt, roughness: 0.9 });
   detailShader(hmat, { detail, ground: false });
-  for (const s of [-1, 1]) {
+  for (const s of S.CUSTOM ? [] : [-1, 1]) {
     const hg = new THREE.PlaneGeometry(2000, 18.5); hg.rotateX(-Math.PI / 2);
     const hw = new THREE.Mesh(hg, hmat);
     hw.position.set(s * (G.x1 + 1000), 0.02, 200);
@@ -482,6 +488,7 @@ function addVilla(P, v, rand) {
 
 function addClubhouse(P) {
   const c = S.CLUBHOUSE;
+  if (!c) return;
   const h1 = 4.4;
   P.box('stone', c.x, 0.15, c.z, c.w + 1.5, 0.3, c.d + 1.5, 2.4);
   P.box('glassLit', c.x, h1 / 2 + 0.2, c.z, c.w - 1, h1 - 0.2, c.d - 1);
@@ -523,20 +530,77 @@ function addPools(group, M) {
     const wm = add(water, M.water);
     wm.renderOrder = 2;
   };
-  basin(roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r), 1.6);
-  basin(circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r), 0.6);
-  // White stone coping around both pools.
+  // White stone coping round a pool.
   const coping = (outer, inner) => {
     outer.holes.push(toPath(inner));
     const g = new THREE.ExtrudeGeometry(outer, { depth: 0.06, bevelEnabled: false, curveSegments: 16 });
     g.rotateX(-Math.PI / 2);
     add(g, M.white);
   };
+  if (S.CUSTOM) {
+    for (const p of S.POOLS) {
+      const r = poolR(p);
+      basin(roundedRectShape(p.x, p.z, p.w, p.d, r), Math.min(p.w, p.d) < 6 ? 0.6 : 1.6);
+      coping(roundedRectShape(p.x, p.z, p.w + 1, p.d + 1, r + 0.5), roundedRectShape(p.x, p.z, p.w, p.d, r));
+    }
+    return;
+  }
+  basin(roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r), 1.6);
+  basin(circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r), 0.6);
   coping(roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w + 1, S.POOL.d + 1, S.POOL.r + 0.5), roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r));
   coping(circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r + 0.5), circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r));
 }
 
+/** Editor layouts: loungers by each pool, courts, the playground, the roundabout fountain. */
+function addCustomParkThings(P) {
+  const lounger = (x, z, facing) => {
+    P.box('white', x, 0.25, z, 0.72, 0.12, 1.4);
+    const back = new THREE.BoxGeometry(0.72, 0.1, 0.7);
+    back.rotateX(facing * 0.75); back.translate(x, 0.48, z - facing * 0.75);
+    P.add('white', back);
+  };
+  for (const p of S.POOLS) {
+    if (p.w < 8) continue;
+    for (let x = p.x - p.w / 2 + 1.2; x <= p.x + p.w / 2 - 1.2; x += 2.4) lounger(x, p.z - p.d / 2 - 2.1, -1);
+    for (let x = p.x - p.w / 2 + 2; x <= p.x + p.w / 2 - 2; x += 4.8) {
+      P.box('metal', x, 1.2, p.z - p.d / 2 - 3, 0.05, 2.4, 0.05);
+      const top = new THREE.ConeGeometry(1.5, 0.45, 8); top.translate(x, 2.45, p.z - p.d / 2 - 3);
+      P.add('fabric', top);
+    }
+  }
+  for (const c of S.COURTS) {
+    const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, L = c.z1 - c.z0, Wd = c.x1 - c.x0;
+    for (const z of [c.z0, c.z1]) P.box('rail', cx, 1.5, z, Wd, 3, 0.05);
+    for (const x of [c.x0, c.x1]) {
+      P.box('mesh', x, 2, cz, 0.02, 4, L - 4);
+      for (let t = 0; t <= L; t += 2.5) P.box('darkMetal', x, 2, c.z0 + t, 0.08, 4, 0.08);
+    }
+    P.box('net', cx, 0.45, cz, Wd, 0.9, 0.03);
+  }
+  if (S.PLAYGROUND) {
+    const G = S.PLAYGROUND, px = (G.x0 + G.x1) / 2, pz = (G.z0 + G.z1) / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.box('teal', px + 4 + sx * 1.2, 1.6, pz + sz * 1.2, 0.14, 3.2, 0.14);
+    P.box('wood', px + 4, 1.5, pz, 2.6, 0.12, 2.6);
+    const roof = new THREE.ConeGeometry(2.1, 1.1, 4); roof.rotateY(Math.PI / 4); roof.translate(px + 4, 3.75, pz);
+    P.add('red', roof);
+    const slide = new THREE.BoxGeometry(0.8, 0.08, 3.6); slide.rotateX(0.42); slide.translate(px + 4, 0.8, pz + 2.9);
+    P.add('yellow', slide);
+    for (const s of [-1, 1]) { const a = new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6); a.rotateZ(s * 0.25); a.translate(px - 4 + s * 1.7, 1.35, pz); P.add('teal', a); }
+    P.box('teal', px - 4, 2.65, pz, 3.8, 0.1, 0.1);
+  }
+  const R = S.ROUNDABOUT;
+  if (R) {
+    const ring = new THREE.CylinderGeometry(4.6, 4.8, 0.65, 48, 1, true); ring.translate(R.x, 0.32, R.z);
+    P.add('stone', worldUV(ring, 2.4));
+    const plinth = new THREE.CylinderGeometry(1.1, 1.3, 1.2, 24); plinth.translate(R.x, 0.6, R.z);
+    P.add('stone', worldUV(plinth, 2.4));
+    const obelisk = new THREE.CylinderGeometry(0.18, 0.55, 6.5, 4); obelisk.rotateY(Math.PI / 4); obelisk.translate(R.x, 4.45, R.z);
+    P.add('bronze', obelisk);
+  }
+}
+
 function addParkThings(P, rand) {
+  if (S.CUSTOM) return addCustomParkThings(P);
   // Sun loungers and parasols along the pool.
   const lounger = (x, z, facing) => {
     P.box('white', x, 0.25, z, 0.72, 0.12, 1.4);
@@ -617,20 +681,20 @@ function addGateAndWall(P, rand) {
   wallRun(W.x0, W.z1, W.gate[0], W.z1);
   wallRun(W.gate[1], W.z1, W.x1, W.z1);
   // Gate canopy over both lanes, gatehouse on the median, barriers.
-  const g = S.GATE.canopy, gz = S.GATE.z;
-  for (const x of [-11.3, 11.3, -1.6, 1.6]) for (const z of [gz - 3.6, gz + 3.6]) P.box('stone', x, g.h / 2, z, 0.9, g.h, 0.9, 2.4);
-  P.box('trim', 0, g.h + 0.4, gz, g.w, 0.8, g.d);
-  P.box('wood', 0, g.h - 0.02, gz, g.w - 0.4, 0.04, g.d - 0.4, 2);
-  P.box('glassLit', 0, 1.4, gz, 2.4, 2.6, 4.2);
-  P.box('plasterA', 0, 2.85, gz, 2.8, 0.3, 4.6, 3);
+  const g = S.GATE.canopy, gz = S.GATE.z, gx = S.GATE.x || 0;
+  for (const x of [-11.3, 11.3, -1.6, 1.6]) for (const z of [gz - 3.6, gz + 3.6]) P.box('stone', gx + x, g.h / 2, z, 0.9, g.h, 0.9, 2.4);
+  P.box('trim', gx, g.h + 0.4, gz, g.w, 0.8, g.d);
+  P.box('wood', gx, g.h - 0.02, gz, g.w - 0.4, 0.04, g.d - 0.4, 2);
+  P.box('glassLit', gx, 1.4, gz, 2.4, 2.6, 4.2);
+  P.box('plasterA', gx, 2.85, gz, 2.8, 0.3, 4.6, 3);
   for (const s of [-1, 1]) {
-    P.box('white', s * 2.6, 0.55, gz + s * 2.4, 0.35, 1.1, 0.35);
-    P.box('red', s * 5.7, 1.0, gz + s * 2.4, 6.2, 0.1, 0.1);
+    P.box('white', gx + s * 2.6, 0.55, gz + s * 2.4, 0.35, 1.1, 0.35);
+    P.box('red', gx + s * 5.7, 1.0, gz + s * 2.4, 6.2, 0.1, 0.1);
   }
   // Name walls outside the gate.
   for (const s of [-1, 1]) {
-    P.box('stone', s * 26, 1.3, gz + 8, 18, 2.6, 0.9, 2.4);
-    P.box('trim', s * 26, 2.65, gz + 8, 18.3, 0.1, 1.0);
+    P.box('stone', gx + s * 26, 1.3, gz + 8, 18, 2.6, 0.9, 2.4);
+    P.box('trim', gx + s * 26, 2.65, gz + 8, 18.3, 0.1, 1.0);
   }
 }
 
@@ -761,8 +825,12 @@ function planPlanting(maskCanvas, q, rand) {
   const inBuilding = (x, z, m = 0) => S.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m)
     || S.VILLAS.some((v) => x > v.lot.x0 - 0.5 && x < v.lot.x1 + 0.5 && z > Math.min(v.lot.front, v.lot.back) - 0.5 && z < Math.max(v.lot.front, v.lot.back) + 0.5);
   const inRect = (x, z, r, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
-  const busy = (x, z, m) => inBuilding(x, z, m) || inRect(x, z, S.POOL_DECK, 1) || S.COURTS.some((c) => inRect(x, z, c, 1.5)) || inRect(x, z, S.PLAYGROUND, 1)
-    || (Math.abs(x - S.CLUBHOUSE.x) < S.CLUBHOUSE.w / 2 + 4 && Math.abs(z - S.CLUBHOUSE.z) < S.CLUBHOUSE.d / 2 + 4);
+  const poolRect = (p) => ({ x0: p.x - p.w / 2 - 4, x1: p.x + p.w / 2 + 4, z0: p.z - p.d / 2 - 4, z1: p.z + p.d / 2 + 4 });
+  const busy = (x, z, m) => inBuilding(x, z, m) || (S.POOL_DECK && inRect(x, z, S.POOL_DECK, 1)) || S.COURTS.some((c) => inRect(x, z, c, 1.5)) || (S.PLAYGROUND && inRect(x, z, S.PLAYGROUND, 1))
+    || S.POOLS.some((p) => inRect(x, z, poolRect(p), 1))
+    || (S.CLUBHOUSE && Math.abs(x - S.CLUBHOUSE.x) < S.CLUBHOUSE.w / 2 + 4 && Math.abs(z - S.CLUBHOUSE.z) < S.CLUBHOUSE.d / 2 + 4)
+    || (S.ROUNDABOUT && Math.hypot(x - S.ROUNDABOUT.x, z - S.ROUNDABOUT.z) < S.ROUNDABOUT.r + 6);
+  const gx = S.GATE.x || 0, gz = S.GATE.z;
 
   const broad = [], palms = [], shrubs = [], flowers = [], lamps = [], cars = [];
   const placed = [];
@@ -779,7 +847,7 @@ function planPlanting(maskCanvas, q, rand) {
         const x = p.x + nx * (off + 1.6), z = p.z + nz * (off + 1.6);
         if (S.nearJunction(x, z, 13) || inBuilding(x, z, 3.5)) continue;
         if (seg.oneWay && Math.abs(x) < 3) continue;
-        if (Math.abs(x) < 16 && z > 100 && z < 122) continue;
+        if (Math.abs(x - gx) < 16 && z > gz - 10 && z < gz + 12) continue;
         if (seg.outside) { if (rand() < 0.6) addPalm(x, z, 1.1 + rand() * 0.3, true); continue; }
         if (seg.villa) continue;
         if (!free(x, z, 6)) continue;
@@ -792,7 +860,7 @@ function planPlanting(maskCanvas, q, rand) {
         if (seg.oneWay && ((seg.id === 'blvdW' && side === 1) || (seg.id === 'blvdE' && side === -1))) continue;
         const nx = -p.dz * side, nz = p.dx * side;
         const x = p.x + nx * (off + 0.6), z = p.z + nz * (off + 0.6);
-        if (S.nearJunction(x, z, 9) || (Math.abs(x) < 16 && z > 102 && z < 118)) continue;
+        if (S.nearJunction(x, z, 9) || (Math.abs(x - gx) < 16 && z > gz - 8 && z < gz + 8)) continue;
         lamps.push({ x, z, rot: Math.atan2(nz, -nx) });
       }
     }
@@ -827,17 +895,39 @@ function planPlanting(maskCanvas, q, rand) {
     }
   }
   // Tall palms down the boulevard median, and round the roundabout.
-  for (let z = 52; z < 205; z += 9) if (Math.abs(z - 110) > 7) addPalm(0, z, 1.25 + rand() * 0.25, true);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; addPalm(Math.cos(a) * 5.6, S.ROUNDABOUT.z + Math.sin(a) * 5.6, 0.95); }
+  if (!S.CUSTOM) for (let z = 52; z < 205; z += 9) if (Math.abs(z - 110) > 7) addPalm(0, z, 1.25 + rand() * 0.25, true);
+  if (S.ROUNDABOUT && !S.CUSTOM) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; addPalm(S.ROUNDABOUT.x + Math.cos(a) * 5.6, S.ROUNDABOUT.z + Math.sin(a) * 5.6, 0.95); }
   // A green screen of trees inside the wall.
   const W = S.WALL;
   for (let t = W.x0 + 4; t <= W.x1 - 4; t += 6.5) {
     if (free(t, W.z0 + 5, 4)) addBroad(t, W.z0 + 5 + rand(), 0.9 + rand() * 0.3);
-    if (Math.abs(t) > 18 && free(t, W.z1 - 5, 4)) addBroad(t, W.z1 - 5 - rand(), 0.9 + rand() * 0.3);
+    if (Math.abs(t - gx) > 18 && free(t, W.z1 - 5, 4)) addBroad(t, W.z1 - 5 - rand(), 0.9 + rand() * 0.3);
   }
   for (let t = W.z0 + 10; t <= W.z1 - 10; t += 6.5) {
     for (const x of [W.x0 + 5, W.x1 - 5]) if (free(x, t, 4)) addBroad(x + (rand() - 0.5), t, 0.9 + rand() * 0.3);
   }
+  if (S.CUSTOM) {
+    // Editor layouts: palms round each pool deck, then trees and shrubs on every lawn inside the wall.
+    for (const p of S.POOLS) {
+      const D = poolRect(p);
+      for (let x = D.x0; x <= D.x1; x += 7) for (const z of [D.z0 - 1.5, D.z1 + 1.5]) if (isGrass(x, z, 0.8) && free(x, z, 4)) addPalm(x, z);
+    }
+    const area = (W.x1 - W.x0) * (W.z1 - W.z0);
+    for (const [n, tree] of [[area / 420, true], [area / 260, false]]) {
+      let tries = 0, made = 0;
+      while (made < n * q.trees && tries++ < n * 12) {
+        const x = W.x0 + 6 + rand() * (W.x1 - W.x0 - 12), z = W.z0 + 6 + rand() * (W.z1 - W.z0 - 12);
+        if (tree) {
+          if (!isGrass(x, z, 1.8) || busy(x, z, 4) || !free(x, z, 6.5)) continue;
+          if (rand() < 0.3) addPalm(x, z); else addBroad(x, z);
+        } else {
+          if (!isGrass(x, z, 1) || busy(x, z, 2)) continue;
+          (rand() < 0.25 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.8 });
+        }
+        made++;
+      }
+    }
+  } else {
   // Palms ringing the pool deck.
   const D = S.POOL_DECK;
   for (let x = D.x0; x <= D.x1; x += 7) { addPalm(x, D.z0 - 1.5); addPalm(x, D.z1 + 1.5); }
@@ -858,6 +948,7 @@ function planPlanting(maskCanvas, q, rand) {
       made++;
     }
   }
+  }
   // Shrubs round the building plazas, along the median and in the park.
   for (const b of S.BUILDINGS) {
     const m = 4.3;
@@ -866,20 +957,27 @@ function planPlanting(maskCanvas, q, rand) {
     for (let t = -b.d / 2 - 1; t <= b.d / 2 + 1; t += 1.5) ring.push([b.x - b.w / 2 - m, b.z + t], [b.x + b.w / 2 + m, b.z + t]);
     for (const [x, z] of ring) if (isGrass(x, z, 0.5)) (rand() < 0.16 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.9 + rand() * 0.5 });
   }
-  for (let z = 50; z < 205; z += 2.2) if (Math.abs(z - 110) > 7 && rand() < 0.85) (rand() < 0.3 ? flowers : shrubs).push({ x: (rand() - 0.5) * 2.4, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.4 });
-  for (let i = 0; i < 380 * q.trees; i++) {
-    const x = S.PARK.x0 + rand() * (S.PARK.x1 - S.PARK.x0), z = S.PARK.z0 + rand() * (S.PARK.z1 - S.PARK.z0);
-    if (!isGrass(x, z, 1) || busy(x, z, 2)) continue;
-    (rand() < 0.25 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.8 });
+  if (!S.CUSTOM) {
+    for (let z = 50; z < 205; z += 2.2) if (Math.abs(z - 110) > 7 && rand() < 0.85) (rand() < 0.3 ? flowers : shrubs).push({ x: (rand() - 0.5) * 2.4, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.4 });
+    for (let i = 0; i < 380 * q.trees; i++) {
+      const x = S.PARK.x0 + rand() * (S.PARK.x1 - S.PARK.x0), z = S.PARK.z0 + rand() * (S.PARK.z1 - S.PARK.z0);
+      if (!isGrass(x, z, 1) || busy(x, z, 2)) continue;
+      (rand() < 0.25 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.8 });
+    }
   }
   // Dry desert scrub outside the wall.
   const scrub = [];
+  const cx = (W.x0 + W.x1) / 2, cz = (W.z0 + W.z1) / 2, sx = W.x1 - W.x0 + 620, sz = W.z1 - W.z0 + 450;
   for (let i = 0; i < 520 * q.trees; i++) {
-    const x = (rand() - 0.5) * 900, z = (rand() - 0.5) * 800 + 40;
+    const x = S.CUSTOM ? cx + (rand() - 0.5) * sx : (rand() - 0.5) * 900, z = S.CUSTOM ? cz + (rand() - 0.5) * sz : (rand() - 0.5) * 800 + 40;
     if (x > S.WALL.x0 - 6 && x < S.WALL.x1 + 6 && z > S.WALL.z0 - 6 && z < S.WALL.z1 + 14) continue;
-    if (z > 186 && z < 214) continue;
-    if (Math.abs(x) < 20 && z > 100 && z < 214) continue;
-    if (Math.abs(x) < 40 && z > 110 && z < 126) continue;
+    if (S.CUSTOM) {
+      if (Math.abs(x - gx) < 40 && z > gz && z < gz + 40) continue;
+    } else {
+      if (z > 186 && z < 214) continue;
+      if (Math.abs(x) < 20 && z > 100 && z < 214) continue;
+      if (Math.abs(x) < 40 && z > 110 && z < 126) continue;
+    }
     scrub.push({ x, z, rot: rand() * 6.28, s: 0.5 + rand() * 0.9, sy: 0.4 + rand() * 0.5 });
   }
   return { broad, palms, shrubs, flowers, lamps, cars, scrub };
@@ -933,7 +1031,31 @@ function roundedRectPath(hx, hz, r, off) {
 
 /* ── the world ────────────────────────────────────────────────────────── */
 
+/** Editor layouts: a few cars driving each road, one lane each way. */
+function customLanes() {
+  const lanes = [];
+  const shift = (pts, off) => pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return [p[0] - (dz / L) * off, p[1] + (dx / L) * off];
+  });
+  for (const r of S.ROADS) {
+    const len = r.pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - r.pts[i][0], p[1] - r.pts[i][1]), 0);
+    if (len < 60 || r.w < 6) continue;
+    const n = Math.max(1, Math.min(6, Math.round(len / 70)));
+    lanes.push({ path: new Path(shift(r.pts, r.w / 4)), n, speed: 8 });
+    lanes.push({ path: new Path(shift([...r.pts].reverse(), r.w / 4)), n, speed: 8 });
+  }
+  return lanes;
+}
+
 export async function buildWorld(renderer, q, progress = () => {}) {
+  // A big compound gets fewer ground pixels per metre so the ground picture stays within memory.
+  {
+    const G0 = S.GROUND, m2 = (G0.x1 - G0.x0) * (G0.z1 - G0.z0);
+    const cap = (ppm, px) => Math.max(1.5, Math.min(ppm, Math.sqrt(px / m2), 15000 / Math.max(G0.x1 - G0.x0, G0.z1 - G0.z0)));
+    q = { ...q, groundPPM: cap(q.groundPPM, 12e6), maskPPM: cap(q.maskPPM, 4e6) };
+  }
   const scene = new THREE.Scene();
   const rand = T.rng(2026);
   const M = makeMaterials(q);
@@ -986,17 +1108,17 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const signMat = (text, opts) => new THREE.MeshStandardMaterial({ map: T.textTexture(text, opts), transparent: true, alphaTest: 0.3, metalness: 0.6, roughness: 0.35, color: 0xffffff });
   for (const b of buildings) {
     if (!b.sign) continue;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), signMat(`Building ${b.id}`, { color: '#6b5232' }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), signMat(b.label || `Building ${b.id}`, { color: '#6b5232' }));
     m.position.set(b.sign.x + b.sign.nx * 0.02, b.sign.y, b.sign.z + b.sign.nz * 0.02);
     m.rotation.y = Math.atan2(b.sign.nx, b.sign.nz);
     scene.add(m);
   }
   {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * (192 / 1024)), signMat(S.COMPOUND.name, { color: '#5a4026' }));
-    m.position.set(-26, 1.45, S.GATE.z + 8.47);
+    m.position.set((S.GATE.x || 0) - 26, 1.45, S.GATE.z + 8.47);
     scene.add(m);
     const m2 = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 * (192 / 1024)), signMat('Residences', { color: '#5a4026', font: '500 104px Fraunces, Georgia, serif' }));
-    m2.position.set(26, 1.45, S.GATE.z + 8.47);
+    m2.position.set((S.GATE.x || 0) + 26, 1.45, S.GATE.z + 8.47);
     scene.add(m2);
   }
 
@@ -1028,7 +1150,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   scene.add(instanced(cg.glass, M.carGlass, plan.cars));
   scene.add(instanced(cg.wheels, M.tyre, plan.cars));
   // Traffic: cars that drive round the ring and along the highway.
-  const lanes = [
+  const lanes = S.CUSTOM ? customLanes() : [
     { path: new Path(roundedRectPath(120, 90, 16, 1.9), true), n: 5, speed: 8.5 },
     { path: new Path([[-1200, 197.5], [1200, 197.5]]), n: 18, speed: 19, wrap: true },
     { path: new Path([[1200, 202.5], [-1200, 202.5]]), n: 18, speed: 18, wrap: true },
@@ -1097,14 +1219,18 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   };
   const sunDir = new THREE.Vector3();
   let current = 'day', streetFocus = null;
+  const W0 = S.WALL;
+  const overview = S.CUSTOM
+    ? { focus: new THREE.Vector3((W0.x0 + W0.x1) / 2, 0, (W0.z0 + W0.z1) / 2), span: Math.max(W0.x1 - W0.x0, W0.z1 - W0.z0) * 0.62 + 20 }
+    : { focus: new THREE.Vector3(0, 0, -45), span: 235 };
   let shadowAt = null;
   function fitShadow(force = true) {
-    const focus = streetFocus || new THREE.Vector3(0, 0, -45);
+    const focus = streetFocus || overview.focus;
     // Shadows are cached; redraw them only when the light or the walker's area changes.
     if (!force && shadowAt && shadowAt.distanceTo(focus) < 12) return;
     shadowAt = focus.clone();
     renderer.shadowMap.needsUpdate = true;
-    const span = streetFocus ? 70 : 235;
+    const span = streetFocus ? 70 : overview.span;
     sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
     sc.updateProjectionMatrix();
     sun.target.position.copy(focus);
@@ -1198,16 +1324,19 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     }
     for (const x of [v.lot.x0 + 0.5, v.lot.x1 - 0.5]) rect(x - 0.45, Math.min(v.lot.front, v.lot.back) + 0.4, x + 0.45, Math.max(v.lot.front, v.lot.back) - 0.4);
   }
-  const cl = S.CLUBHOUSE; rect(cl.x - cl.w / 2 - 0.6, cl.z - cl.d / 2 - 0.6, cl.x + cl.w / 2 + 0.6, cl.z + cl.d / 2 + 0.6);
-  rect(S.POOL.x - S.POOL.w / 2 - 0.3, S.POOL.z - S.POOL.d / 2 - 0.3, S.POOL.x + S.POOL.w / 2 + 0.3, S.POOL.z + S.POOL.d / 2 + 0.3);
-  rect(S.KIDS_POOL.x - S.KIDS_POOL.r, S.KIDS_POOL.z - S.KIDS_POOL.r, S.KIDS_POOL.x + S.KIDS_POOL.r, S.KIDS_POOL.z + S.KIDS_POOL.r);
-  rect(-5, S.ROUNDABOUT.z - 5, 5, S.ROUNDABOUT.z + 5);
+  const cl = S.CLUBHOUSE;
+  if (cl) rect(cl.x - cl.w / 2 - 0.6, cl.z - cl.d / 2 - 0.6, cl.x + cl.w / 2 + 0.6, cl.z + cl.d / 2 + 0.6);
+  if (S.POOL) rect(S.POOL.x - S.POOL.w / 2 - 0.3, S.POOL.z - S.POOL.d / 2 - 0.3, S.POOL.x + S.POOL.w / 2 + 0.3, S.POOL.z + S.POOL.d / 2 + 0.3);
+  if (S.KIDS_POOL) rect(S.KIDS_POOL.x - S.KIDS_POOL.r, S.KIDS_POOL.z - S.KIDS_POOL.r, S.KIDS_POOL.x + S.KIDS_POOL.r, S.KIDS_POOL.z + S.KIDS_POOL.r);
+  for (const p of S.POOLS) rect(p.x - p.w / 2 - 0.3, p.z - p.d / 2 - 0.3, p.x + p.w / 2 + 0.3, p.z + p.d / 2 + 0.3);
+  if (S.ROUNDABOUT) rect(S.ROUNDABOUT.x - 5, S.ROUNDABOUT.z - 5, S.ROUNDABOUT.x + 5, S.ROUNDABOUT.z + 5);
   for (const c of S.COURTS) rect(c.x0, c.z0, c.x1, c.z1);
   const W = S.WALL, t = 0.4;
   rect(W.x0, W.z0 - t, W.x1, W.z0 + t); rect(W.x0 - t, W.z0, W.x0 + t, W.z1); rect(W.x1 - t, W.z0, W.x1 + t, W.z1);
   rect(W.x0, W.z1 - t, W.gate[0], W.z1 + t); rect(W.gate[1], W.z1 - t, W.x1, W.z1 + t);
-  rect(-1.5, S.GATE.z - 2.4, 1.5, S.GATE.z + 2.4);
-  for (const s of [-1, 1]) rect(s * 17, S.GATE.z + 7.4, s * 35, S.GATE.z + 8.6);
+  const gx = S.GATE.x || 0;
+  rect(gx - 1.5, S.GATE.z - 2.4, gx + 1.5, S.GATE.z + 2.4);
+  for (const s of [-1, 1]) rect(gx + s * 17, S.GATE.z + 7.4, gx + s * 35, S.GATE.z + 8.6);
   for (const c of plan.cars) {
     const along = Math.abs(Math.cos(c.rot)) > 0.5;
     rect(c.x - (along ? 2.3 : 1), c.z - (along ? 1 : 2.3), c.x + (along ? 2.3 : 1), c.z + (along ? 1 : 2.3));
@@ -1223,7 +1352,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     ctx.setTransform(k, 0, 0, k, -G.x0 * k, -G.z0 * k);
     ctx.fillStyle = '#f4ede0'; ctx.strokeStyle = 'rgba(60,45,30,.55)'; ctx.lineWidth = 0.8;
     for (const b of buildings) { ctx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); ctx.strokeRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
-    ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
+    if (cl) ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
     ctx.fillStyle = '#3a2c1c'; ctx.font = '600 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const b of buildings) ctx.fillText(String(b.id), b.x, b.z);
     ctx.fillStyle = '#efe6d6';

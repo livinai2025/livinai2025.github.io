@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compound Editor · Livinai for Business</title>
+<meta name="description" content="Draw your compound on its masterplan, add home types and prices, and publish it in 3D.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbf9f5">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
+  --ink:#16201b; --ink-2:#2d3732; --muted:#5d655f; --faint:#7a817b;
+  --line:rgba(40,32,20,.1); --line-2:rgba(40,32,20,.16); --line-3:rgba(40,32,20,.3);
+  --green:#1f4d3c; --green-2:#28604b; --green-tint:#e6efe9; --deep:#11291f;
+  --gold:#a9844f; --gold-2:#d2bc96; --gold-ink:#76582f; --danger:#8a3a2c; --danger-tint:#f6e7e3;
+  --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
+  --sh-2:0 1px 2px rgba(17,26,21,.04),0 16px 40px -16px rgba(17,26,21,.22);
+  --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.22,.7,.2,1);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+a{color:var(--green-2)}
+
+/* top bar */
+.top{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(251,249,245,.92);backdrop-filter:blur(12px);z-index:5;flex-wrap:wrap}
+.top .back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border-radius:999px;color:var(--green-2);font-weight:600;font-size:.86rem;text-decoration:none}
+.top .back:hover{background:var(--green-tint)}
+.top h1{margin:0;font:400 1.35rem/1.1 var(--serif);letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--bg-2);margin-left:8px}
+.tabs button{height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-weight:500;font-size:.86rem;color:var(--ink-2);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--sh-1)}
+.spacer{flex:1}
+.status{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.status.err{color:var(--danger)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-weight:600;font-size:.86rem;text-decoration:none;color:var(--ink);white-space:nowrap;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--line-3)}
+.btn.primary{border:0;background:var(--green);color:#fff}
+.btn.primary:hover{background:var(--green-2)}
+.btn.danger{color:var(--danger)}
+.btn.sm{height:32px;padding:0 12px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:16px;height:16px}
+
+/* pages */
+main{flex:1;min-height:0;position:relative}
+.page{position:absolute;inset:0;overflow:auto}
+.page.layout{overflow:hidden;display:grid;grid-template-columns:64px minmax(0,1fr) 320px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
+h2.h{font:400 1.6rem/1.15 var(--serif);letter-spacing:-.01em;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 18px;max-width:70ch}
+
+/* tool rail */
+.rail{border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;overflow-x:hidden;overflow-y:auto}
+.rail button{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink-2)}
+.rail button:hover{background:var(--bg-2)}
+.rail button[aria-pressed="true"]{background:var(--green);color:#fff}
+.rail button svg{width:21px;height:21px}
+.rail hr{width:32px;border:0;border-top:1px solid var(--line);margin:4px 0}
+.rail button .tip{position:absolute;left:52px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:#fff;font-size:.76rem;padding:4px 8px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:20}
+.rail button:hover .tip,.rail button:focus-visible .tip{opacity:1}
+
+/* canvas */
+.board{position:relative;min-width:0;background:#eef0ea;overflow:hidden}
+#svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#svg.pan{cursor:grab}
+#svg.panning{cursor:grabbing}
+#svg.draw{cursor:crosshair}
+.board-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:12px;background:rgba(17,26,21,.82);color:#fff;font-size:.8rem;text-align:center;pointer-events:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);background:#fff;font-weight:600}
+.scalebar{position:absolute;left:12px;bottom:14px;font-size:.74rem;color:var(--ink-2);display:flex;flex-direction:column;gap:2px}
+.scalebar i{display:block;height:6px;border:2px solid var(--ink-2);border-top:0}
+.start{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(238,240,234,.86);backdrop-filter:blur(3px);z-index:3}
+.start .card{max-width:520px;padding:28px;display:grid;gap:12px}
+.start h2{margin:0;font:400 1.6rem/1.15 var(--serif)}
+.start p{margin:0;color:var(--muted)}
+.start .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+
+/* inspector */
+.insp{border-left:1px solid var(--line);background:#fff;overflow-y:auto;padding:16px}
+.insp h3{margin:0 0 2px;font:400 1.2rem/1.2 var(--serif)}
+.insp .sub{color:var(--muted);font-size:.82rem;margin:0 0 12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:grid;gap:4px;font-size:.76rem;font-weight:500;color:var(--ink-2);min-width:0}
+.f.full{grid-column:1/-1}
+.f :is(input,select){height:38px;border:1px solid var(--line-2);border-radius:10px;padding:0 10px;background:#fff;font-size:.88rem;min-width:0;width:100%}
+.f input[type=range]{padding:0;border:0;height:24px}
+.f small{font-weight:400;color:var(--muted)}
+.check{display:flex;align-items:center;gap:8px;font-size:.84rem;grid-column:1/-1}
+.check input{width:18px;height:18px;accent-color:var(--green)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg-2)}
+.seg button{height:30px;min-width:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:.8rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:var(--sh-1)}
+.insp .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.sect{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sect h4{margin:0 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.warns{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.warns li{padding:8px 10px;border-radius:10px;background:var(--danger-tint);color:var(--danger);font-size:.8rem;cursor:pointer}
+.warns li.ok{background:var(--green-tint);color:var(--green);cursor:default}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.counts div{padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.counts b{display:block;font:400 1.3rem/1.1 var(--serif)}
+.counts span{font-size:.72rem;color:var(--muted)}
+.keys{font-size:.76rem;color:var(--muted);line-height:1.7}
+kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;background:#fff;font:600 .7rem/16px var(--sans);text-align:center;color:var(--ink-2)}
+
+/* types */
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:14px}
+.type{padding:16px;display:grid;gap:12px}
+.type-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.type-top b{font:400 1.15rem/1.2 var(--serif)}
+.planpick{display:flex;align-items:center;gap:10px;padding:8px;border:1px dashed var(--line-2);border-radius:12px}
+.planpick .th{flex:none;width:56px;height:44px;border-radius:8px;background:var(--bg-2) center/cover no-repeat}
+.planpick select{flex:1;min-width:0;height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;background:#fff}
+.planpick small{display:block;color:var(--muted);font-size:.74rem}
+.floors{display:grid;gap:8px}
+.floor-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center}
+.floor-row input{height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;min-width:0}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.note{padding:12px 14px;border-radius:12px;background:var(--bg-2);color:var(--ink-2);font-size:.86rem}
+
+/* homes table */
+.homes-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.homes-bar .f{min-width:140px}
+.gen{padding:14px 16px;margin-bottom:14px;display:grid;gap:10px}
+.gen .fields{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;max-height:62vh}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th{position:sticky;top:0;background:var(--bg);text-align:left;font-weight:600;font-size:.74rem;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:4px 6px;border-bottom:1px solid var(--line)}
+td input,td select{width:100%;min-width:70px;height:32px;border:1px solid transparent;border-radius:7px;padding:0 6px;background:transparent}
+td input:hover,td select:hover{border-color:var(--line-2)}
+td input:focus,td select:focus{border-color:var(--green-2);background:#fff;outline:none}
+td input[type=checkbox],th input[type=checkbox]{width:18px;min-width:0;height:18px;accent-color:var(--green)}
+td select{min-width:118px}
+td [data-c="price"]{min-width:110px;font-variant-numeric:tabular-nums}
+td input::placeholder{color:#a9aea9}
+td.n{color:var(--muted);white-space:nowrap;padding-left:10px}
+tr.sel{background:#f5f8f2}
+.st-available{color:#2f7659}.st-reserved{color:#7a5524}.st-sold{color:#6f7771}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:var(--green-tint)}
+.bulk select,.bulk input{height:32px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;background:#fff}
+.sum{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin:10px 2px}
+.sum b{color:var(--ink)}
+
+/* details */
+.details{padding:20px;display:grid;gap:14px;max-width:720px}
+.details .fields{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+
+/* overlays */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:10px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:.86rem;transition:opacity .25s,transform .25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.gate-screen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:var(--bg);z-index:40}
+.gate-screen .card{max-width:460px;padding:28px;display:grid;gap:12px;text-align:center}
+.spin{width:28px;height:28px;margin:0 auto;border:3px solid var(--bg-3);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.busy-veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(251,249,245,.7);z-index:6}
+
+/* narrow screens: tools on top, inspector below */
+@media (max-width:900px){
+  .page.layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr) auto}
+  .rail{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:6px;overflow-x:auto;justify-content:flex-start}
+  .rail hr{width:1px;height:28px;border:0;border-left:1px solid var(--line);margin:0 4px}
+  .rail button .tip{display:none}
+  .insp{border-left:0;border-top:1px solid var(--line);max-height:42vh}
+  .tabs{order:5;margin-left:0;width:100%;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/business/tours/#compounds"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Compounds</a>
+  <h1 id="title">Compound editor</h1>
+  <div class="tabs" role="tablist" aria-label="Editor sections">
+    <button role="tab" data-tab="layout" aria-selected="true">Layout</button>
+    <button role="tab" data-tab="types" aria-selected="false">Home types</button>
+    <button role="tab" data-tab="homes" aria-selected="false">Homes and prices</button>
+    <button role="tab" data-tab="details" aria-selected="false">Details</button>
+  </div>
+  <span class="spacer"></span>
+  <span class="status" id="saveState" role="status"></span>
+  <a class="btn" id="previewBtn" target="_blank" rel="noopener">Preview in 3D</a>
+  <button class="btn primary" id="publishBtn" type="button">Publish</button>
+</header>
+
+<main>
+  <section class="page layout" data-page="layout">
+    <nav class="rail" id="rail" aria-label="Drawing tools"></nav>
+    <div class="board" id="board">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="Compound drawing"></svg>
+      <div class="scalebar" id="scalebar" aria-hidden="true"></div>
+      <div class="zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="Fit the compound" title="Fit">⤢</button></div>
+      <div class="board-hint" id="hint" hidden></div>
+      <div class="start" id="start" hidden>
+        <div class="card">
+          <h2>Draw your compound</h2>
+          <p>Upload your masterplan (a picture or a PDF). You place each building, villa row, road and pool on top of it, so the 3D view matches your project.</p>
+          <p class="keys">Until you draw it, buyers see our sample layout with your name, homes and prices.</p>
+          <div class="row"><button class="btn primary" type="button" data-start="upload">Upload masterplan</button><button class="btn" type="button" data-start="blank">Start on a blank site</button></div>
+        </div>
+      </div>
+    </div>
+    <aside class="insp" id="insp" aria-label="Selected item"></aside>
+  </section>
+
+  <section class="page" data-page="types" hidden><div class="wrap" id="typesView"></div></section>
+  <section class="page" data-page="homes" hidden><div class="wrap" id="homesView"></div></section>
+  <section class="page" data-page="details" hidden><div class="wrap" id="detailsView"></div></section>
+</main>
+
+<input type="file" id="mpFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+<input type="file" id="sheetFile" accept=".csv,.xlsx,.xls,text/csv" hidden>
+<div class="toast" id="toast" role="status"></div>
+<div class="gate-screen" id="gate"><div class="card"><div class="spin" role="status" aria-label="Loading"></div><p>Opening your compound…</p></div></div>
+
+<script src="/business/biz.js?v=catalogue-3"></script>
+<script type="module" src="./editor.js?v=1"></script>
+</body>
+</html>

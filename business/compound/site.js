@@ -91,7 +91,7 @@ function villaList() {
     const inward = -nz;
     let n = 0;
     for (const [x0, x1] of row.spans) {
-      const count = Math.max(1, Math.round((x1 - x0) / 18.4));
+      const count = row.count && row.spans.length === 1 ? row.count : Math.max(1, Math.round((x1 - x0) / 18.4));
       const lw = (x1 - x0) / count;
       for (let i = 0; i < count; i++) {
         const lx0 = x0 + lw * i, lx1 = lx0 + lw;
@@ -108,6 +108,12 @@ function villaList() {
   return out;
 }
 VILLAS = villaList();
+
+/** True when the layout was drawn in the compound editor (nothing is taken from the sample). */
+export let CUSTOM = false;
+/** Editor only: pools (rectangles) and footpaths (lines). */
+export let POOLS = [];
+export let PATHS = [];
 
 /** Layout keys a compound may send, and the value each replaces. */
 const KEYS = {
@@ -128,6 +134,7 @@ const setters = {
  */
 export function applySite(layout, info = {}) {
   COMPOUND = { name: info.name || COMPOUND.name, tagline: info.tagline || 'New project', city: info.city || '' };
+  if (layout?.custom) return applyCustom(layout);
   for (const [k, name] of Object.entries(KEYS)) if (layout && layout[k] != null) setters[name](layout[k]);
   // Road ends are junctions unless the layout lists them.
   if (layout?.roads && !layout.junctions) {
@@ -139,6 +146,44 @@ export function applySite(layout, info = {}) {
   VILLAS = villaList();
 }
 for (const b of BUILDINGS) b.label = `Building ${b.id}`;
+
+/** Where two road segments cross, if they do. */
+function crossing([a, b], [c, d]) {
+  const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]];
+  const den = r[0] * q[1] - r[1] * q[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t >= -0.02 && t <= 1.02 && u >= -0.02 && u <= 1.02 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null;
+}
+
+/** A layout drawn in the editor: only what the developer placed, nothing from the sample. */
+function applyCustom(L) {
+  CUSTOM = true;
+  const w = L.wall || { x0: -150, x1: 150, z0: -150, z1: 150 };
+  const gx = Math.min(w.x1 - 20, Math.max(w.x0 + 20, L.gate?.x ?? (w.x0 + w.x1) / 2));
+  WALL = { x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, gate: [gx - 13, gx + 13], h: 2.6 };
+  GATE = { x: gx, z: w.z1, canopy: { w: 26, d: 10, h: 6.4 } };
+  GROUND = { x0: w.x0 - 45, x1: w.x1 + 45, z0: w.z0 - 45, z1: w.z1 + 60 };
+  ROADS = (L.roads || []).filter((r) => r.pts?.length >= 2).map((r, i) => ({ id: r.id || `r${i}`, pts: r.pts, w: r.w || ROAD_W }));
+  PATHS = (L.paths || []).filter((r) => r.pts?.length >= 2);
+  POOLS = L.pools || [];
+  ROUNDABOUT = L.roundabout ? { r: 11, w: 8, island: 7, ...L.roundabout } : null;
+  BUILDINGS = L.buildings || [];
+  VILLA_ROWS = L.villaRows || [];
+  CLUBHOUSE = L.clubhouse || null;
+  PLAYGROUND = L.playground || null;
+  COURTS = L.courts || [];
+  PARK = null; POOL = null; KIDS_POOL = null; POOL_DECK = null;
+  // Junctions: road ends, crossings and the roundabout.
+  const segs = [];
+  for (const r of ROADS) for (let i = 0; i < r.pts.length - 1; i++) segs.push([r.pts[i], r.pts[i + 1]]);
+  const js = ROADS.flatMap((r) => [r.pts[0], r.pts[r.pts.length - 1]]);
+  for (let i = 0; i < segs.length; i++) for (let k = i + 2; k < segs.length; k++) { const p = crossing(segs[i], segs[k]); if (p) js.push(p); }
+  if (ROUNDABOUT) js.push([ROUNDABOUT.x, ROUNDABOUT.z]);
+  JUNCTIONS = js;
+  for (const b of BUILDINGS) b.label = b.name || `Building ${b.id}`;
+  VILLAS = villaList();
+}
 
 /**
  * Plan point (px across the front, pz from the back garden (0) to the front door (VILLA_D)) to world x/z.
@@ -211,6 +256,7 @@ export function nearJunction(x, z, dist = 14) {
 
 /** Paint the compound's ground. `paint` decides what each surface looks like. */
 export function drawLayout(ctx, paint) {
+  if (CUSTOM) return drawCustomLayout(ctx, paint);
   const P = (kind) => paint(kind);
   const ring = ROADS.find((r) => r.ring)?.ring;
 
@@ -320,6 +366,65 @@ export function drawLayout(ctx, paint) {
   if (paint.markings) paint.markings(ctx);
 }
 
+/** The ground of an editor layout: lawn inside the wall, then paving, villa lots, amenities and roads. */
+function drawCustomLayout(ctx, paint) {
+  const P = (kind) => paint(kind);
+  ctx.fillStyle = P('sand');
+  ctx.fillRect(GROUND.x0, GROUND.z0, GROUND.x1 - GROUND.x0, GROUND.z1 - GROUND.z0);
+  ctx.fillStyle = P('grass');
+  ctx.fillRect(WALL.x0, WALL.z0, WALL.x1 - WALL.x0, WALL.z1 - WALL.z0);
+  ctx.strokeStyle = P('gravel');
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(WALL.x0 + 1.4, WALL.z0 + 1.4, WALL.x1 - WALL.x0 - 2.8, WALL.z1 - WALL.z0 - 2.8);
+  const gx = GATE.x;
+  // Forecourt outside the gate, and the drive in.
+  ctx.fillStyle = P('paving');
+  ctx.fillRect(gx - 40, WALL.z1, 80, 14);
+  ctx.fillStyle = P('asphalt');
+  ctx.fillRect(gx - 9.3, WALL.z1 - 6, 18.6, 30);
+
+  for (const b of BUILDINGS) {
+    ctx.fillStyle = P('paving');
+    roundRect(ctx, b.x - b.w / 2 - 3.2, b.z - b.d / 2 - 3.2, b.w + 6.4, b.d + 6.4, 1.5);
+    ctx.fill();
+  }
+  for (const v of VILLAS) {
+    const L = villaLot(v);
+    const fill = (r, k) => { const w = villaRect(v, r.px0, r.pz0, r.px1, r.pz1); ctx.fillStyle = P(k); ctx.fillRect(w.x0, w.z0, w.x1 - w.x0, w.z1 - w.z0); };
+    fill(L.drive, 'paving'); fill(L.path, 'paving'); fill(L.terrace, 'paving');
+    fill({ px0: -0.3, px1: VILLA_W + 0.3, pz0: 0, pz1: VILLA_D + 0.3 }, 'paving');
+    if (L.pool) { fill({ px0: L.pool.px0 - 0.9, px1: L.pool.px1 + 0.9, pz0: L.pool.pz0 - 0.9, pz1: 0 }, 'paving'); fill(L.pool, 'poolTile'); }
+  }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = P('paving');
+  for (const p of PATHS) { ctx.lineWidth = p.w || 2.4; ctx.beginPath(); ctx.moveTo(...p.pts[0]); for (const q of p.pts.slice(1)) ctx.lineTo(...q); ctx.stroke(); }
+  ctx.fillStyle = P('paving');
+  for (const p of POOLS) ctx.fillRect(p.x - p.w / 2 - 4, p.z - p.d / 2 - 4, p.w + 8, p.d + 8);
+  if (CLUBHOUSE) ctx.fillRect(CLUBHOUSE.x - CLUBHOUSE.w / 2 - 4, CLUBHOUSE.z - CLUBHOUSE.d / 2 - 3, CLUBHOUSE.w + 8, CLUBHOUSE.d + 8);
+  if (PLAYGROUND) {
+    ctx.fillStyle = P('rubber');
+    ctx.fillRect(PLAYGROUND.x0, PLAYGROUND.z0, PLAYGROUND.x1 - PLAYGROUND.x0, PLAYGROUND.z1 - PLAYGROUND.z0);
+  }
+  for (const c of COURTS) {
+    ctx.fillStyle = P('courtOut');
+    ctx.fillRect(c.x0 - 0.6, c.z0 - 0.6, c.x1 - c.x0 + 1.2, c.z1 - c.z0 + 1.2);
+    ctx.fillStyle = P('court');
+    ctx.fillRect(c.x0, c.z0, c.x1 - c.x0, c.z1 - c.z0);
+  }
+  // Roads: sidewalk, curb, asphalt.
+  ctx.lineCap = 'butt';
+  const road = (r, extra) => { ctx.lineWidth = r.w + extra; ctx.beginPath(); ctx.moveTo(...r.pts[0]); for (const q of r.pts.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
+  const ring = (extra) => { if (!ROUNDABOUT) return; ctx.lineWidth = ROUNDABOUT.w + extra; ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.r, 0, Math.PI * 2); ctx.stroke(); };
+  ctx.strokeStyle = P('paving'); for (const r of ROADS) road(r, SIDEWALK * 2); ring(SIDEWALK * 2);
+  ctx.strokeStyle = P('curb'); for (const r of ROADS) road(r, 0.5); ring(0.5);
+  ctx.strokeStyle = P('asphalt'); for (const r of ROADS) road(r, 0); ring(0);
+  if (ROUNDABOUT) {
+    ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island + 0.25, 0, Math.PI * 2); ctx.fillStyle = P('curb'); ctx.fill();
+    ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island, 0, Math.PI * 2); ctx.fillStyle = P('grass'); ctx.fill();
+  }
+  if (paint.markings) paint.markings(ctx);
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -333,6 +438,17 @@ export { roundRect };
 
 /** Road markings, crossings and parking lines, drawn on the colour map only. */
 export function drawMarkings(ctx) {
+  if (CUSTOM) {
+    ctx.save();
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = 'rgba(240,236,222,0.85)';
+    ctx.lineWidth = 0.15;
+    ctx.setLineDash([3, 4]);
+    for (const r of ROADS) { if (r.w < 6) continue; ctx.beginPath(); ctx.moveTo(...r.pts[0]); for (const p of r.pts.slice(1)) ctx.lineTo(...p); ctx.stroke(); }
+    if (ROUNDABOUT) { ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.r, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+    return;
+  }
   const ring = ROADS.find((r) => r.ring)?.ring;
   ctx.save();
   ctx.lineCap = 'butt';
