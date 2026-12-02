@@ -594,7 +594,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>${esc(title)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-sf="all" aria-selected="true">All floors</button>${floors.map((x, i) => `<button type="button" role="tab" data-sf="${i}" aria-selected="false">${esc(x.name)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Opening the floors…</div><button class="btn primary stack-walk" type="button" data-act="walkfloor" hidden>Walk this floor</button></div>`, `${title} in 3D`);
-    const { openStack } = await import('./stack.js?v=3');
+    const { openStack } = await import('./stack.js?v=5');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div'); note.className = 'house-note'; note.style.bottom = '72px'; host.appendChild(note);

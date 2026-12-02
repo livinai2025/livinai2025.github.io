@@ -9,7 +9,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const SLAB = 0.3, GAP_ALL = 2.2;
+// Air between floors: enough to look in under the floor above. A chosen floor gets more,
+// so you can see down into it with its walls standing, and the floors above wait higher up.
+const SLAB = 0.3, GAP_ALL = 4.2, GAP_NEAR = 1.6, GAP_OPEN = 10;
 const HIDE = /^(ceiling_|overhead_)/;
 
 async function floorScene(api, token) {
@@ -24,13 +26,13 @@ export function openStack(host, { floors, api, onWalk = () => {}, onStatus = () 
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.88;
   renderer.shadowMap.enabled = true;
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xb9a98c, 0.9));
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0xb9a98c, 0.65));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(14, 26, 10);
   scene.add(sun);
@@ -47,23 +49,27 @@ export function openStack(host, { floors, api, onWalk = () => {}, onStatus = () 
   const heights = floors.map(() => 3.0);
   let focus = 'all', disposed = false, loaded = 0, tween = null;
 
-  function layout() {
+  const targets = floors.map(() => 0);
+  function layout(now = false) {
     let y = 0;
     groups.forEach((g, i) => {
-      const above = focus !== 'all' && i > focus;
-      g.visible = !above;
-      g.position.y = y;
-      y += heights[i] + SLAB + (focus === 'all' ? GAP_ALL : 0);
+      targets[i] = y;
+      if (now) g.position.y = y;
+      y += heights[i] + SLAB + (focus === 'all' ? GAP_ALL : i === focus ? GAP_OPEN : GAP_NEAR);
     });
   }
   function frame(animate = true) {
     const box = new THREE.Box3();
-    groups.forEach((g, i) => { if (g.visible && g.children.length && (focus === 'all' || i === focus)) box.expandByObject(g); });
+    // Measured where the floors are going, not where they are mid-move.
+    const was = groups.map((g) => g.position.y);
+    groups.forEach((g, i) => { g.position.y = targets[i]; });
+    groups.forEach((g, i) => { g.updateMatrixWorld(true); if (g.children.length && (focus === 'all' || i === focus)) box.expandByObject(g); });
+    groups.forEach((g, i) => { g.position.y = was[i]; });
     if (box.isEmpty()) return;
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    const r = Math.max(s.x, s.z, s.y) * (focus === 'all' ? 1.35 : 0.95) + 4;
+    const r = Math.max(s.x, s.z, s.y) * (focus === 'all' ? 1.12 : 0.9) + 3;
     const target = focus === 'all' ? c : new THREE.Vector3(c.x, box.min.y + 0.8, c.z);
-    const pos = target.clone().add(new THREE.Vector3(r * 0.75, r * (focus === 'all' ? 0.62 : 0.95), r * 0.85));
+    const pos = target.clone().add(new THREE.Vector3(r * 0.72, r * (focus === 'all' ? 0.42 : 0.95), r * 0.82));
     if (!animate) { camera.position.copy(pos); controls.target.copy(target); return; }
     tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, k: 0 };
   }
@@ -94,7 +100,7 @@ export function openStack(host, { floors, api, onWalk = () => {}, onStatus = () 
     groups[i].userData.floor = i;
     loaded += 1;
     onStatus(loaded < floors.filter((x) => x.token).length ? `Opened ${loaded} of ${floors.length} floors…` : '');
-    layout(); frame(loaded === 1 ? false : true);
+    layout(loaded === 1); frame(loaded !== 1);
   });
   Promise.allSettled(ready).then((all) => {
     const failed = all.filter((r) => r.status === 'rejected');
@@ -109,7 +115,7 @@ export function openStack(host, { floors, api, onWalk = () => {}, onStatus = () 
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(groups.filter((g) => g.visible), true).find((h) => h.object.visible);
+    const hit = ray.intersectObjects(groups, true).find((h) => h.object.visible);
     let o = hit?.object; while (o && o.userData.floor == null) o = o.parent;
     return o ? o.userData.floor : null;
   };
@@ -139,6 +145,8 @@ export function openStack(host, { floors, api, onWalk = () => {}, onStatus = () 
       controls.target.lerpVectors(tween.t0, tween.t1, e);
       if (tween.k >= 1) tween = null;
     }
+    // Floors glide to their places.
+    groups.forEach((g, i) => { const d = targets[i] - g.position.y; if (Math.abs(d) > 0.001) g.position.y += d * Math.min(1, dt * 6); });
     controls.update();
     renderer.render(scene, camera);
   });
