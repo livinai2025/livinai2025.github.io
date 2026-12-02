@@ -99,7 +99,11 @@ async function main() {
   makeUnits(world.buildings, planArea, C);
   makeVillas(world.villas, VILLA_FACTS, C);
   const SAMPLE = !C;
-  const side = (r) => (r.face === 'N' ? 'south' : 'north');
+  const side = (r) => {
+    // Which side of its street the row sits on, after the row's own turn.
+    const [x, z] = S.rotXZ(0, r.face === 'N' ? 1 : -1, 0, 0, ((r.rot || 0) * Math.PI) / 180);
+    return Math.abs(z) >= Math.abs(x) ? (z > 0 ? 'south' : 'north') : (x > 0 ? 'east' : 'west');
+  };
   const facts = (list) => list.filter(([, v]) => v != null && v !== '').map(([k, v, wide]) => `<div${wide ? ' class="wide"' : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
   const m2 = (n) => (n == null ? null : `${Math.round(n)} m²`);
   const priceOf = (u) => (u.status === 'sold' ? 'Sold' : money(u.price));

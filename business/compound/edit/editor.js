@@ -647,6 +647,177 @@ function duplicate() {
   draw(); renderInspector(); saveLayout();
 }
 
+/* ── reading the masterplan with AI ──────────────────────────────────────────
+   The server finds the boundary, gate, buildings, villas, roads, pools, courts and playground
+   (in picture pixels, with a scale). Here that becomes shapes: the plan is turned so the gate is
+   at the bottom (south), villas are grouped into rows facing their street, and every building's
+   lobby faces its nearest road. It is a draft: everything stays editable and Ctrl+Z undoes it. */
+const v2 = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[0], a[1] - b[1]], mul: (a, k) => [a[0] * k, a[1] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1], len: (a) => Math.hypot(a[0], a[1]) };
+const unit = (a) => { const l = v2.len(a) || 1; return [a[0] / l, a[1] / l]; };
+function nearestOnRoads(p, roads) {
+  let best = null;
+  for (const r of roads) for (let i = 0; i < r.pts.length - 1; i++) {
+    const a = r.pts[i], b = r.pts[i + 1], ab = v2.sub(b, a), L2 = v2.dot(ab, ab) || 1;
+    const t = clamp(v2.dot(v2.sub(p, a), ab) / L2, 0, 1), q = v2.add(a, v2.mul(ab, t)), d = v2.len(v2.sub(p, q));
+    if (!best || d < best.d) best = { d, q };
+  }
+  return best;
+}
+/** A 4-corner footprint as centre, width, depth and turn (degrees, width along the first edge). */
+function boxOf(pts) {
+  const c = [pts.reduce((n, p) => n + p[0], 0) / pts.length, pts.reduce((n, p) => n + p[1], 0) / pts.length];
+  const e1 = v2.sub(pts[1], pts[0]), e2 = v2.sub(pts[2], pts[1]);
+  let w = v2.len(e1), d = v2.len(e2), rot = (Math.atan2(e1[1], e1[0]) * 180) / Math.PI;
+  while (rot > 90) rot -= 180; while (rot < -90) rot += 180;
+  if (Math.abs(rot) > 45) { [w, d] = [d, w]; rot += rot > 0 ? -90 : 90; }
+  return { x: r1(c[0]), z: r1(c[1]), w: r1(w), d: r1(d), rot: Math.round(rot) };
+}
+const isBoxy = (pts) => {
+  if (pts.length !== 4) return false;
+  for (let i = 0; i < 4; i++) { const a = unit(v2.sub(pts[(i + 1) % 4], pts[i])), b = unit(v2.sub(pts[(i + 2) % 4], pts[(i + 1) % 4])); if (Math.abs(v2.dot(a, b)) > 0.26) return false; }
+  return true;
+};
+/** The smallest turned rectangle round any outline (rounded pools, odd clubhouses), as boxOf gives it. */
+function fitRect(pts) {
+  if (pts.length === 4 && isBoxy(pts)) return boxOf(pts);
+  let best = null;
+  for (let i = 0; i < pts.length; i++) {
+    const e = unit(v2.sub(pts[(i + 1) % pts.length], pts[i])), f = [-e[1], e[0]];
+    if (!e[0] && !e[1]) continue;
+    const us = pts.map((p) => v2.dot(p, e)), ws = pts.map((p) => v2.dot(p, f));
+    const u0 = Math.min(...us), u1 = Math.max(...us), w0 = Math.min(...ws), w1 = Math.max(...ws), area = (u1 - u0) * (w1 - w0);
+    if (!best || area < best.area - 1e-6) best = { area, corners: [v2.add(v2.mul(e, u0), v2.mul(f, w0)), v2.add(v2.mul(e, u1), v2.mul(f, w0)), v2.add(v2.mul(e, u1), v2.mul(f, w1)), v2.add(v2.mul(e, u0), v2.mul(f, w1))] };
+  }
+  return best ? boxOf(best.corners) : null;
+}
+
+function draftFromDetection(det, mpNow) {
+  const W = det.width, H = det.height, mpp = det.metersPerPixel;
+  // Which side is the gate on? Turn the plan so it is at the bottom.
+  const bpts = det.boundary || [[0, 0], [W, 0], [W, H], [0, H]];
+  const bx0 = Math.min(...bpts.map((p) => p[0])), bx1 = Math.max(...bpts.map((p) => p[0])), by0 = Math.min(...bpts.map((p) => p[1])), by1 = Math.max(...bpts.map((p) => p[1]));
+  let rot = 0;
+  const gate = det.gates?.[0];
+  if (gate) {
+    const dist = { bottom: Math.abs(gate[1] - by1), top: Math.abs(gate[1] - by0), left: Math.abs(gate[0] - bx0), right: Math.abs(gate[0] - bx1) };
+    const side = Object.entries(dist).sort((a, b) => a[1] - b[1])[0][0];
+    rot = { bottom: 0, top: 180, left: -90, right: 90 }[side];
+  }
+  const cx = mpNow?.x ?? 0, cz = mpNow?.z ?? 0, a = (rot * Math.PI) / 180;
+  const toW = ([px, py]) => { const lx = (px - W / 2) * mpp, lz = (py - H / 2) * mpp; return rot2(cx + lx, cz + lz, cx, cz, a).map(r1); };
+  const lay = normaliseLayout(null);
+  lay.masterplan = { ...(mpNow || {}), x: cx, z: cz, w: r1(W * mpp), aspect: H / W, rot, opacity: mpNow?.opacity ?? 0.75 };
+  // Wall round the boundary, gate where the plan has it.
+  const wb = bpts.map(toW);
+  lay.wall = { x0: r1(Math.min(...wb.map((p) => p[0]))), x1: r1(Math.max(...wb.map((p) => p[0]))), z0: r1(Math.min(...wb.map((p) => p[1]))), z1: r1(Math.max(...wb.map((p) => p[1]))) };
+  lay.gate = { x: r1(clamp(gate ? toW(gate)[0] : (lay.wall.x0 + lay.wall.x1) / 2, lay.wall.x0 + 20, lay.wall.x1 - 20)) };
+  lay.roads = det.roads.map((r, i) => ({ id: `r${i + 1}`, pts: r.points.map(toW), w: r1(clamp(r.widthPx * mpp, 5, 30)) })).filter((r) => r.pts.length >= 2);
+  // Buildings and the clubhouse.
+  const sides = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
+  let id = 0, club = null;
+  for (const b of det.buildings) {
+    const pts = b.polygon.map(toW);
+    if (b.kind === 'clubhouse') { const bx = fitRect(pts); if (bx && (!club || bx.w * bx.d > club.w * club.d)) club = bx; continue; }
+    const floors = b.floors || (b.kind === 'tower' ? 14 : b.kind === 'commercial' || b.kind === 'other' ? 2 : 7);
+    const base = { id: ++id, name: b.label || '', floors, tower: b.kind === 'tower', entry: 'S' };
+    if (isBoxy(pts)) {
+      const bx = boxOf(pts);
+      // Lobby on the side nearest a road.
+      let bestSide = 'S', bestD = Infinity;
+      for (const [k, [nx, nz]] of Object.entries(sides)) {
+        const [mx, mz] = rot2(bx.x + (nx * bx.w) / 2, bx.z + (nz * bx.d) / 2, bx.x, bx.z, (bx.rot * Math.PI) / 180);
+        const near = nearestOnRoads([mx, mz], lay.roads);
+        if (near && near.d < bestD) { bestD = near.d; bestSide = k; }
+      }
+      lay.buildings.push({ ...base, ...bx, w: Math.max(6, bx.w), d: Math.max(6, bx.d), entry: bestSide });
+    } else {
+      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+      lay.buildings.push({ ...base, poly: pts, rot: 0, x: r1((Math.min(...xs) + Math.max(...xs)) / 2), z: r1((Math.min(...zs) + Math.max(...zs)) / 2), w: r1(Math.max(6, Math.max(...xs) - Math.min(...xs))), d: r1(Math.max(6, Math.max(...zs) - Math.min(...zs))) });
+    }
+  }
+  if (club) lay.clubhouse = { x: club.x, z: club.z, w: Math.max(14, club.w), d: Math.max(8, club.d), rot: club.rot };
+  // Villas: first find the rows (houses lined up along one of their own edges, close together),
+  // then turn the whole row to face the road most of its houses are next to.
+  const vs = det.villas.map((v) => {
+    const pts = v.polygon.map(toW), c = [pts.reduce((n, p) => n + p[0], 0) / pts.length, pts.reduce((n, p) => n + p[1], 0) / pts.length];
+    const e = pts.length >= 3 ? unit(v2.sub(pts[1], pts[0])) : [1, 0];
+    return { c, axes: [e, [-e[1], e[0]]], type: v.type };
+  });
+  const grow = (seed, t, free) => {
+    const n = [-t[1], t[0]], items = [seed];
+    for (let added = true; added;) {
+      added = false;
+      for (const u of free) {
+        if (items.includes(u) || Math.abs(v2.dot(v2.sub(u.c, seed.c), n)) >= 7) continue;
+        if (Math.max(Math.abs(v2.dot(u.axes[0], t)), Math.abs(v2.dot(u.axes[1], t))) < 0.97) continue;
+        if (items.some((o) => v2.len(v2.sub(o.c, u.c)) < 40)) { items.push(u); added = true; }
+      }
+    }
+    return items;
+  };
+  const rows = [], free = new Set(vs);
+  for (const v of vs) {
+    if (!free.has(v)) continue;
+    const opts = v.axes.map((t) => ({ t, items: grow(v, t, free) })).sort((p, q) => q.items.length - p.items.length);
+    let { t, items } = opts[0];
+    // Which side is the street? Vote: each house looks at its nearest road.
+    let vote = [0, 0];
+    for (const o of items) { const near = nearestOnRoads(o.c, lay.roads); if (near && near.d > 0.5) vote = v2.add(vote, v2.mul(unit(v2.sub(o.c, near.q)), 1 / (1 + near.d / 20))); }
+    if (items.length === 1) {
+      // A house on its own: its row runs along the edge that faces away from the road.
+      const a0 = Math.abs(v2.dot(vote, v.axes[0])), a1 = Math.abs(v2.dot(vote, v.axes[1]));
+      t = a0 > a1 ? v.axes[1] : v.axes[0];
+    }
+    let n = [-t[1], t[0]];
+    if (v2.dot(vote, n) < 0 || (!vote[0] && !vote[1] && n[1] < 0)) n = v2.mul(n, -1);
+    items.forEach((o) => free.delete(o));
+    rows.push({ n, items });
+  }
+  rows.forEach((row, i) => {
+    const n = row.n, t = [-n[1], n[0]];
+    const ss = row.items.map((o) => v2.dot(o.c, t)).sort((p, q) => p - q), dd = row.items.map((o) => v2.dot(o.c, n));
+    const gaps = ss.slice(1).map((s2, k) => s2 - ss[k]).filter((g) => g > 1);
+    const count = row.items.length, lot = Math.max(MIN_LOT, gaps.length ? gaps.sort((p, q) => p - q)[Math.floor(gaps.length / 2)] : 18);
+    const L = Math.max(count * MIN_LOT, ss[ss.length - 1] - ss[0] + lot);
+    const sMid = (ss[0] + ss[ss.length - 1]) / 2, dMid = dd.reduce((p, q) => p + q, 0) / dd.length;
+    // The row's own frame: x along the street (t), z away from it (n) means doors face north.
+    const turn = Math.atan2(t[1], t[0]);
+    const zAxis = [-Math.sin(turn), Math.cos(turn)];
+    const face = v2.dot(n, zAxis) > 0 ? 'N' : 'S';
+    const mid = v2.add(v2.mul(t, sMid), v2.mul(n, dMid));
+    const P = v2.add(mid, v2.mul(zAxis, face === 'N' ? 5 : -5));
+    const D = 32, rid = String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : '');
+    lay.villaRows.push({ id: rid, street: `${rid} Street`, face, front: r1(face === 'N' ? P[1] - D / 2 : P[1] + D / 2), back: r1(face === 'N' ? P[1] + D / 2 : P[1] - D / 2), spans: [[r1(P[0] - L / 2), r1(P[0] + L / 2)]], setback: 5.5, pool: false, type: '', count, rot: Math.round((turn * 180) / Math.PI) });
+  });
+  // Pools, courts and the playground.
+  lay.pools = det.pools.map((pp) => fitRect(pp.map(toW))).filter(Boolean).map((b) => ({ ...b, w: Math.max(3, b.w), d: Math.max(3, b.d) }));
+  lay.courts = det.courts.map((pp) => fitRect(pp.map(toW))).filter(Boolean).map((b) => { const hw = clamp(b.w, 8, 40) / 2, hd = clamp(b.d, 8, 40) / 2; return { x0: r1(b.x - hw), x1: r1(b.x + hw), z0: r1(b.z - hd), z1: r1(b.z + hd) }; });
+  if (det.playgrounds[0]) { const pts = det.playgrounds[0].map(toW), xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]); lay.playground = { x0: r1(Math.min(...xs)), x1: r1(Math.max(Math.min(...xs) + 12, Math.max(...xs))), z0: r1(Math.min(...zs)), z1: r1(Math.max(Math.min(...zs) + 10, Math.max(...zs))) }; }
+  return { lay, rows: rows.length, villas: vs.length };
+}
+
+async function readWithAi() {
+  const mp = L()?.masterplan;
+  if (!mp) { say('Upload your masterplan first.'); return; }
+  const drawn = L().buildings.length + L().villaRows.length + L().roads.length;
+  if (drawn && !confirm('Replace your drawing with what the AI finds on the masterplan? You can undo it with Ctrl+Z.')) return;
+  await flushSave().catch(() => {});
+  const veil = document.createElement('div'); veil.className = 'busy-veil';
+  veil.innerHTML = '<div style="text-align:center;max-width:360px"><div class="spin"></div><p><b>Reading your masterplan…</b><br>Finding buildings, villas, roads and pools. This takes about a minute.</p></div>';
+  board.appendChild(veil);
+  try {
+    const { detection } = await api(`/compounds/${ID}/read-masterplan`, { method: 'POST', body: {} });
+    const { lay, rows, villas } = draftFromDetection(detection, mp);
+    mark();
+    S.layout = lay; S.sel = null;
+    pruneUnits(); fit(); renderInspector(); saveLayout();
+    const wide = Math.round(detection.width * detection.metersPerPixel);
+    say(`Found ${lay.buildings.length} buildings, ${villas} villas in ${rows} rows and ${lay.roads.length} roads. Scale ${detection.scaleSource === 'estimate' ? 'estimated' : `from the ${detection.scaleSource}`}: the plan is ${wide} m wide. Check each shape and drag to fix it. Ctrl+Z undoes all of it.`, 12000);
+    if (detection.scaleSource === 'estimate') setTimeout(() => say('The scale is an estimate. Use "Set the scale" with two points you know to make every size exact.', 9000), 12500);
+  } catch (e) { say(e.message, 8000); }
+  finally { veil.remove(); }
+}
+
 /* ── the developer's own 3D models ─────────────────────────────────────────
    A model is uploaded once (importer.js) and can be used on any building, villa type or the
    clubhouse. `target` says where: "building.3", "clubhouse", "villaType.0". */
@@ -738,6 +909,8 @@ function siteInspector() {
         <label class="check"><input type="checkbox" data-f="mp.ground" ${mp.ground ? 'checked' : ''}>Use it as the ground in 3D (your own gardens, paving and roads)</label>
         ${mp.ground ? `<label class="check"><input type="checkbox" data-f="mp.trees" ${mp.trees !== false ? 'checked' : ''}>Add 3D trees on the lawns</label>` : ''}
       </div>
+      <div class="acts"><button class="btn sm primary" type="button" data-act="readai">Read it with AI</button></div>
+      <p class="keys">AI finds the buildings, villas, roads, pools and scale for you, as a draft to check.</p>
       <div class="acts"><button class="btn sm" type="button" data-act="measure">Set the scale</button><button class="btn sm" type="button" data-act="mpmove">Move it</button><button class="btn sm" type="button" data-act="upload">Replace</button><button class="btn sm danger" type="button" data-act="mpremove">Remove</button></div>
       <p class="keys">Set the scale: click two points you know the distance between, like the ends of a road, then type the real metres.</p>`
       : `<p class="keys">Upload your masterplan to trace over it. A picture or a PDF.</p><div class="acts"><button class="btn sm primary" type="button" data-act="upload">Upload masterplan</button></div>`}
@@ -841,6 +1014,7 @@ $('#insp').addEventListener('click', (e) => {
   else if (act === 'dup') duplicate();
   else if (act === 'upload') $('#mpFile').click();
   else if (act === 'measure') setTool('measure');
+  else if (act === 'readai') readWithAi();
   else if (act === 'mpmove') setTool('masterplan');
   else if (act === 'mpremove') { if (confirm('Remove the masterplan picture? Your drawing stays.')) { mark(); L().masterplan = null; draw(); renderInspector(); saveLayout(); } }
 });
@@ -898,6 +1072,7 @@ $('#mpFile').addEventListener('change', async () => {
     if (drawn) { lay.masterplan.x = (lay.wall.x0 + lay.wall.x1) / 2; lay.masterplan.z = (lay.wall.z0 + lay.wall.z1) / 2; }
     $('#start').hidden = true;
     fit(); renderInspector(); saveLayout();
+    if (!drawn && confirm('Masterplan added. Let AI read it now and draw the buildings, villas and roads for you? It takes about a minute.')) { readWithAi(); return; }
     say('Masterplan added. Use "Set the scale" for exact metres, then drag the wall to your boundary.', 6000);
   } catch (e) { say(e.message, 6000); }
   finally { veil.remove(); }
