@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=9';
-import * as S from './site.js?v=9';
-import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=9';
-import { planSVG, totalArea } from './plan.js?v=9';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=9';
+import { buildWorld } from './world.js?v=10';
+import * as S from './site.js?v=10';
+import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=10';
+import { planSVG, totalArea } from './plan.js?v=10';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=10';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -211,7 +211,7 @@ async function main() {
 
   function viewBuilding(b, dur = 1.5) {
     // A three-quarter view of the lobby side.
-    const [nx, nz] = S.sideNormal[b.entry];
+    const { nx, nz } = S.entryPoint(b);
     const ang = Math.atan2(nx, nz) + 0.62;
     const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
     const dist = Math.max(b.H, b.w, b.d) * 1.45 + 34;
@@ -219,19 +219,23 @@ async function main() {
     const pos = target.clone().addScaledVector(dir, dist).setY(b.H * 0.4 + dist * 0.42);
     flyTo(pos, target, dur);
   }
+  // Villas may sit in a turned row: views are worked out in the row's own frame, then turned.
+  const turnVec = (v, x, z) => S.rotXZ(x, z, 0, 0, v.rot || 0);
   function viewVilla(v, dur = 1.4) {
     const [, nz] = S.sideNormal[v.face];
-    const target = new THREE.Vector3(v.x, 4, v.z);
-    const pos = target.clone().add(new THREE.Vector3(14, 22, nz * 34));
-    flyTo(pos, target, dur);
+    const target = new THREE.Vector3(v.wx ?? v.x, 4, v.wz ?? v.z);
+    const [ox, oz] = turnVec(v, 14, nz * 34);
+    flyTo(target.clone().add(new THREE.Vector3(ox, 22, oz)), target, dur);
   }
   function viewRow(r, dur = 1.5) {
     const list = rowVillas(r);
     const x0 = Math.min(...list.map((v) => v.x)), x1 = Math.max(...list.map((v) => v.x));
     const [, nz] = S.sideNormal[list[0].face];
-    const target = new THREE.Vector3((x0 + x1) / 2, 2, list[0].z);
+    const [tx, tz] = S.villaPoint(list[0], (x0 + x1) / 2, list[0].z);
+    const target = new THREE.Vector3(tx, 2, tz);
     const span = x1 - x0 + 30;
-    flyTo(target.clone().add(new THREE.Vector3(span * 0.15, span * 0.5, nz * span * 0.7)), target, dur);
+    const [ox, oz] = turnVec(list[0], span * 0.15, nz * span * 0.7);
+    flyTo(target.clone().add(new THREE.Vector3(ox, span * 0.5, oz)), target, dur);
   }
   function viewUnit(b, u) {
     const box = unitBox(b, u);
@@ -251,7 +255,8 @@ async function main() {
   const villaBox = (v, f = null) => {
     const r = S.villaRect(v, -0.4, -1.8, S.VILLA_W + 0.4, S.VILLA_D + 0.4);
     const y0 = f == null ? 0 : S.VILLA_LEVELS[f] - 0.1, y1 = f == null ? v.H + 0.6 : S.VILLA_LEVELS[f] + (f === 2 ? 3.0 : 2.95);
-    return { x: (r.x0 + r.x1) / 2, y: (y0 + y1) / 2, z: (r.z0 + r.z1) / 2, sx: r.x1 - r.x0 + (f == null ? 0.4 : 1.2), sy: y1 - y0, sz: r.z1 - r.z0 + (f == null ? 0.4 : 1.2) };
+    const [x, z] = S.villaPoint(v, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+    return { x, y: (y0 + y1) / 2, z, a: v.rot || 0, sx: r.x1 - r.x0 + (f == null ? 0.4 : 1.2), sy: y1 - y0, sz: r.z1 - r.z0 + (f == null ? 0.4 : 1.2) };
   };
   function updateHighlights() {
     const v = state.villa && villaById.get(state.villa);
@@ -263,8 +268,8 @@ async function main() {
       return;
     }
     const b = state.building && byId.get(state.building);
-    world.highlight('building', b ? { x: b.x, y: (b.H + 1.3) / 2, z: b.z, sx: b.w + 1.4, sy: b.H + 1.3, sz: b.d + 1.4 } : null);
-    world.highlight('floor', b && state.floor != null ? { x: b.x, y: state.floor * S.FLOOR_H + S.FLOOR_H / 2, z: b.z, sx: b.w + 3.6, sy: S.FLOOR_H - 0.1, sz: b.d + 3.6 } : null);
+    world.highlight('building', b ? { x: b.x, y: (b.H + 1.3) / 2, z: b.z, a: b.a || 0, sx: b.w + 1.4, sy: b.H + 1.3, sz: b.d + 1.4 } : null);
+    world.highlight('floor', b && state.floor != null ? { x: b.x, y: state.floor * S.FLOOR_H + S.FLOOR_H / 2, z: b.z, a: b.a || 0, sx: b.w + 3.6, sy: S.FLOOR_H - 0.1, sz: b.d + 3.6 } : null);
     const u = b && state.unit && b.units.find((x) => x.id === state.unit);
     world.highlight('unit', u ? unitBox(b, u) : null);
     pins.forEach((p, id) => p.classList.toggle('on', id === `b-${state.building}`));
@@ -642,7 +647,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=9');
+    const { openDollhouse } = await import('./dollhouse.js?v=10');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -676,7 +681,8 @@ async function main() {
     ...S.VILLA_ROWS.map((r) => {
       const list = rowVillas(r.id), x0 = Math.min(...list.map((v) => v.x)), x1 = Math.max(...list.map((v) => v.x));
       if (!list.length) return null;
-      return { key: `row-${r.id}`, x: (x0 + x1) / 2, y: 13, z: list[0].z, label: r.id, villa: true, units: list, aria: `Villas on ${r.street}`, go: () => selectRow(r.id), hover: (on) => hoverVillas(on ? r.id : null) };
+      const [px, pz] = S.villaPoint(list[0], (x0 + x1) / 2, list[0].z);
+      return { key: `row-${r.id}`, x: px, y: 13, z: pz, label: r.id, villa: true, units: list, aria: `Villas on ${r.street}`, go: () => selectRow(r.id), hover: (on) => hoverVillas(on ? r.id : null) };
     }).filter(Boolean),
   ];
   for (const it of pinItems) {
@@ -801,7 +807,11 @@ async function main() {
   const blocked = (x, z) => {
     const G = S.GROUND;
     if (x < G.x0 + 2 || x > G.x1 - 2 || z < G.z0 + 2 || z > G.z1 - 2) return true;
-    return world.colliders.some((c) => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R);
+    return world.colliders.some((c) => {
+      if (c.poly) return x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && S.inBuildingFoot({ poly: c.poly }, x, z, R + 0.6);
+      const [lx, lz] = c.a ? S.unrotXZ(x, z, c.px, c.pz, c.a) : [x, z];
+      return lx > c.x0 - R && lx < c.x1 + R && lz > c.z0 - R && lz < c.z1 + R;
+    });
   };
   function move(dx, dz) {
     let moved = false;

@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as T from './tex.js?v=9';
-import * as S from './site.js?v=9';
-import { VILLA_FLOORS } from './villa-plan.js?v=9';
+import * as T from './tex.js?v=10';
+import * as S from './site.js?v=10';
+import { VILLA_FLOORS } from './villa-plan.js?v=10';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -25,8 +25,19 @@ function worldUV(g, s) {
 }
 
 class Parts {
-  constructor() { this.map = new Map(); }
-  add(key, g) { let a = this.map.get(key); if (!a) this.map.set(key, (a = [])); a.push(g); return g; }
+  constructor() { this.map = new Map(); this.frame = null; }
+  /** Pieces added while `frame` is set are moved by it (used to turn a building or a villa row). */
+  add(key, g) { if (this.frame) g.applyMatrix4(this.frame); let a = this.map.get(key); if (!a) this.map.set(key, (a = [])); a.push(g); return g; }
+  /** Add pieces with `draw()` as if unturned, turned about (cx, cz) by `a` radians (clockwise on the plan). */
+  turned(cx, cz, a, draw) {
+    if (!a) return draw();
+    const prev = this.frame;
+    this.frame = new THREE.Matrix4().makeTranslation(cx, 0, cz)
+      .multiply(new THREE.Matrix4().makeRotationY(-a))
+      .multiply(new THREE.Matrix4().makeTranslation(-cx, 0, -cz));
+    if (prev) this.frame.premultiply(prev);
+    try { return draw(); } finally { this.frame = prev; }
+  }
   box(key, cx, cy, cz, sx, sy, sz, uv = 0) {
     const g = new THREE.BoxGeometry(sx, sy, sz);
     g.translate(cx, cy, cz);
@@ -146,13 +157,16 @@ const MASK = {
 
 function paintGround(q, trees, mask) {
   const G = S.GROUND, W = G.x1 - G.x0, H = G.z1 - G.z0;
-  const draw = (ppm, palette, extra) => {
+  const draw = (ppm, palette, extra, shade) => {
     const c = T.canvas(Math.round(W * ppm), Math.round(H * ppm));
     const ctx = c.getContext('2d');
     ctx.setTransform(ppm, 0, 0, ppm, -G.x0 * ppm, -G.z0 * ppm);
     const paint = (k) => palette[k];
-    if (extra) paint.markings = (ctx2) => extra(ctx2, ppm);
+    if (extra) paint.markings = (ctx2) => { extra(ctx2, ppm); shade?.(ctx2, ppm); };
+    // The colour picture may be the developer's masterplan (site.js); shadows still go on it.
+    if (shade) { paint.photo = true; paint.shade = (ctx2) => shade(ctx2, ppm); }
     S.drawLayout(ctx, paint);
+    if (paint.photo && S.MASTERPLAN && S.GROUND_PHOTO) shade?.(ctx, ppm);
     return c;
   };
   const color = draw(q.groundPPM, SURFACE, (ctx, ppm) => {
@@ -169,14 +183,18 @@ function paintGround(q, trees, mask) {
       ctx.moveTo(cx, cz - 6.95); ctx.lineTo(cx, cz + 6.95);
       ctx.stroke();
     }
+  }, (ctx, ppm) => {
     // Soft contact shadow (ambient occlusion) round buildings, walls and big objects.
     ctx.save();
     ctx.fillStyle = 'rgb(40,34,26)';
     ctx.shadowColor = 'rgba(30,24,16,0.5)';
     ctx.shadowBlur = 3.2 * ppm;
-    for (const b of S.BUILDINGS) ctx.fillRect(b.x - b.w / 2 - 0.3, b.z - b.d / 2 - 0.3, b.w + 0.6, b.d + 0.6);
+    for (const b of S.BUILDINGS) {
+      if (b.poly) { ctx.beginPath(); b.poly.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z))); ctx.closePath(); ctx.fill(); }
+      else S.turned(ctx, b.x, b.z, b.a, () => ctx.fillRect(b.x - b.w / 2 - 0.3, b.z - b.d / 2 - 0.3, b.w + 0.6, b.d + 0.6));
+    }
     const cl = S.CLUBHOUSE;
-    if (cl) ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
+    if (cl) S.turned(ctx, cl.x, cl.z, cl.a, () => ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d));
     ctx.shadowBlur = 1.2 * ppm;
     ctx.fillRect(S.WALL.x0 - 0.2, S.WALL.z0 - 0.2, S.WALL.x1 - S.WALL.x0 + 0.4, 0.4);
     ctx.fillRect(S.WALL.x0 - 0.2, S.WALL.z0, 0.4, S.WALL.z1 - S.WALL.z0);
@@ -197,6 +215,8 @@ function paintGround(q, trees, mask) {
     }
     ctx.restore();
   });
+  // On the developer's masterplan the ground keeps its own look: no grass or asphalt grain over it.
+  if (S.MASTERPLAN && S.GROUND_PHOTO) { const blank = T.canvas(4, 4); return { color, mask: blank }; }
   return { color, mask };
 }
 
@@ -234,6 +254,12 @@ function detailShader(mat, { mask, detail, ground = true }) {
 
 /** Corner radius of a drawn pool. */
 const poolR = (p) => Math.min(2.5, p.w / 4, p.d / 4);
+/** A drawn pool's outline (grown by `grow`), turned. Shape space is (x, -z). */
+function poolShape(p, grow = 0) {
+  const base = roundedRectShape(p.x, p.z, p.w + grow * 2, p.d + grow * 2, poolR(p) + grow);
+  if (!p.a) return base;
+  return new THREE.Shape(base.getPoints(12).map((v) => { const [x, z] = S.rotXZ(v.x, -v.y, p.x, p.z, p.a); return new THREE.Vector2(x, -z); }));
+}
 
 function makeGround(q, M, trees, detail, maskCanvas) {
   const G = S.GROUND, W = G.x1 - G.x0, H = G.z1 - G.z0;
@@ -246,7 +272,7 @@ function makeGround(q, M, trees, detail, maskCanvas) {
   // Ground with holes for the two pools.
   const shape = new THREE.Shape();
   shape.moveTo(G.x0, -G.z0); shape.lineTo(G.x0, -G.z1); shape.lineTo(G.x1, -G.z1); shape.lineTo(G.x1, -G.z0); shape.closePath();
-  if (S.CUSTOM) for (const p of S.POOLS) shape.holes.push(toPath(roundedRectShape(p.x, p.z, p.w, p.d, poolR(p))));
+  if (S.CUSTOM) for (const p of S.POOLS) shape.holes.push(toPath(poolShape(p)));
   else {
     const pool = roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r);
     const kids = circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r);
@@ -396,6 +422,80 @@ function addBuilding(P, b, rand) {
   b.H = H;
 }
 
+/**
+ * A building of any shape, from the outline the developer drew: the walls rise from the outline,
+ * with floor bands, windows and balconies along every wall, a parapet and a roof room.
+ */
+function addPolyBuilding(P, b, rand) {
+  const pts = b.poly, floors = b.floors, H = floors * FH;
+  const plaster = b.tower || b.id % 2 === 0 ? 'plasterB' : 'plasterA';
+  // The mass: the outline pushed up to the roof (shape space is x, -z).
+  const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const mass = new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false });
+  mass.rotateX(-Math.PI / 2);
+  P.add(plaster, worldUV(mass, 3));
+  const roof = new THREE.ShapeGeometry(shape); roof.rotateX(-Math.PI / 2); roof.translate(0, H + 0.03, 0);
+  P.add('roof', worldUV(roof, 4));
+  // Which side of each wall is outside.
+  const area = pts.reduce((n, p, i) => { const q = pts[(i + 1) % pts.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const outSign = area > 0 ? -1 : 1;
+  let longest = 0, lobbyWall = 0;
+  pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > longest) { longest = L; lobbyWall = i; } });
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (L < 1.5) return;
+    // x along the wall, chosen so (x, up, out) is right-handed and nothing is built mirrored.
+    const ux = ((q[0] - p[0]) / L) * outSign, uz = ((q[1] - p[1]) / L) * outSign;
+    const nx = -uz, nz = ux;
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+    // Build this wall in its own frame (x along the wall, z out of it), then place it.
+    const prev = P.frame;
+    P.frame = new THREE.Matrix4().makeBasis(new THREE.Vector3(ux, 0, uz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, nz)).setPosition(mx, 0, mz);
+    try {
+      P.box('trim', 0, H + 0.6, -0.14, L + 0.1, 1.2, 0.28);
+      P.box('stone', 0, 0.35, 0.05, L + 0.2, 0.7, 0.12, 2.4);
+      for (let f = 1; f <= floors; f++) P.box('trim', 0, f * FH - 0.12, 0.08, L + 0.2, 0.26, 0.16);
+      const usable = L - 1.6;
+      if (usable < 1.2) return;
+      const bays = Math.max(1, Math.round(usable / 4.2)), bw = usable / bays, long = L >= 18 || b.tower, mid = Math.floor(bays / 2);
+      for (let f = 0; f < floors; f++) {
+        const y0 = f * FH;
+        for (let k = 0; k < bays; k++) {
+          const t = -usable / 2 + bw * (k + 0.5), lit = rand() < 0.42 ? 'glassLit' : 'glass';
+          if (f === 0 && i === lobbyWall && k === mid) {
+            const dw = Math.min(bw - 0.4, 3.4);
+            P.box('frame', t, 1.45, 0.04, dw + 0.16, 2.9, 0.1);
+            P.box('glassLit', t, 1.4, 0.09, dw, 2.75, 0.06);
+            P.box('trim', t, 2.95, 1.4, dw + 2.4, 0.5, 2.8);
+            P.box('wood', t, 2.69, 1.4, dw + 2.2, 0.03, 2.6);
+            b.sign = { x: mx + ux * t + nx * 2.82, z: mz + uz * t + nz * 2.82, y: 2.95, nx, nz, w: dw + 2.2 };
+            continue;
+          }
+          if (f >= 1 && long && k % 2 === 0 && bw > 2.4) {
+            const bl = bw - 0.3;
+            P.box('trim', t, y0 - 0.05, 0.78, bl, 0.24, 1.55);
+            P.box('rail', t, y0 + 0.6, 1.5, bl - 0.1, 1.05, 0.03);
+            P.box('metal', t, y0 + 1.13, 1.5, bl - 0.1, 0.05, 0.07);
+            P.box('frame', t, y0 + 1.32, 0.04, bw - 0.96, 2.5, 0.1);
+            P.box(lit, t, y0 + 1.3, 0.08, bw - 1.1, 2.36, 0.06);
+          } else {
+            const ww = Math.min(long ? 1.9 : 1.5, bw - 0.5), wh = 1.95;
+            if (ww < 0.6) continue;
+            P.box('frame', t, y0 + 0.9 + wh / 2, 0.04, ww + 0.14, wh + 0.14, 0.1);
+            P.box(lit, t, y0 + 0.9 + wh / 2, 0.08, ww, wh, 0.06);
+            P.box('trim', t, y0 + 0.86, 0.12, ww + 0.3, 0.07, 0.28);
+          }
+        }
+      }
+    } finally { P.frame = prev; }
+  });
+  // Stair and lift room on the roof, near the middle of the outline.
+  const cx = b.x, cz = b.z;
+  if (S.inPoly(cx, cz, pts)) { P.box(plaster, cx, H + 1.7, cz, Math.min(7, b.w - 5), 3.4, Math.min(4.6, b.d - 5), 3); P.box('trim', cx, H + 3.45, cz, Math.min(7, b.w - 5) + 0.3, 0.12, Math.min(4.6, b.d - 5) + 0.3); }
+  b.H = H;
+}
+
 /* ── villas ───────────────────────────────────────────────────────────── */
 
 /** A box given in villa plan coordinates (px across, pz back to front) and heights. */
@@ -539,9 +639,8 @@ function addPools(group, M) {
   };
   if (S.CUSTOM) {
     for (const p of S.POOLS) {
-      const r = poolR(p);
-      basin(roundedRectShape(p.x, p.z, p.w, p.d, r), Math.min(p.w, p.d) < 6 ? 0.6 : 1.6);
-      coping(roundedRectShape(p.x, p.z, p.w + 1, p.d + 1, r + 0.5), roundedRectShape(p.x, p.z, p.w, p.d, r));
+      basin(poolShape(p), Math.min(p.w, p.d) < 6 ? 0.6 : 1.6);
+      coping(poolShape(p, 0.5), poolShape(p));
     }
     return;
   }
@@ -561,12 +660,12 @@ function addCustomParkThings(P) {
   };
   for (const p of S.POOLS) {
     if (p.w < 8) continue;
-    for (let x = p.x - p.w / 2 + 1.2; x <= p.x + p.w / 2 - 1.2; x += 2.4) lounger(x, p.z - p.d / 2 - 2.1, -1);
+    P.turned(p.x, p.z, p.a, () => { for (let x = p.x - p.w / 2 + 1.2; x <= p.x + p.w / 2 - 1.2; x += 2.4) lounger(x, p.z - p.d / 2 - 2.1, -1);
     for (let x = p.x - p.w / 2 + 2; x <= p.x + p.w / 2 - 2; x += 4.8) {
       P.box('metal', x, 1.2, p.z - p.d / 2 - 3, 0.05, 2.4, 0.05);
       const top = new THREE.ConeGeometry(1.5, 0.45, 8); top.translate(x, 2.45, p.z - p.d / 2 - 3);
       P.add('fabric', top);
-    }
+    } });
   }
   for (const c of S.COURTS) {
     const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, L = c.z1 - c.z0, Wd = c.x1 - c.x0;
@@ -822,13 +921,13 @@ function planPlanting(maskCanvas, q, rand) {
     return [md[i], md[i + 1], md[i + 2]];
   };
   const isGrass = (x, z, r = 0) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => at(x + a, z + b)[2] > 200);
-  const inBuilding = (x, z, m = 0) => S.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m)
-    || S.VILLAS.some((v) => x > v.lot.x0 - 0.5 && x < v.lot.x1 + 0.5 && z > Math.min(v.lot.front, v.lot.back) - 0.5 && z < Math.max(v.lot.front, v.lot.back) + 0.5);
+  const inBuilding = (x, z, m = 0) => S.BUILDINGS.some((b) => S.inBuildingFoot(b, x, z, m))
+    || S.VILLAS.some((v) => { const [lx, lz] = S.unrotXZ(x, z, v.pivot.x, v.pivot.z, v.rot); return lx > v.lot.x0 - 0.5 && lx < v.lot.x1 + 0.5 && lz > Math.min(v.lot.front, v.lot.back) - 0.5 && lz < Math.max(v.lot.front, v.lot.back) + 0.5; });
   const inRect = (x, z, r, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
   const poolRect = (p) => ({ x0: p.x - p.w / 2 - 4, x1: p.x + p.w / 2 + 4, z0: p.z - p.d / 2 - 4, z1: p.z + p.d / 2 + 4 });
   const busy = (x, z, m) => inBuilding(x, z, m) || (S.POOL_DECK && inRect(x, z, S.POOL_DECK, 1)) || S.COURTS.some((c) => inRect(x, z, c, 1.5)) || (S.PLAYGROUND && inRect(x, z, S.PLAYGROUND, 1))
-    || S.POOLS.some((p) => inRect(x, z, poolRect(p), 1))
-    || (S.CLUBHOUSE && Math.abs(x - S.CLUBHOUSE.x) < S.CLUBHOUSE.w / 2 + 4 && Math.abs(z - S.CLUBHOUSE.z) < S.CLUBHOUSE.d / 2 + 4)
+    || S.POOLS.some((p) => S.inTurnedRect(x, z, p.x, p.z, p.w / 2 + 4, p.d / 2 + 4, p.a, 1))
+    || (S.CLUBHOUSE && S.inTurnedRect(x, z, S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.w / 2 + 4, S.CLUBHOUSE.d / 2 + 4, S.CLUBHOUSE.a))
     || (S.ROUNDABOUT && Math.hypot(x - S.ROUNDABOUT.x, z - S.ROUNDABOUT.z) < S.ROUNDABOUT.r + 6);
   const gx = S.GATE.x || 0, gz = S.GATE.z;
 
@@ -879,6 +978,9 @@ function planPlanting(maskCanvas, q, rand) {
   // Villa gardens: hedges on the lot lines, a tree out front and one in the back garden, the family car.
   for (const v of S.VILLAS) {
     const L = S.villaLot(v);
+    // Everything here is placed on the villa's own (unturned) lot, then turned with its row.
+    const at = (o) => { const [x, z] = S.villaPoint(v, o.x, o.z); o.x = x; o.z = z; if (o.rot != null && v.rot) o.rot -= v.rot; return o; };
+    const shrubs0 = shrubs.length, flowers0 = flowers.length, cars0 = cars.length, broad0 = broad.length, palms0 = palms.length, placed0 = placed.length;
     const zf = v.lot.front, zb = v.lot.back, dz = Math.sign(zb - zf);
     for (const x of [v.lot.x0 + 0.5, v.lot.x1 - 0.5]) {
       for (let z = zf + dz * 0.8; dz > 0 ? z < zb - 0.4 : z > zb + 0.4; z += dz * 1.1) shrubs.push({ x: x + (rand() - 0.5) * 0.2, z, rot: rand() * 6.28, s: 1.25 + rand() * 0.3, sy: 1.6 });
@@ -893,6 +995,7 @@ function planPlanting(maskCanvas, q, rand) {
       const [cx, cz] = S.villaToWorld(v, (L.drive.px0 + L.drive.px1) / 2, S.VILLA_D + 2.6);
       cars.push({ x: cx, z: cz, rot: Math.PI / 2 + (rand() < 0.5 ? Math.PI : 0) });
     }
+    if (v.rot) for (const [list, from] of [[shrubs, shrubs0], [flowers, flowers0], [cars, cars0], [broad, broad0], [palms, palms0], [placed, placed0]]) for (let k = from; k < list.length; k++) if (list !== placed || !list[k].moved) { at(list[k]); list[k].moved = true; }
   }
   // Tall palms down the boulevard median, and round the roundabout.
   if (!S.CUSTOM) for (let z = 52; z < 205; z += 9) if (Math.abs(z - 110) > 7) addPalm(0, z, 1.25 + rand() * 0.25, true);
@@ -912,7 +1015,8 @@ function planPlanting(maskCanvas, q, rand) {
       const D = poolRect(p);
       for (let x = D.x0; x <= D.x1; x += 7) for (const z of [D.z0 - 1.5, D.z1 + 1.5]) if (isGrass(x, z, 0.8) && free(x, z, 4)) addPalm(x, z);
     }
-    const area = (W.x1 - W.x0) * (W.z1 - W.z0);
+    // On the developer's own masterplan, 3D trees are optional (it often has its own planting).
+    const area = S.MASTERPLAN && S.MASTERPLAN.trees === false ? 0 : (W.x1 - W.x0) * (W.z1 - W.z0);
     for (const [n, tree] of [[area / 420, true], [area / 260, false]]) {
       let tries = 0, made = 0;
       while (made < n * q.trees && tries++ < n * 12) {
@@ -953,8 +1057,20 @@ function planPlanting(maskCanvas, q, rand) {
   for (const b of S.BUILDINGS) {
     const m = 4.3;
     const ring = [];
-    for (let t = -b.w / 2 - 1; t <= b.w / 2 + 1; t += 1.5) ring.push([b.x + t, b.z - b.d / 2 - m], [b.x + t, b.z + b.d / 2 + m]);
-    for (let t = -b.d / 2 - 1; t <= b.d / 2 + 1; t += 1.5) ring.push([b.x - b.w / 2 - m, b.z + t], [b.x + b.w / 2 + m, b.z + t]);
+    if (b.poly) {
+      // Along each wall of a drawn outline, just outside the paving.
+      const area = b.poly.reduce((n, p, i) => { const q = b.poly[(i + 1) % b.poly.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
+      const out = area > 0 ? -1 : 1;
+      b.poly.forEach((p, i) => {
+        const q = b.poly[(i + 1) % b.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        const ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, nx = -uz * out, nz = ux * out;
+        for (let t = 0; t <= L; t += 1.5) ring.push([p[0] + ux * t + nx * m, p[1] + uz * t + nz * m]);
+      });
+    } else {
+      for (let t = -b.w / 2 - 1; t <= b.w / 2 + 1; t += 1.5) ring.push([b.x + t, b.z - b.d / 2 - m], [b.x + t, b.z + b.d / 2 + m]);
+      for (let t = -b.d / 2 - 1; t <= b.d / 2 + 1; t += 1.5) ring.push([b.x - b.w / 2 - m, b.z + t], [b.x + b.w / 2 + m, b.z + t]);
+      if (b.a) ring.forEach((pt, i) => { ring[i] = S.rotXZ(pt[0], pt[1], b.x, b.z, b.a); });
+    }
     for (const [x, z] of ring) if (isGrass(x, z, 0.5)) (rand() < 0.16 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.9 + rand() * 0.5 });
   }
   if (!S.CUSTOM) {
@@ -1071,6 +1187,12 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     ctx.setTransform(q.maskPPM, 0, 0, q.maskPPM, -G.x0 * q.maskPPM, -G.z0 * q.maskPPM);
     S.drawLayout(ctx, (k) => MASK[k]);
   }
+  // The developer's masterplan picture as the ground (when chosen): load it before painting.
+  if (S.MASTERPLAN) {
+    progress('Laying your masterplan…', 0.18);
+    const img = await new Promise((resolve) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => resolve(i); i.onerror = () => resolve(null); i.src = S.MASTERPLAN.url; });
+    S.setGroundPhoto(img);
+  }
   const plan = planPlanting(maskOnly, q, rand);
   progress('Painting the ground…', 0.25);
   await tick();
@@ -1081,10 +1203,18 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   await tick();
   const P = new Parts();
   const buildings = S.BUILDINGS.map((b) => ({ ...b }));
-  for (const b of buildings) addBuilding(P, b, rand);
+  for (const b of buildings) {
+    if (b.poly) { addPolyBuilding(P, b, rand); continue; }
+    P.turned(b.x, b.z, b.a, () => addBuilding(P, b, rand));
+    if (b.a) {
+      // The sign and balcony plants were placed unturned: turn them too.
+      if (b.sign) { const [x, z] = S.rotXZ(b.sign.x, b.sign.z, b.x, b.z, b.a), [nx, nz] = S.rotXZ(b.sign.nx, b.sign.nz, 0, 0, b.a); Object.assign(b.sign, { x, z, nx, nz }); }
+      (b.balconyPlants || []).forEach((p) => { const [x, z] = S.rotXZ(p.x, p.z, b.x, b.z, b.a); p.x = x; p.z = z; });
+    }
+  }
   const villas = S.VILLAS.map((v) => ({ ...v }));
-  for (const v of villas) addVilla(P, v, rand);
-  addClubhouse(P);
+  for (const v of villas) P.turned(v.pivot.x, v.pivot.z, v.rot, () => addVilla(P, v, rand));
+  if (S.CLUBHOUSE) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
   addParkThings(P, rand);
   addGateAndWall(P, rand);
   const statics = new THREE.Group();
@@ -1098,7 +1228,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     const r = S.villaRect(v, pl.px0, pl.pz0, pl.px1, pl.pz1);
     const g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2);
     const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r.x1 - r.x0), uv.getY(i) * (r.z1 - r.z0));
-    const w = new THREE.Mesh(g, M.water); w.position.set((r.x0 + r.x1) / 2, 0.035, (r.z0 + r.z1) / 2); w.renderOrder = 2;
+    const [wx, wz] = S.villaPoint(v, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+    const w = new THREE.Mesh(g, M.water); w.position.set(wx, 0.035, wz); w.rotation.y = -(v.rot || 0); w.renderOrder = 2;
     scene.add(w);
   }
 
@@ -1272,6 +1403,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   for (const b of buildings) {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(b.w + 2, b.H + 1.6, b.d + 2), hitMat);
     hit.position.set(b.x, (b.H + 1.6) / 2, b.z);
+    hit.rotation.y = -(b.a || 0);
     hit.userData.buildingId = b.id;
     scene.add(hit);
     b.hit = hit;
@@ -1281,7 +1413,9 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   for (const v of villas) {
     const r = S.villaRect(v, -0.3, -1.8, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
     const hit = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, villaTop + 0.6, r.z1 - r.z0), hitMat);
-    hit.position.set((r.x0 + r.x1) / 2, (villaTop + 0.6) / 2, (r.z0 + r.z1) / 2);
+    const [hx, hz] = S.villaPoint(v, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+    hit.position.set(hx, (villaTop + 0.6) / 2, hz);
+    hit.rotation.y = -(v.rot || 0);
     hit.userData.villaId = v.id;
     scene.add(hit);
     v.hit = hit;
@@ -1308,13 +1442,20 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     g.visible = true;
     g.position.set(box.x, box.y, box.z);
     g.scale.set(box.sx, box.sy, box.sz);
+    g.rotation.y = -(box.a || 0);
   };
 
   // Colliders for walking (axis-aligned boxes in x/z).
   const colliders = [];
-  const rect = (x0, z0, x1, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
-  for (const b of buildings) rect(b.x - b.w / 2 - 1.7, b.z - b.d / 2 - 1.7, b.x + b.w / 2 + 1.7, b.z + b.d / 2 + 1.7);
-  for (const v of villas) {
+  // A box, unturned or turned about `pivot` by `a` (the walker turns its position the other way to test).
+  let turn = null;
+  const rect = (x0, z0, x1, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), ...(turn || {}) });
+  const turnedRects = (cx, cz, a, fn) => { turn = a ? { a, px: cx, pz: cz } : null; fn(); turn = null; };
+  for (const b of buildings) {
+    if (b.poly) { colliders.push({ poly: b.poly, x0: b.x - b.w / 2 - 2, x1: b.x + b.w / 2 + 2, z0: b.z - b.d / 2 - 2, z1: b.z + b.d / 2 + 2 }); continue; }
+    turnedRects(b.x, b.z, b.a, () => rect(b.x - b.w / 2 - 1.7, b.z - b.d / 2 - 1.7, b.x + b.w / 2 + 1.7, b.z + b.d / 2 + 1.7));
+  }
+  for (const v of villas) turnedRects(v.pivot.x, v.pivot.z, v.rot, () => {
     const r = S.villaRect(v, -0.3, -1.7, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
     rect(r.x0 - 0.3, r.z0 - 0.3, r.x1 + 0.3, r.z1 + 0.3);
     const L = S.villaLot(v), fd = S.VILLA_D + L.frontDepth - 0.3;
@@ -1323,12 +1464,12 @@ export async function buildWorld(renderer, q, progress = () => {}) {
       const w = S.villaRect(v, a, fd - 0.15, b, fd + 0.15); rect(w.x0, w.z0, w.x1, w.z1);
     }
     for (const x of [v.lot.x0 + 0.5, v.lot.x1 - 0.5]) rect(x - 0.45, Math.min(v.lot.front, v.lot.back) + 0.4, x + 0.45, Math.max(v.lot.front, v.lot.back) - 0.4);
-  }
+  });
   const cl = S.CLUBHOUSE;
-  if (cl) rect(cl.x - cl.w / 2 - 0.6, cl.z - cl.d / 2 - 0.6, cl.x + cl.w / 2 + 0.6, cl.z + cl.d / 2 + 0.6);
+  if (cl) turnedRects(cl.x, cl.z, cl.a, () => rect(cl.x - cl.w / 2 - 0.6, cl.z - cl.d / 2 - 0.6, cl.x + cl.w / 2 + 0.6, cl.z + cl.d / 2 + 0.6));
   if (S.POOL) rect(S.POOL.x - S.POOL.w / 2 - 0.3, S.POOL.z - S.POOL.d / 2 - 0.3, S.POOL.x + S.POOL.w / 2 + 0.3, S.POOL.z + S.POOL.d / 2 + 0.3);
   if (S.KIDS_POOL) rect(S.KIDS_POOL.x - S.KIDS_POOL.r, S.KIDS_POOL.z - S.KIDS_POOL.r, S.KIDS_POOL.x + S.KIDS_POOL.r, S.KIDS_POOL.z + S.KIDS_POOL.r);
-  for (const p of S.POOLS) rect(p.x - p.w / 2 - 0.3, p.z - p.d / 2 - 0.3, p.x + p.w / 2 + 0.3, p.z + p.d / 2 + 0.3);
+  for (const p of S.POOLS) turnedRects(p.x, p.z, p.a, () => rect(p.x - p.w / 2 - 0.3, p.z - p.d / 2 - 0.3, p.x + p.w / 2 + 0.3, p.z + p.d / 2 + 0.3));
   if (S.ROUNDABOUT) rect(S.ROUNDABOUT.x - 5, S.ROUNDABOUT.z - 5, S.ROUNDABOUT.x + 5, S.ROUNDABOUT.z + 5);
   for (const c of S.COURTS) rect(c.x0, c.z0, c.x1, c.z1);
   const W = S.WALL, t = 0.4;
@@ -1351,14 +1492,17 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     const k = mapW / (G.x1 - G.x0);
     ctx.setTransform(k, 0, 0, k, -G.x0 * k, -G.z0 * k);
     ctx.fillStyle = '#f4ede0'; ctx.strokeStyle = 'rgba(60,45,30,.55)'; ctx.lineWidth = 0.8;
-    for (const b of buildings) { ctx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); ctx.strokeRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
-    if (cl) ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d);
+    for (const b of buildings) {
+      if (b.poly) { ctx.beginPath(); b.poly.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z))); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else S.turned(ctx, b.x, b.z, b.a, () => { ctx.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); ctx.strokeRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); });
+    }
+    if (cl) S.turned(ctx, cl.x, cl.z, cl.a, () => ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d));
     ctx.fillStyle = '#3a2c1c'; ctx.font = '600 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const b of buildings) ctx.fillText(String(b.id), b.x, b.z);
     ctx.fillStyle = '#efe6d6';
-    for (const v of villas) { const r = S.villaRect(v, 0, 0, S.VILLA_W, S.VILLA_D); ctx.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); ctx.strokeRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); }
+    for (const v of villas) S.turned(ctx, v.pivot.x, v.pivot.z, v.rot, () => { const r = S.villaRect(v, 0, 0, S.VILLA_W, S.VILLA_D); ctx.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); ctx.strokeRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); });
     ctx.fillStyle = '#3a2c1c'; ctx.font = '600 6px Inter, sans-serif';
-    for (const v of villas) ctx.fillText(v.id, v.x, v.z);
+    for (const v of villas) ctx.fillText(v.id, v.wx ?? v.x, v.wz ?? v.z);
   }
 
   setTime('day');

@@ -70,20 +70,39 @@ const saveVillas = () => queueSave({ villas: S.c.villas });
 const KIND = {
   wall: { key: 'wall', single: true, shape: 'edges', label: 'Compound wall', min: [60, 60] },
   gate: { key: 'gate', single: true, shape: 'gate', label: 'Main gate' },
-  building: { key: 'buildings', shape: 'center', label: 'Building', min: [6, 6] },
-  villaRow: { key: 'villaRows', shape: 'row', label: 'Villa row', min: [MIN_LOT, MIN_ROW_DEPTH] },
+  building: { key: 'buildings', shape: 'center', label: 'Building', min: [6, 6], turns: true },
+  villaRow: { key: 'villaRows', shape: 'row', label: 'Villa row', min: [MIN_LOT, MIN_ROW_DEPTH], turns: true },
   road: { key: 'roads', shape: 'poly', label: 'Road' },
   path: { key: 'paths', shape: 'poly', label: 'Footpath' },
-  pool: { key: 'pools', shape: 'center', label: 'Pool', min: [3, 3] },
+  pool: { key: 'pools', shape: 'center', label: 'Pool', min: [3, 3], turns: true },
   court: { key: 'courts', shape: 'edges', label: 'Padel court', fixed: [10, 20] },
-  clubhouse: { key: 'clubhouse', single: true, shape: 'center', label: 'Clubhouse', min: [14, 8] },
+  clubhouse: { key: 'clubhouse', single: true, shape: 'center', label: 'Clubhouse', min: [14, 8], turns: true },
   playground: { key: 'playground', single: true, shape: 'edges', label: 'Playground', min: [12, 10] },
   roundabout: { key: 'roundabout', single: true, shape: 'point', label: 'Roundabout' },
 };
 const L = () => S.layout;
 const itemOf = (sel) => (!sel ? null : KIND[sel.kind].single ? L()[KIND[sel.kind].key] : L()[KIND[sel.kind].key]?.[sel.i]);
+/** A building drawn as an outline has corner points like a road; everything else keeps its kind's shape. */
+const shapeOf = (kind, it) => (kind === 'building' && it?.poly ? 'outline' : KIND[kind].shape);
+const ptsOf = (it) => it.poly || it.pts;
+const isPoly = (kind, it) => ['poly', 'outline'].includes(shapeOf(kind, it));
+/** Turning: degrees, clockwise on the plan, about the item's centre. */
+const turnRad = (it) => ((it?.rot || 0) * Math.PI) / 180;
+const rot2 = (x, z, cx, cz, a) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dz = z - cz; return [cx + dx * c - dz * s, cz + dx * s + dz * c]; };
+const centreOf = (kind, it) => { const r = rectOf(kind, it); return [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]; };
+/** The box an item covers on the plan, turned or not (for checks). */
+function boundsOf(kind, it) {
+  if (shapeOf(kind, it) === 'outline') { const xs = it.poly.map((p) => p[0]), zs = it.poly.map((p) => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; }
+  const r = rectOf(kind, it), a = turnRad(it);
+  if (!a) return r;
+  const [cx, cz] = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+  const pts = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z]) => rot2(x, z, cx, cz, a));
+  return { x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), z0: Math.min(...pts.map((p) => p[1])), z1: Math.max(...pts.map((p) => p[1])) };
+}
+const turnAttr = (kind, it) => { if (!it?.rot) return ''; const [cx, cz] = centreOf(kind, it); return ` transform="rotate(${it.rot} ${cx} ${cz})"`; };
 function rectOf(kind, it) {
   const sh = KIND[kind].shape;
+  if (kind === 'building' && it.poly) { const xs = it.poly.map((p) => p[0]), zs = it.poly.map((p) => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; }
   if (sh === 'center') return { x0: it.x - it.w / 2, x1: it.x + it.w / 2, z0: it.z - it.d / 2, z1: it.z + it.d / 2 };
   if (sh === 'edges') return { x0: it.x0, x1: it.x1, z0: it.z0, z1: it.z1 };
   if (sh === 'row') return { x0: it.spans[0][0], x1: it.spans[0][1], z0: Math.min(it.front, it.back), z1: Math.max(it.front, it.back) };
@@ -151,6 +170,7 @@ const I = {
   select: '<path d="M5 3l14 8-6 1.5L10 19Z"/>',
   building: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
   tower: '<rect x="7" y="2" width="10" height="20" rx="1"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+  outline: '<path d="M4 4h10v6h6v10H4Z"/><circle cx="4" cy="4" r="1.3"/><circle cx="14" cy="4" r="1.3"/><circle cx="20" cy="20" r="1.3"/>',
   villaRow: '<path d="M3 11l4-4 4 4v8H3zM13 11l4-4 4 4v8h-8z"/>',
   road: '<path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/>',
   path: '<path d="M5 20c3-5 9-3 10-9s4-6 4-6"/>',
@@ -166,7 +186,7 @@ const I = {
 };
 const TOOLS = [
   ['select', 'Select and move (V)', 'v'], null,
-  ['building', 'Apartment building (B)', 'b'], ['tower', 'Tower (T)', 't'], ['villaRow', 'Row of villas (R)', 'r'], null,
+  ['building', 'Apartment building (B)', 'b'], ['tower', 'Tower (T)', 't'], ['outline', 'Building of any shape (L)', 'l'], ['villaRow', 'Row of villas (R)', 'r'], null,
   ['road', 'Road (D)', 'd'], ['path', 'Footpath (F)', 'f'], ['roundabout', 'Roundabout (O)', 'o'], null,
   ['pool', 'Pool (P)', 'p'], ['court', 'Padel court (C)', 'c'], ['clubhouse', 'Clubhouse (H)', 'h'], ['playground', 'Playground (G)', 'g'], null,
   ['masterplan', 'Move the masterplan (M)', 'm'], ['measure', 'Set the scale: click two points (S)', 's'], null,
@@ -175,6 +195,7 @@ const TOOLS = [
 const HINTS = {
   building: 'Drag to draw a building, or click to place one.',
   tower: 'Drag to draw a tower, or click to place one.',
+  outline: 'Click each corner of the building. Double-click or press Enter to close it. Hold Shift for straight walls.',
   villaRow: 'Drag over the plots of one row of villas. The street side is set in the panel.',
   road: 'Click to add road points. Double-click or press Enter to finish. Hold Shift for straight lines.',
   path: 'Click to add footpath points. Double-click or press Enter to finish.',
@@ -261,6 +282,7 @@ function draw() {
   // villa rows
   lay.villaRows.forEach((row, i) => {
     const r = rectOf('villaRow', row);
+    out.push(`<g${turnAttr('villaRow', row)}>`);
     out.push(`<rect x="${r.x0}" y="${r.z0}" width="${r.x1 - r.x0}" height="${r.z1 - r.z0}" fill="rgba(243,234,217,.85)" stroke="#b49a6c" stroke-width="${px(1.2)}" data-k="villaRow" data-i="${i}" style="cursor:move"/>`);
     const fz = row.front;
     out.push(`<line x1="${r.x0}" y1="${fz}" x2="${r.x1}" y2="${fz}" stroke="#8a6a3a" stroke-width="${px(3)}" pointer-events="none"/>`);
@@ -269,34 +291,50 @@ function draw() {
       out.push(`<rect x="${v.x - VILLA_W / 2}" y="${v.z - VILLA_D / 2}" width="${VILLA_W}" height="${VILLA_D}" fill="#fbf6ec" stroke="#8a6a3a" stroke-width="${px(1)}" pointer-events="none"/>`);
       if (k > 0.9) out.push(`<text x="${v.x}" y="${v.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#5a4026" font-weight="600" pointer-events="none">${esc(v.id)}</text>`);
     }
+    out.push('</g>');
   });
   // amenities
-  lay.pools.forEach((p, i) => out.push(`<rect x="${p.x - p.w / 2}" y="${p.z - p.d / 2}" width="${p.w}" height="${p.d}" rx="${Math.min(2.5, p.w / 4, p.d / 4)}" fill="#5fb6c4" stroke="#2e7f8f" stroke-width="${px(1.2)}" data-k="pool" data-i="${i}" style="cursor:move"/>`));
+  lay.pools.forEach((p, i) => out.push(`<rect x="${p.x - p.w / 2}" y="${p.z - p.d / 2}" width="${p.w}" height="${p.d}" rx="${Math.min(2.5, p.w / 4, p.d / 4)}" fill="#5fb6c4" stroke="#2e7f8f" stroke-width="${px(1.2)}" data-k="pool" data-i="${i}" style="cursor:move"${turnAttr('pool', p)}/>`));
   lay.courts.forEach((c, i) => out.push(`<rect x="${c.x0}" y="${c.z0}" width="${c.x1 - c.x0}" height="${c.z1 - c.z0}" fill="#2c6a9c" stroke="#37794c" stroke-width="${px(2)}" data-k="court" data-i="${i}" style="cursor:move"/><line x1="${c.x0}" y1="${(c.z0 + c.z1) / 2}" x2="${c.x1}" y2="${(c.z0 + c.z1) / 2}" stroke="#fff" stroke-width="${px(1)}" pointer-events="none"/>`));
   if (lay.playground) { const g = lay.playground; out.push(`<rect x="${g.x0}" y="${g.z0}" width="${g.x1 - g.x0}" height="${g.z1 - g.z0}" fill="#c06a4f" stroke="#8a3a2c" stroke-width="${px(1.2)}" data-k="playground" style="cursor:move"/>`); }
-  if (lay.clubhouse) { const c = lay.clubhouse; out.push(`<rect x="${c.x - c.w / 2}" y="${c.z - c.d / 2}" width="${c.w}" height="${c.d}" fill="#e7d8bf" stroke="#76582f" stroke-width="${px(1.5)}" data-k="clubhouse" style="cursor:move"/>`); if (k > 0.8) out.push(`<text x="${c.x}" y="${c.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#5a4026" pointer-events="none">Clubhouse</text>`); }
+  if (lay.clubhouse) { const c = lay.clubhouse; out.push(`<rect x="${c.x - c.w / 2}" y="${c.z - c.d / 2}" width="${c.w}" height="${c.d}" fill="#e7d8bf" stroke="#76582f" stroke-width="${px(1.5)}" data-k="clubhouse" style="cursor:move"${turnAttr('clubhouse', c)}/>`); if (k > 0.8) out.push(`<text x="${c.x}" y="${c.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#5a4026" pointer-events="none">Clubhouse</text>`); }
   // buildings
   lay.buildings.forEach((b, i) => {
-    out.push(`<rect x="${b.x - b.w / 2}" y="${b.z - b.d / 2}" width="${b.w}" height="${b.d}" fill="${b.tower ? '#efe3cf' : '#f6efe2'}" stroke="#5a4026" stroke-width="${px(1.5)}" data-k="building" data-i="${i}" style="cursor:move"/>`);
-    const [nx, nz] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[b.entry || 'S'];
-    out.push(`<line x1="${b.x + nx * b.w / 2 - Math.abs(nz) * 2.5}" y1="${b.z + nz * b.d / 2 - Math.abs(nx) * 2.5}" x2="${b.x + nx * b.w / 2 + Math.abs(nz) * 2.5}" y2="${b.z + nz * b.d / 2 + Math.abs(nx) * 2.5}" stroke="#a9844f" stroke-width="${px(4)}" pointer-events="none"/>`);
-    if (k > 0.5) out.push(`<text x="${b.x}" y="${b.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${b.x}" dy="${fs * 1.2}" font-weight="400" fill="#5d655f">${b.floors} fl.</tspan></text>`);
+    const fill = b.tower ? '#efe3cf' : '#f6efe2';
+    let cx = b.x, cz = b.z;
+    if (b.poly) {
+      out.push(`<polygon points="${poly(b.poly)}" fill="${fill}" stroke="#5a4026" stroke-width="${px(1.5)}" stroke-linejoin="round" data-k="building" data-i="${i}" style="cursor:move"/>`);
+      [cx, cz] = centreOf('building', b);
+    } else {
+      out.push(`<g${turnAttr('building', b)}><rect x="${b.x - b.w / 2}" y="${b.z - b.d / 2}" width="${b.w}" height="${b.d}" fill="${fill}" stroke="#5a4026" stroke-width="${px(1.5)}" data-k="building" data-i="${i}" style="cursor:move"/>`);
+      const [nx, nz] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[b.entry || 'S'];
+      out.push(`<line x1="${b.x + nx * b.w / 2 - Math.abs(nz) * 2.5}" y1="${b.z + nz * b.d / 2 - Math.abs(nx) * 2.5}" x2="${b.x + nx * b.w / 2 + Math.abs(nz) * 2.5}" y2="${b.z + nz * b.d / 2 + Math.abs(nx) * 2.5}" stroke="#a9844f" stroke-width="${px(4)}" pointer-events="none"/></g>`);
+    }
+    if (k > 0.5) out.push(`<text x="${cx}" y="${cz}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${cx}" dy="${fs * 1.2}" font-weight="400" fill="#5d655f">${b.floors} fl.</tspan></text>`);
   });
   // gate marker
   out.push(`<g data-k="gate" style="cursor:ew-resize"><rect x="${gx - 13}" y="${w.z1 - px(7)}" width="26" height="${px(14)}" fill="#a9844f" rx="${px(3)}"/><text x="${gx}" y="${w.z1 + px(20)}" font-size="${fs}" text-anchor="middle" fill="#76582f" font-weight="600">Main gate</text></g>`);
   // selection
   if (sel && itemOf(sel)) {
     const it = itemOf(sel), K = KIND[sel.kind];
-    if (K.shape === 'poly') {
-      out.push(`<polyline points="${poly(it.pts)}" fill="none" stroke="#e0b56a" stroke-width="${px(2)}" stroke-dasharray="${px(6)} ${px(4)}" pointer-events="none"/>`);
-      it.pts.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(S.vsel === j ? 7 : 5.5)}" fill="${S.vsel === j ? '#e0b56a' : '#fff'}" stroke="#1f4d3c" stroke-width="${px(2)}" data-v="${j}" style="cursor:grab"/>`));
+    if (isPoly(sel.kind, it)) {
+      const pts = ptsOf(it), tag = shapeOf(sel.kind, it) === 'outline' ? 'polygon' : 'polyline';
+      out.push(`<${tag} points="${poly(pts)}" fill="none" stroke="#e0b56a" stroke-width="${px(2)}" stroke-dasharray="${px(6)} ${px(4)}" pointer-events="none"/>`);
+      pts.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(S.vsel === j ? 7 : 5.5)}" fill="${S.vsel === j ? '#e0b56a' : '#fff'}" stroke="#1f4d3c" stroke-width="${px(2)}" data-v="${j}" style="cursor:grab"/>`));
     } else if (K.shape !== 'gate') {
       const r = rectOf(sel.kind, it);
+      out.push(`<g${turnAttr(sel.kind, it)}>`);
       out.push(`<rect x="${r.x0}" y="${r.z0}" width="${r.x1 - r.x0}" height="${r.z1 - r.z0}" fill="none" stroke="#e0b56a" stroke-width="${px(2)}" pointer-events="none"/>`);
+      if (K.turns) {
+        // The turn handle: drag it round the centre.
+        const cx = (r.x0 + r.x1) / 2, hz = r.z0 - px(28);
+        out.push(`<line x1="${cx}" y1="${r.z0}" x2="${cx}" y2="${hz}" stroke="#1f4d3c" stroke-width="${px(1.5)}" pointer-events="none"/><circle cx="${cx}" cy="${hz}" r="${px(7)}" fill="#1f4d3c" stroke="#fff" stroke-width="${px(2)}" data-rot="1" style="cursor:grab"><title>Drag to turn</title></circle>`);
+      }
       if (!K.fixed && K.shape !== 'point') for (const [h, x, z] of [['nw', r.x0, r.z0], ['ne', r.x1, r.z0], ['sw', r.x0, r.z1], ['se', r.x1, r.z1]]) {
         out.push(`<rect x="${x - px(6)}" y="${z - px(6)}" width="${px(12)}" height="${px(12)}" fill="#fff" stroke="#1f4d3c" stroke-width="${px(2)}" data-h="${h}" style="cursor:${h === 'nw' || h === 'se' ? 'nwse' : 'nesw'}-resize"/>`);
       }
-      if (k > 0.4) out.push(`<text x="${r.x1 + px(8)}" y="${r.z0 - px(6)}" font-size="${px(11)}" fill="#76582f">${r1(r.x1 - r.x0)} × ${r1(r.z1 - r.z0)} m</text>`);
+      if (k > 0.4) out.push(`<text x="${r.x1 + px(8)}" y="${r.z0 - px(6)}" font-size="${px(11)}" fill="#76582f">${r1(r.x1 - r.x0)} × ${r1(r.z1 - r.z0)} m${it.rot ? ` · ${r1(it.rot)}°` : ''}</text>`);
+      out.push('</g>');
     }
   }
   // drawing in progress
@@ -304,7 +342,8 @@ function draw() {
   if (d?.rect) { const r = d.rect; out.push(`<rect x="${Math.min(r.x0, r.x1)}" y="${Math.min(r.z0, r.z1)}" width="${Math.abs(r.x1 - r.x0)}" height="${Math.abs(r.z1 - r.z0)}" fill="rgba(224,181,106,.25)" stroke="#a9844f" stroke-width="${px(2)}" pointer-events="none"/><text x="${Math.max(r.x0, r.x1) + px(8)}" y="${Math.min(r.z0, r.z1) - px(6)}" font-size="${px(11)}" fill="#76582f">${r1(Math.abs(r.x1 - r.x0))} × ${r1(Math.abs(r.z1 - r.z0))} m</text>`); }
   if (d?.pts) {
     const pts = d.hover ? [...d.pts, d.hover] : d.pts;
-    out.push(`<polyline points="${poly(pts)}" fill="none" stroke="${S.tool === 'road' ? '#5d6166' : '#cdbea2'}" stroke-opacity=".7" stroke-width="${S.tool === 'road' ? 8 : 2.4}" stroke-linejoin="round" pointer-events="none"/>`);
+    if (S.tool === 'outline') out.push(`<polygon points="${poly(pts)}" fill="rgba(246,239,226,.7)" stroke="#5a4026" stroke-width="${px(2)}" stroke-linejoin="round" pointer-events="none"/>`);
+    else out.push(`<polyline points="${poly(pts)}" fill="none" stroke="${S.tool === 'road' ? '#5d6166' : '#cdbea2'}" stroke-opacity=".7" stroke-width="${S.tool === 'road' ? 8 : 2.4}" stroke-linejoin="round" pointer-events="none"/>`);
     d.pts.forEach((p) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(4)}" fill="#fff" stroke="#1f4d3c" stroke-width="${px(2)}" pointer-events="none"/>`));
   }
   if (d?.measure) {
@@ -377,6 +416,17 @@ function create(kind, r, click) {
 function finishPoly() {
   const d = S.draft;
   if (!d?.pts) return;
+  if (S.tool === 'outline') {
+    if (d.pts.length >= 3) {
+      mark();
+      const xs = d.pts.map((q) => q[0]), zs = d.pts.map((q) => q[1]);
+      L().buildings.push({ id: nextBuildingId(), name: '', poly: d.pts, floors: 7, entry: 'S', tower: false, rot: 0,
+        x: r1((Math.min(...xs) + Math.max(...xs)) / 2), z: r1((Math.min(...zs) + Math.max(...zs)) / 2), w: r1(Math.max(6, Math.max(...xs) - Math.min(...xs))), d: r1(Math.max(6, Math.max(...zs) - Math.min(...zs))) });
+      S.sel = { kind: 'building', i: L().buildings.length - 1 };
+      saveLayout();
+    } else say('A building needs at least 3 corners.');
+    S.draft = null; setTool('select'); renderInspector(); return;
+  }
   if (d.pts.length >= 2) {
     mark();
     const kind = S.tool === 'road' ? 'road' : 'path';
@@ -406,8 +456,8 @@ svg.addEventListener('pointerdown', (e) => {
     draw();
     return;
   }
-  if (S.tool === 'road' || S.tool === 'path') {
-    const q = snapPoint([p.x, p.z]);
+  if (S.tool === 'road' || S.tool === 'path' || S.tool === 'outline') {
+    const q = S.tool === 'outline' ? [snap(p.x), snap(p.z)] : snapPoint([p.x, p.z]);
     const d = S.draft || (S.draft = { pts: [] });
     let pt = q;
     if (e.shiftKey && d.pts.length) { const a = d.pts[d.pts.length - 1]; pt = Math.abs(q[0] - a[0]) > Math.abs(q[1] - a[1]) ? [q[0], a[1]] : [a[0], q[1]]; }
@@ -423,14 +473,16 @@ svg.addEventListener('pointerdown', (e) => {
     return;
   }
   // select tool
+  const hitR = t.closest?.('[data-rot]');
+  if (hitR && S.sel) { mark(); drag = { mode: 'rotate', c: centreOf(S.sel.kind, itemOf(S.sel)) }; return; }
   if (hitV && S.sel) { mark(); S.vsel = Number(hitV.dataset.v); drag = { mode: 'vertex', j: S.vsel }; draw(); renderInspector(); return; }
-  if (hitH && S.sel) { mark(); drag = { mode: 'resize', h: hitH.dataset.h, r0: rectOf(S.sel.kind, itemOf(S.sel)) }; return; }
+  if (hitH && S.sel) { const it0 = itemOf(S.sel); mark(); drag = { mode: 'resize', h: hitH.dataset.h, r0: rectOf(S.sel.kind, it0), c0: centreOf(S.sel.kind, it0), a: turnRad(it0) }; return; }
   if (hitK) {
     const sel = { kind: hitK.dataset.k, i: hitK.dataset.i != null ? Number(hitK.dataset.i) : undefined };
     const same = S.sel && S.sel.kind === sel.kind && S.sel.i === sel.i;
     S.sel = sel; if (!same) S.vsel = null;
     // Double-click on a road adds a bend there.
-    if (e.detail >= 2 && KIND[sel.kind].shape === 'poly') { addVertex(sel, p); renderInspector(); return; }
+    if (e.detail >= 2 && isPoly(sel.kind, itemOf(sel))) { addVertex(sel, p); renderInspector(); return; }
     if (sel.kind === 'gate') { mark(); drag = { mode: 'gate' }; }
     else if (sel.kind !== 'wall') { mark(); drag = { mode: 'move', p, orig: JSON.parse(JSON.stringify(itemOf(sel))) }; }
     draw(); renderInspector();
@@ -458,19 +510,32 @@ svg.addEventListener('pointermove', (e) => {
   const it = itemOf(S.sel); if (!it) return;
   drag.moved = true;
   if (drag.mode === 'gate') { const w = L().wall; L().gate.x = r1(clamp(snap(p.x), w.x0 + 20, w.x1 - 20)); draw(); return; }
-  if (drag.mode === 'vertex') { it.pts[drag.j] = snapPoint([p.x, p.z], { r: it, j: drag.j }); draw(); return; }
+  if (drag.mode === 'rotate') {
+    const step = e.shiftKey ? 15 : 1;
+    let deg = Math.round(((Math.atan2(p.x - drag.c[0], -(p.z - drag.c[1])) * 180) / Math.PI) / step) * step;
+    if (deg > 180) deg -= 360;
+    it.rot = deg; drag.moved = true; draw(); return;
+  }
+  if (drag.mode === 'vertex') { ptsOf(it)[drag.j] = it.poly ? [snap(p.x), snap(p.z)] : snapPoint([p.x, p.z], { r: it, j: drag.j }); if (it.poly) syncOutline(it); draw(); return; }
   if (drag.mode === 'move') {
     const dx = snap(p.x - drag.p.x), dz = snap(p.z - drag.p.z), o = drag.orig, K = KIND[S.sel.kind];
-    if (K.shape === 'poly') it.pts = o.pts.map(([x, z]) => [r1(x + dx), r1(z + dz)]);
+    if (isPoly(S.sel.kind, o)) { const key = o.poly ? 'poly' : 'pts'; it[key] = o[key].map(([x, z]) => [r1(x + dx), r1(z + dz)]); if (it.poly) syncOutline(it); }
     else { const r = rectOf(S.sel.kind, o); setRect(S.sel.kind, it, { x0: r.x0 + dx, x1: r.x1 + dx, z0: r.z0 + dz, z1: r.z1 + dz }); }
-    draw(); return;
+    void K; draw(); return;
   }
   if (drag.mode === 'resize') {
     const r = { ...drag.r0 }, K = KIND[S.sel.kind];
-    const x = snap(p.x), z = snap(p.z);
+    // A turned item is resized in its own frame, so the corner across from the handle stays put.
+    const [lx, lz] = drag.a ? rot2(p.x, p.z, drag.c0[0], drag.c0[1], -drag.a) : [p.x, p.z];
+    const x = snap(lx), z = snap(lz);
     if (drag.h.includes('w')) r.x0 = Math.min(x, r.x1 - K.min[0]); else r.x1 = Math.max(x, r.x0 + K.min[0]);
     if (drag.h.includes('n')) r.z0 = Math.min(z, r.z1 - K.min[1]); else r.z1 = Math.max(z, r.z0 + K.min[1]);
     if (S.sel.kind === 'wall') { r.x1 = Math.max(r.x1, r.x0 + 60); r.z1 = Math.max(r.z1, r.z0 + 60); }
+    if (drag.a) {
+      const lc = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2], wc = rot2(lc[0], lc[1], drag.c0[0], drag.c0[1], drag.a);
+      const dx = wc[0] - lc[0], dz = wc[1] - lc[1];
+      r.x0 += dx; r.x1 += dx; r.z0 += dz; r.z1 += dz;
+    }
     setRect(S.sel.kind, it, r);
     if (S.sel.kind === 'villaRow' && it.count && (r.x1 - r.x0) / it.count < MIN_LOT) it.count = Math.max(1, Math.floor((r.x1 - r.x0) / MIN_LOT));
     if (S.sel.kind === 'wall') L().gate.x = clamp(L().gate.x, r.x0 + 20, r.x1 - 20);
@@ -496,15 +561,22 @@ svg.addEventListener('wheel', (e) => { e.preventDefault(); const p = toWorld(e);
 svg.addEventListener('dblclick', (e) => { if (S.draft?.pts) { e.preventDefault(); finishPoly(); } });
 $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => (b.dataset.zoom === 'fit' ? fit() : zoomAt(b.dataset.zoom === 'in' ? 1.4 : 1 / 1.4))));
 
+/** Keep an outline building's box (centre and size) in step with its corners. */
+function syncOutline(b) {
+  const xs = b.poly.map((q) => q[0]), zs = b.poly.map((q) => q[1]);
+  b.x = r1((Math.min(...xs) + Math.max(...xs)) / 2); b.z = r1((Math.min(...zs) + Math.max(...zs)) / 2);
+  b.w = r1(Math.max(6, Math.max(...xs) - Math.min(...xs))); b.d = r1(Math.max(6, Math.max(...zs) - Math.min(...zs)));
+}
 function addVertex(sel, p) {
-  const it = itemOf(sel); let best = 0, bd = Infinity;
-  for (let j = 0; j < it.pts.length - 1; j++) {
-    const [a, b] = [it.pts[j], it.pts[j + 1]], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+  const it = itemOf(sel), pts = ptsOf(it), closed = Boolean(it.poly); let best = 0, bd = Infinity;
+  for (let j = 0; j < pts.length - (closed ? 0 : 1); j++) {
+    const [a, b] = [pts[j], pts[(j + 1) % pts.length]], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
     const t = clamp(((p.x - a[0]) * dx + (p.z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * t - p.x, a[1] + dz * t - p.z);
     if (d < bd) { bd = d; best = j; }
   }
   mark();
-  it.pts.splice(best + 1, 0, [snap(p.x), snap(p.z)]);
+  pts.splice(best + 1, 0, [snap(p.x), snap(p.z)]);
+  if (it.poly) syncOutline(it);
   S.vsel = best + 1; draw(); saveLayout();
 }
 function finishMeasure([a, b]) {
@@ -542,8 +614,8 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; svg.classList.toggle('pan', S.tool === 'select'); } });
 function nudge(dx, dz) {
-  const it = itemOf(S.sel), K = KIND[S.sel.kind];
-  if (K.shape === 'poly') it.pts = it.pts.map(([x, z]) => [r1(x + dx), r1(z + dz)]);
+  const it = itemOf(S.sel);
+  if (isPoly(S.sel.kind, it)) { const key = it.poly ? 'poly' : 'pts'; it[key] = it[key].map(([x, z]) => [r1(x + dx), r1(z + dz)]); if (it.poly) syncOutline(it); }
   else { const r = rectOf(S.sel.kind, it); setRect(S.sel.kind, it, { x0: r.x0 + dx, x1: r.x1 + dx, z0: r.z0 + dz, z1: r.z1 + dz }); }
   draw(); saveLayout();
 }
@@ -551,7 +623,7 @@ function removeSelected() {
   const sel = S.sel, K = KIND[sel.kind];
   if (sel.kind === 'wall' || sel.kind === 'gate') { say('The wall and gate stay. Drag their edges to change them.'); return; }
   mark();
-  if (K.shape === 'poly' && S.vsel != null && itemOf(sel).pts.length > 2) { itemOf(sel).pts.splice(S.vsel, 1); S.vsel = null; }
+  if (isPoly(sel.kind, itemOf(sel)) && S.vsel != null && ptsOf(itemOf(sel)).length > (itemOf(sel).poly ? 3 : 2)) { ptsOf(itemOf(sel)).splice(S.vsel, 1); if (itemOf(sel).poly) syncOutline(itemOf(sel)); S.vsel = null; }
   else {
     if (K.single) L()[K.key] = null; else L()[K.key].splice(sel.i, 1);
     S.sel = null; S.vsel = null;
@@ -564,7 +636,7 @@ function duplicate() {
   if (K.single) { say(`A compound has one ${K.label.toLowerCase()}.`); return; }
   mark();
   const copy = JSON.parse(JSON.stringify(itemOf(sel)));
-  if (K.shape === 'poly') copy.pts = copy.pts.map(([x, z]) => [x + 10, z + 10]);
+  if (isPoly(sel.kind, copy)) { const key = copy.poly ? 'poly' : 'pts'; copy[key] = copy[key].map(([x, z]) => [x + 10, z + 10]); if (copy.poly) syncOutline(copy); }
   else { const r = rectOf(sel.kind, copy); setRect(sel.kind, copy, { x0: r.x0 + 10, x1: r.x1 + 10, z0: r.z0 + 10, z1: r.z1 + 10 }); }
   if (sel.kind === 'building') copy.id = nextBuildingId();
   if (sel.kind === 'villaRow') { copy.id = nextRowId(); copy.street = `${copy.id} Street`; }
@@ -582,15 +654,16 @@ const segBtns = (name, value, opts) => `<div class="seg" role="group">${opts.map
 function warnings() {
   const lay = L(), out = [], w = lay.wall;
   const items = [];
-  lay.buildings.forEach((b, i) => items.push({ kind: 'building', i, name: buildingLabel(b), r: rectOf('building', b) }));
-  lay.villaRows.forEach((r, i) => items.push({ kind: 'villaRow', i, name: `Villa row ${r.id}`, r: rectOf('villaRow', r) }));
-  lay.pools.forEach((p, i) => items.push({ kind: 'pool', i, name: `Pool ${i + 1}`, r: rectOf('pool', p) }));
+  lay.buildings.forEach((b, i) => items.push({ kind: 'building', i, name: buildingLabel(b), r: boundsOf('building', b), turned: Boolean(b.rot || b.poly) }));
+  lay.villaRows.forEach((r, i) => items.push({ kind: 'villaRow', i, name: `Villa row ${r.id}`, r: boundsOf('villaRow', r), turned: Boolean(r.rot) }));
+  lay.pools.forEach((p, i) => items.push({ kind: 'pool', i, name: `Pool ${i + 1}`, r: boundsOf('pool', p), turned: Boolean(p.rot) }));
   lay.courts.forEach((c, i) => items.push({ kind: 'court', i, name: `Court ${i + 1}`, r: c }));
-  if (lay.clubhouse) items.push({ kind: 'clubhouse', name: 'Clubhouse', r: rectOf('clubhouse', lay.clubhouse) });
+  if (lay.clubhouse) items.push({ kind: 'clubhouse', name: 'Clubhouse', r: boundsOf('clubhouse', lay.clubhouse), turned: Boolean(lay.clubhouse.rot) });
   if (lay.playground) items.push({ kind: 'playground', name: 'Playground', r: lay.playground });
   const over = (a, b) => a.x0 < b.x1 - 0.2 && a.x1 > b.x0 + 0.2 && a.z0 < b.z1 - 0.2 && a.z1 > b.z0 + 0.2;
   for (const it of items) if (it.r.x0 < w.x0 || it.r.x1 > w.x1 || it.r.z0 < w.z0 || it.r.z1 > w.z1) out.push({ ...it, text: `${it.name} is outside the wall.` });
-  for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) if (over(items[a].r, items[b].r)) out.push({ ...items[a], text: `${items[a].name} overlaps ${items[b].name}.` });
+  // Turned shapes are checked by the box round them, so only straight ones are flagged as overlapping.
+  for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) if (!items[a].turned && !items[b].turned && over(items[a].r, items[b].r)) out.push({ ...items[a], text: `${items[a].name} overlaps ${items[b].name}.` });
   lay.villaRows.forEach((r, i) => {
     const depth = Math.abs(r.back - r.front), width = r.spans[0][1] - r.spans[0][0];
     if (depth < MIN_ROW_DEPTH) out.push({ kind: 'villaRow', i, text: `Villa row ${r.id} is ${r1(depth)} m deep. Villas need ${MIN_ROW_DEPTH} m.` });
@@ -611,6 +684,8 @@ function siteInspector() {
         ${field('Width in metres', num('mp.w', mp.w, 20, 8000, 1))}
         ${field('Turn (degrees)', num('mp.rot', mp.rot, -180, 180, 0.5))}
         ${field('How strong the picture shows', `<input type="range" data-f="mp.opacity" min="0.1" max="1" step="0.05" value="${mp.opacity}">`, 'full')}
+        <label class="check"><input type="checkbox" data-f="mp.ground" ${mp.ground ? 'checked' : ''}>Use it as the ground in 3D (your own gardens, paving and roads)</label>
+        ${mp.ground ? `<label class="check"><input type="checkbox" data-f="mp.trees" ${mp.trees !== false ? 'checked' : ''}>Add 3D trees on the lawns</label>` : ''}
       </div>
       <div class="acts"><button class="btn sm" type="button" data-act="measure">Set the scale</button><button class="btn sm" type="button" data-act="mpmove">Move it</button><button class="btn sm" type="button" data-act="upload">Replace</button><button class="btn sm danger" type="button" data-act="mpremove">Remove</button></div>
       <p class="keys">Set the scale: click two points you know the distance between, like the ends of a road, then type the real metres.</p>`
@@ -636,9 +711,10 @@ function renderInspector() {
     const homes = S.c.units.filter((u) => u.building === it.id).length;
     body = `<h3>${esc(buildingLabel(it))}</h3><p class="sub">${it.tower ? 'Tower' : 'Apartment building'} · ${homes ? `${homes} homes listed` : 'no homes listed yet'}</p>
       <div class="fields">${field('Name', txt('name', it.name, 40, `Building ${it.id}`), 'full')}${field('Number', num('id', it.id, 1, 9999, 1))}${field('Floors', num('floors', it.floors, 1, 60, 1))}
-      ${field('Width (m)', num('w', it.w, 6, 120))}${field('Depth (m)', num('d', it.d, 6, 120))}
+      ${it.poly ? `<p class="keys" style="grid-column:1/-1">Drawn outline with ${it.poly.length} corners. Drag a corner to move it, double-click a wall to add one.</p>`
+        : `${field('Width (m)', num('w', it.w, 6, 120))}${field('Depth (m)', num('d', it.d, 6, 120))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}`}
       <label class="check"><input type="checkbox" data-f="tower" ${it.tower ? 'checked' : ''}>Tower (homes in the four corners)</label>
-      <div class="f full">Lobby side${segBtns('entry', it.entry || 'S', Object.entries(SIDES))}</div></div>
+      ${it.poly ? '' : `<div class="f full">Lobby side${segBtns('entry', it.entry || 'S', Object.entries(SIDES))}</div>`}</div>
       <p class="keys">Each floor has up to 4 homes. Set them in <a href="#" data-goto="homes">Homes and prices</a>.</p>${acts()}`;
   } else if (sel.kind === 'villaRow') {
     const width = it.spans[0][1] - it.spans[0][0], depth = Math.abs(it.back - it.front), n = villaCount(it);
@@ -647,16 +723,16 @@ function renderInspector() {
       <div class="fields">${field('Row letter', txt('id', it.id, 8))}${field('Villas', num('count', it.count || n, 1, Math.max(1, Math.floor(width / MIN_LOT)), 1))}
       ${field('Street name', txt('street', it.street, 40), 'full')}
       <div class="f full">The street is on the${segBtns('face', it.face, [['N', 'North side'], ['S', 'South side']])}</div>
-      ${field('Front garden (m)', num('setback', it.setback ?? 5.5, 2, 20))}
+      ${field('Front garden (m)', num('setback', it.setback ?? 5.5, 2, 20))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}
       ${field('Villa type', `<select data-f="type"><option value="">${types.length ? 'Choose' : 'Add one in Home types'}</option>${types.map((t) => `<option value="${esc(t.id)}" ${t.id === it.type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`)}
       <label class="check"><input type="checkbox" data-f="pool" ${it.pool ? 'checked' : ''}>Private pools in the back gardens</label></div>
-      <p class="keys">The thick line is the street side, where the front doors are.</p>${acts()}`;
+      <p class="keys">The thick line is the street side, where the front doors are. Drag the round handle to turn the row.</p>${acts()}`;
   } else if (sel.kind === 'road' || sel.kind === 'path') {
     body = `<h3>${K.label}</h3><p class="sub">${it.pts.length} points${S.vsel != null ? ` · point ${S.vsel + 1} selected` : ''}</p>
       <div class="fields">${field('Width (m)', num('w', it.w ?? (sel.kind === 'road' ? 8 : 2.4), sel.kind === 'road' ? 5 : 1, sel.kind === 'road' ? 30 : 6))}</div>
       <p class="keys">Drag a point to move it. Double-click the ${sel.kind} to add a bend. Select a point and press <kbd>Del</kbd> to remove it.</p>${acts()}`;
   } else if (['pool', 'clubhouse'].includes(sel.kind)) {
-    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}</div>${acts()}`;
+    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}</div><p class="keys">Drag the round handle above it to turn it. Hold Shift for 15° steps.</p>${acts()}`;
   } else if (sel.kind === 'playground') {
     body = `<h3>Playground</h3><p class="sub">${r1(it.x1 - it.x0)} × ${r1(it.z1 - it.z0)} m. Drag a corner to resize.</p>${acts(false)}`;
   } else if (sel.kind === 'court') {
@@ -674,7 +750,7 @@ $('#insp').addEventListener('input', (e) => {
   const f = el.dataset.f, lay = L();
   const v = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' ? Number(el.value) : el.value;
   if (el.type === 'number' && !Number.isFinite(v)) return;
-  if (f.startsWith('mp.')) { lay.masterplan[f.slice(3)] = v; draw(); saveLayout(); return; }
+  if (f.startsWith('mp.')) { lay.masterplan[f.slice(3)] = v; draw(); saveLayout(); if (f === 'mp.ground') renderInspector(); return; }
   if (f === 'wall.w') { const w = lay.wall, c = (w.x0 + w.x1) / 2; w.x0 = r1(c - v / 2); w.x1 = r1(c + v / 2); lay.gate.x = clamp(lay.gate.x, w.x0 + 20, w.x1 - 20); draw(); saveLayout(); return; }
   if (f === 'wall.d') { const w = lay.wall; w.z0 = r1(w.z1 - v); draw(); saveLayout(); return; }
   if (f === 'gate.x') { lay.gate.x = r1(clamp(lay.wall.x0 + v, lay.wall.x0 + 20, lay.wall.x1 - 20)); draw(); saveLayout(); return; }

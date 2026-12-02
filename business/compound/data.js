@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
-import { rng } from './tex.js?v=9';
-import { FLOOR_H } from './site.js?v=9';
+import { rng } from './tex.js?v=10';
+import { FLOOR_H } from './site.js?v=10';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },
@@ -87,6 +87,7 @@ function realUnits(buildings, c) {
         const t = types.get(u.type) || firstType;
         const num = u.num || (u.floor === 0 ? `G${u.slot + 1}` : `${u.floor}0${u.slot + 1}`);
         const s = slotOf(b, u.slot);
+        if (b.a) { const c = Math.cos(b.a), sn = Math.sin(b.a), nx = s.nx * c - s.nz * sn, nz = s.nx * sn + s.nz * c; s.nx = nx; s.nz = nz; }
         return {
           id: `${b.id}-${num}`, num, building: b.id, floor: u.floor, k: u.slot, ...s,
           status: u.status || 'available', price: u.price ?? null, view: u.view || '',
@@ -99,6 +100,13 @@ function realUnits(buildings, c) {
 
 /** The 3D box of one home on the outside of its building (for the highlight). */
 export function unitBox(b, u) {
+  const box = flatUnitBox(b, u);
+  if (!b.a) return box;
+  // A turned building: the home's box turns about the building's centre with it.
+  const c = Math.cos(b.a), s = Math.sin(b.a), dx = box.x - b.x, dz = box.z - b.z;
+  return { ...box, x: b.x + dx * c - dz * s, z: b.z + dx * s + dz * c, a: b.a };
+}
+function flatUnitBox(b, u) {
   const y = u.floor * FLOOR_H + FLOOR_H / 2, sy = FLOOR_H - 0.12;
   if (b.tower) {
     return { x: b.x + u.sl * b.w / 4, y, z: b.z + u.sa * b.d / 4, sx: b.w / 2 + 0.6, sy, sz: b.d / 2 + 0.6 };
