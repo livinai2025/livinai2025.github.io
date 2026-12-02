@@ -169,7 +169,7 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
   .hero-ctas{width:100%}
   .hero-ctas .btn{flex:1 1 100%}
 }
-.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:clamp(56px,7vw,88px) auto 0;max-width:960px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:clamp(56px,7vw,88px) auto clamp(56px,7vw,96px);max-width:960px}
 .stats > div{padding:4px 32px;display:grid;gap:8px;align-content:start;justify-items:center;text-align:center}
 .stats > div + div{border-left:1px solid var(--line-2)}
 .stats b{font-family:var(--serif);font-weight:350;font-size:clamp(2rem,3.4vw,2.8rem);letter-spacing:-.03em;line-height:1;color:var(--ink)}
@@ -177,16 +177,7 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 @media (max-width:560px){ .stats > div{padding:0 8px} .stats b{font-size:1.7rem} .stats span{font-size:.82rem} }
 
 /* "Made for" strip: who it is for, moving slowly sideways (pauses on hover and off screen) */
-.made{margin-top:clamp(48px,6vw,72px);border-block:1px solid var(--line);background:var(--bg-2)}
-.made-in{display:flex;align-items:center;gap:32px;height:76px}
-.made-in > span{font-size:.72rem;font-weight:600;color:var(--gold-ink);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
-.marquee{flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.marquee-track{display:flex;gap:48px;width:max-content;animation:scroll 48s linear infinite}
-.marquee:hover .marquee-track{animation-play-state:paused}
-.marquee-track span{display:flex;align-items:center;gap:48px;font-family:var(--serif);font-style:italic;font-weight:300;font-size:1.35rem;color:var(--ink-2);white-space:nowrap}
-.marquee-track span::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold)}
 @keyframes scroll{to{transform:translateX(-50%)}}
-@media (max-width:700px){ .made-in > span{display:none} .made-in{height:64px} .marquee-track span{font-size:1.15rem} }
 
 /* ───────────── solutions ───────────── */
 .seg{position:relative;display:inline-flex;gap:2px;padding:5px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1);max-width:100%}
@@ -260,6 +251,10 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .drop input{display:none}
 .samples{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
 #sampleBtns{display:contents}
+/* the website is a demo for visitors: uploads and paid steps appear only once a member signs in */
+body:not(.biz-member) .member-only{display:none!important}
+body.biz-member .visitor-only{display:none!important}
+.pub-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .samples > span:first-child{font-size:.82rem;color:var(--muted);margin-right:4px}
 .samples button{width:50px;height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;padding:5px;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
 .samples button:hover{border-color:var(--green-3);transform:translateY(-2px);box-shadow:var(--sh-1)}
@@ -368,20 +363,11 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
   .scene .shop .btn{display:none}
 }
 /* ───────────── compound explorer ───────────── */
-.cx-stage{position:relative;display:block;aspect-ratio:16/8.2;border-radius:var(--r-xl);overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 50px 100px -40px rgba(0,0,0,.8);text-decoration:none}
-.cx-stage::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(17,41,31,.55),rgba(17,41,31,.1) 30%,transparent 45%),radial-gradient(70% 80% at 50% 55%,transparent 45%,rgba(17,41,31,.35)),linear-gradient(0deg,rgba(17,41,31,.5),transparent 30%)}
-.cx-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 78%;transition:opacity .9s var(--ease),transform 1.6s var(--ease)}
-.cx-stage .cx-night{opacity:0}
-.cx-stage:hover .cx-night,.cx-stage:focus-visible .cx-night{opacity:1}
-.cx-stage:hover img,.cx-stage:focus-visible img{transform:scale(1.03)}
 .cx-cta{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:0 28px 0 8px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--deep);font-weight:600;white-space:nowrap;box-shadow:0 0 0 8px rgba(255,255,255,.14),0 18px 40px -16px rgba(0,0,0,.55);transition:transform .35s var(--ease),box-shadow .35s}
 .cx-cta i{width:42px;height:42px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center}
-.cx-stage:hover .cx-cta{transform:translate(-50%,-50%) scale(1.04);box-shadow:0 0 0 12px rgba(255,255,255,.16),0 18px 40px -16px rgba(0,0,0,.55)}
 .cx-cta svg{width:15px;height:15px;margin-left:2px}
-.cx-tag{position:absolute;left:20px;bottom:20px;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(17,41,31,.55);border:1px solid var(--line-dark);color:#fff;font-size:.8rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.cx-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold-2);box-shadow:0 0 0 3px rgba(210,188,150,.25)}
-.cx-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(36px,4vw,52px)}
-@media (max-width:560px){ .cx-stage{aspect-ratio:4/3.2} .cx-cta{min-height:52px;padding:0 20px 0 6px;font-size:.92rem} .cx-cta i{width:38px;height:38px} .cx-tag{left:12px;bottom:12px} .cx-actions .btn{flex:1 1 100%} }
+
+@media (max-width:560px){ .cx-cta{min-height:52px;padding:0 20px 0 6px;font-size:.92rem} .cx-cta i{width:38px;height:38px} }
 .studio-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,24px);margin-top:clamp(48px,6vw,72px)}
 .sf{padding:30px;border-radius:var(--r-lg);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line-dark);transition:background .35s var(--ease),border-color .35s,transform .35s var(--ease)}
 .sf:hover{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border-color:rgba(255,255,255,.22);transform:translateY(-3px)}
@@ -405,11 +391,8 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .chip-float .th img{width:86%;height:86%;object-fit:contain}
 .chip-float small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
 @media (max-width:880px){ .split,.split.rev{grid-template-columns:minmax(0,1fr)} .chip-float{left:10px;bottom:-18px} }
-.walk-tour{min-width:0;margin:0}
-.tour-stage{position:relative;width:100%;aspect-ratio:4/3;min-height:clamp(270px,45vw,320px);overflow:hidden;border-radius:var(--r-xl);background:var(--ink);box-shadow:0 0 0 8px var(--surface),0 0 0 9px var(--line),var(--sh-3)}
 /* On phones the tour needs room for the walk stick and the view buttons, so it
    gets a tall frame instead of a short 4:3 strip. */
-@media (max-width:880px){ .tour-stage{aspect-ratio:auto;height:min(78svh,640px);min-height:460px;box-shadow:0 0 0 6px var(--surface),0 0 0 7px var(--line),var(--sh-2)} }
 .tour-poster,.tour-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tour-poster{display:grid;place-items:center;overflow:hidden}
 .tour-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
@@ -420,17 +403,53 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .tour-poster a .pi svg{width:15px;height:15px;margin-left:2px}
 .tour-badge{position:absolute;left:16px;top:16px;z-index:1;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:rgba(17,41,31,.55);color:#fff;font-size:.78rem;font-weight:500;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .tour-badge svg{width:15px;height:15px;color:#fff}
-.tour-caption{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:22px;color:var(--muted);font-size:.9rem}
-.tour-caption a,.tour-caption button{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-weight:500;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-3)}
-.tour-caption a:hover,.tour-caption button:hover{text-decoration-color:currentColor}
-.tour-caption .act{display:flex;gap:18px}
 .tour-uses{display:grid;gap:0;width:100%;color:var(--muted);font-size:.95rem}
 .tour-uses li{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start;padding:18px 0;border-top:1px solid var(--line-2)}
 .tour-uses li:last-child{border-bottom:1px solid var(--line-2)}
 .tour-uses .ic{width:40px;height:40px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--green);display:grid;place-items:center;box-shadow:var(--sh-1)}
 .tour-uses .ic svg{width:18px;height:18px}
 .tour-uses b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
-.tour-actions{display:flex;flex-wrap:wrap;gap:10px}
+
+/* ───────────── live 3D: a home card and a compound card side by side ───────────── */
+.t3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
+.t3-card{display:grid;grid-template-rows:auto 1fr;border-radius:var(--r-xl);overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-2);transition:box-shadow .4s var(--ease),transform .4s var(--ease)}
+.t3-card:hover{box-shadow:var(--sh-3);transform:translateY(-3px)}
+.t3-media{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;isolation:isolate;background:var(--deep);text-decoration:none}
+.t3-media.home{background:radial-gradient(70% 85% at 50% 45%,#215440,#0d271d 75%)}
+.t3-media.home::before{content:"";position:absolute;inset:0;z-index:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 25%,transparent 80%)}
+.t3-media.home .tour-poster img{inset:7% 10% 17%;width:80%;height:76%;object-fit:contain;filter:drop-shadow(0 26px 34px rgba(0,0,0,.5))}
+.t3-media.home .tour-poster::after{background:linear-gradient(0deg,rgba(13,39,29,.5),transparent 40%)}
+.t3-media.home .tour-poster a{align-self:end;margin-bottom:22px}
+.t3-media.cx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--ease)}
+.t3-media.cx::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(80% 80% at 50% 45%,transparent 45%,rgba(13,39,29,.4)),linear-gradient(0deg,rgba(13,39,29,.5),transparent 40%)}
+.t3-media.cx:hover img,.t3-media.cx:focus-visible img{transform:scale(1.04)}
+.t3-media.cx .cx-cta{top:auto;bottom:22px;transform:translateX(-50%)}
+.t3-media.cx:hover .cx-cta{transform:translateX(-50%) scale(1.04);box-shadow:0 0 0 12px rgba(255,255,255,.16),0 18px 40px -16px rgba(0,0,0,.55)}
+.t3-media .tour-badge{z-index:2}
+.t3-body{display:grid;gap:12px;align-content:start;justify-items:start;padding:clamp(24px,2.8vw,36px)}
+.t3-body .k{font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink)}
+.t3-body h3{font-family:var(--serif);font-weight:350;font-size:clamp(1.55rem,2.3vw,2rem);letter-spacing:-.02em;line-height:1.1}
+.t3-body p{color:var(--muted);line-height:1.6;max-width:46ch}
+.t3-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin-top:6px}
+.t3-acts .plain{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink-2);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-3)}
+.t3-acts .plain:hover{text-decoration-color:currentColor;color:var(--ink)}
+ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:clamp(36px,4vw,52px);color:var(--muted);font-size:.95rem}
+.t3-uses li{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start}
+.t3-uses .ic{width:40px;height:40px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--green);display:grid;place-items:center;box-shadow:var(--sh-1)}
+.t3-uses .ic svg{width:18px;height:18px}
+.t3-uses b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+@media (max-width:880px){
+  .t3,ul.t3-uses{grid-template-columns:minmax(0,1fr)}
+  ul.t3-uses{gap:18px}
+  /* the inline tour needs room to walk on a phone */
+  .t3-media.home:has(.tour-frame:not([hidden])){aspect-ratio:auto;height:min(78svh,640px);min-height:460px}
+}
+@media (max-width:560px){
+  .t3-media{aspect-ratio:4/3.3}
+  .t3-media.home .tour-poster img{inset:15% 7% 30%;width:86%;height:55%}
+  .t3-media.home .tour-poster a,.t3-media.cx .cx-cta{margin-bottom:0;bottom:14px}
+  .t3-media.home .tour-poster a{margin-bottom:14px}
+}
 
 /* ───────────── pricing ───────────── */
 .toggle{display:inline-flex;padding:5px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1);margin-top:10px}
@@ -681,7 +700,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   .hdr-cta .btn{padding-inline:12px}
   .seg-scroll{margin-inline:0;padding-inline:2px}
   .fields,.form,.modal-card .row2{grid-template-columns:minmax(0,1fr)}
-  .tour-stage,.frame,.stage,.form,.panel,.cx-stage{border-radius:var(--r-lg)}
+  .frame,.stage,.form,.panel,.t3-card{border-radius:var(--r-lg)}
   .room-actions .btn{flex:1 1 100%}
   .stores{gap:6px}
   .store{gap:5px;padding-inline:4px}
@@ -736,9 +755,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     </a>
     <nav class="nav" id="nav" aria-label="Main">
       <span class="ind" aria-hidden="true"></span>
-      <a href="#solutions">Solutions</a>
-      <a href="#compound">Compounds</a>
-      <a href="#walkthrough">3D tours</a>
+      <a href="#solutions">Made for</a>
+      <a href="#tours">3D tours</a>
       <a href="#catalogue" data-spy-also="tryon">Catalogue Studio</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
@@ -750,9 +768,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     </div>
   </div>
   <nav class="mnav" id="mnav" aria-label="Mobile">
-    <a href="#solutions">Solutions <svg width="16" height="16"><use href="#i-chev"/></svg></a>
-    <a href="#compound">Compound Explorer <svg width="16" height="16"><use href="#i-chev"/></svg></a>
-    <a href="#walkthrough">3D walkthroughs <svg width="16" height="16"><use href="#i-chev"/></svg></a>
+    <a href="#solutions">Made for <svg width="16" height="16"><use href="#i-chev"/></svg></a>
+    <a href="#tours">3D tours and compounds <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#catalogue">Catalogue Studio <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#tryon">See it in your room <svg width="16" height="16"><use href="#i-chev"/></svg></a>
     <a href="#pricing">Pricing <svg width="16" height="16"><use href="#i-chev"/></svg></a>
@@ -776,9 +793,6 @@ a.chip-float{text-decoration:none;color:var(--ink)}
         <div class="hero-ctas rv d3">
           <a class="btn btn-light btn-lg" href="#demo">Book a demo <svg class="arr" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-line-light btn-lg" href="#pricing">See pricing</a>
-        </div>
-        <div class="assure rv d4">
-          <span><svg aria-hidden="true"><use href="#i-tick"/></svg>2 free images to try, no card needed</span>
         </div>
       </div>
 
@@ -810,25 +824,14 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     </div>
   </div>
 
-  <div class="made" aria-label="Made for" data-offscreen-pause>
-    <div class="wrap made-in">
-      <span>Made for</span>
-      <span class="sr">Estate agencies, furniture retailers, interior studios, property developers, rental managers, property photographers, home stagers and renovation contractors.</span>
-      <div class="marquee"><div class="marquee-track" aria-hidden="true">
-        <span>Estate agencies</span><span>Furniture retailers</span><span>Interior studios</span><span>Property developers</span><span>Rental managers</span><span>Property photographers</span><span>Home stagers</span><span>Renovation contractors</span>
-        <span>Estate agencies</span><span>Furniture retailers</span><span>Interior studios</span><span>Property developers</span><span>Rental managers</span><span>Property photographers</span><span>Home stagers</span><span>Renovation contractors</span>
-      </div></div>
-    </div>
-  </div>
-
 </section>
 
 <!-- ═════════ SOLUTIONS ═════════ -->
 <section class="sec" id="solutions">
   <div class="wrap">
     <div class="sec-head">
-      <div class="t rv"><span class="eyebrow">Solutions</span><h2>Visual tools for <em class="accent">your team.</em></h2></div>
-      <p class="lede rv d1">Pick your business to see how Livinai helps.</p>
+      <div class="t rv"><span class="eyebrow">Made for</span><h2>Teams that <em class="accent">sell spaces.</em></h2></div>
+      <p class="lede rv d1">Agencies, furniture stores, studios, developers, rental managers and photographers. Pick yours.</p>
     </div>
     <div class="seg-scroll rv">
       <div class="seg" role="tablist" aria-label="Business type" id="solTabs"><span class="ind" aria-hidden="true"></span></div>
@@ -844,56 +847,49 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   </div>
 </section>
 
-<!-- ═════════ COMPOUND EXPLORER ═════════ -->
-<section class="sec dark grain" id="compound">
+<!-- ═════════ LIVE 3D: homes and compounds ═════════ -->
+<section class="sec alt" id="tours">
   <div class="wrap">
-    <div class="sec-head">
-      <div class="t rv"><span class="eyebrow">Compound Explorer</span><h2>Show your whole compound <em class="accent">in 3D.</em></h2></div>
-      <p class="lede rv d1">Buyers fly over the masterplan, pick a home and walk inside. In the browser, on your own website.</p>
+    <div class="sec-head center">
+      <div class="t rv"><span class="eyebrow">Live 3D</span><h2>Let buyers walk in <em class="accent">before they visit.</em></h2></div>
+      <p class="lede rv d1">One home from a floor plan, or a whole compound. In the browser, on your own website. No app needed.</p>
     </div>
-    <a class="cx-stage rv settle" href="compound/">
-      <img src="img/v2/compound-villas-1200.webp" srcset="img/v2/compound-villas-800.webp 800w, img/v2/compound-villas-1200.webp 1200w, img/v2/compound-villas-1600.webp 1600w" sizes="(max-width:1264px) calc(100vw - 32px), 1200px" alt="Aerial 3D view of a sample compound with villas and private pools, apartment buildings, a clubhouse pool and palm-lined streets" width="1600" height="1001" loading="lazy" decoding="async">
-      <img class="cx-night" data-srcset="img/v2/compound-villas-night-800.webp 800w, img/v2/compound-villas-night-1200.webp 1200w, img/v2/compound-villas-night-1600.webp 1600w" data-src="img/v2/compound-villas-night-1200.webp" sizes="(max-width:1264px) calc(100vw - 32px), 1200px" alt="" width="1600" height="1001" decoding="async" aria-hidden="true">
-      <span class="cx-cta"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i>Explore the sample compound</span>
-      <span class="cx-tag">Live 3D · No app needed</span>
-    </a>
-    <div class="studio-feats">
-      <div class="sf rv"><span class="ic"><svg><use href="#i-tree"/></svg></span><h3>Fly over and walk the streets</h3><p>By day, at sunset or in the evening.</p></div>
-      <div class="sf rv d1"><span class="ic"><svg><use href="#i-building"/></svg></span><h3>Pick an apartment or a villa</h3><p>See availability, size, view and price.</p></div>
-      <div class="sf rv d2"><span class="ic"><svg><use href="#i-cube"/></svg></span><h3>Walk inside</h3><p>Open each floor plan, then walk through the furnished home.</p></div>
-    </div>
-    <div class="cx-actions rv">
-      <a class="btn btn-light" href="compound/">Explore the sample compound <svg class="arr"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-line-light" href="#demo" data-plan="Compound Explorer">Talk to us</a>
-    </div>
-  </div>
-</section>
-
-<!-- ═════════ WALKTHROUGH ═════════ -->
-<section class="sec alt" id="walkthrough">
-  <div class="wrap split rev">
-    <figure class="walk-tour media rv settle">
-      <div class="tour-stage">
-        <div class="tour-poster" id="tourPoster">
-          <img src="img/tour-apartment-v2.webp" srcset="img/tour-apartment-v2.webp 1040w, img/tour-apartment-v2-1600.webp 1600w" sizes="(max-width:880px) calc(100vw - 32px), 560px" alt="Living room of the sample apartment in the live 3D tour, with a sea view" loading="lazy" decoding="async" width="1040" height="780">
-          <span class="tour-badge" aria-hidden="true"><svg><use href="#i-cube"/></svg>Live 3D tour</span>
-          <a class="btn btn-light" href="/3d/?demo=apartment" id="tourStart"><span class="pi"><svg aria-hidden="true"><use href="#i-play"/></svg></span>Explore the sample apartment</a>
+    <div class="t3">
+      <article class="t3-card rv settle" id="walkthrough">
+        <div class="t3-media home">
+          <div class="tour-poster" id="tourPoster">
+            <img src="img/v2/tour-home-above-1100.webp" srcset="img/v2/tour-home-above-720.webp 720w, img/v2/tour-home-above-1100.webp 1100w" sizes="(max-width:880px) calc(100vw - 32px), 590px" alt="The sample apartment from above in the live 3D tour: living room, dining room, hall, bedroom, kitchen and bathroom" loading="lazy" decoding="async" width="1100" height="751">
+            <span class="tour-badge" aria-hidden="true"><svg><use href="#i-cube"/></svg>Live 3D tour</span>
+            <a class="btn btn-light" href="/3d/?demo=apartment" id="tourStart"><span class="pi"><svg aria-hidden="true"><use href="#i-play"/></svg></span>Explore the sample apartment</a>
+          </div>
+          <iframe class="tour-frame" id="sampleTour" title="Interactive 3D tour of the Livinai sample apartment" allow="fullscreen" allowfullscreen hidden></iframe>
         </div>
-        <iframe class="tour-frame" id="sampleTour" title="Interactive 3D tour of the Livinai sample apartment" allow="fullscreen" allowfullscreen hidden></iframe>
-      </div>
-      <figcaption class="tour-caption"><span>Explore six spaces on foot or from above.</span><span class="act"><a href="/3d/?demo=apartment" target="_blank" rel="noopener">Open full tour</a><button type="button" id="tourClose" hidden>Close preview</button></span></figcaption>
-    </figure>
-    <div class="copy rv d1">
-      <span class="eyebrow">Floor plan to 3D</span>
-      <h2>Turn a floor plan into <em class="accent">a tour clients can walk.</em></h2>
-      <p class="lede">Draw or import a floor plan in the app. With Pro or Team, share it from 3D Tours as a link or an embed.</p>
-      <ul class="clean tour-uses">
-        <li><span class="ic"><svg aria-hidden="true"><use href="#i-building"/></svg></span><span><b>Developers</b>A tour of each unit type on your off-plan page.</span></li>
-        <li><span class="ic"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span><b>Agents</b>Send a link before a viewing.</span></li>
-        <li><span class="ic"><svg aria-hidden="true"><use href="#i-pen"/></svg></span><span><b>Design studios</b>Review the layout with clients before buying.</span></li>
-      </ul>
-      <div class="tour-actions"><a class="btn btn-secondary" href="tours/">Manage my tours</a></div>
+        <div class="t3-body">
+          <span class="k">Homes</span>
+          <h3>A tour from any floor plan</h3>
+          <p>Draw or import a plan in the app. With Pro or Team, share it as a link or an embed. Walk it on foot or see it from above.</p>
+          <div class="t3-acts"><a class="link" href="tours/"><span>Manage my tours</span><svg><use href="#i-arrow"/></svg></a><a class="plain" href="/3d/?demo=apartment" target="_blank" rel="noopener">Open full tour</a><button type="button" class="plain" id="tourClose" hidden>Close preview</button></div>
+        </div>
+      </article>
+      <article class="t3-card rv settle d1" id="compound">
+        <a class="t3-media cx" href="compound/">
+          <img src="img/v2/compound-evening-1100.webp" srcset="img/v2/compound-evening-720.webp 720w, img/v2/compound-evening-1100.webp 1100w, img/v2/compound-evening-1600.webp 1600w" sizes="(max-width:880px) calc(100vw - 32px), 590px" alt="Villas with private pools and palm trees in the evening, in the live 3D sample compound" loading="lazy" decoding="async" width="1600" height="1000">
+          <span class="tour-badge" aria-hidden="true"><svg><use href="#i-building"/></svg>Compound Explorer</span>
+          <span class="cx-cta"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i>Explore the sample compound</span>
+        </a>
+        <div class="t3-body">
+          <span class="k">Compounds</span>
+          <h3>Your whole project in 3D</h3>
+          <p>Buyers fly over the masterplan by day or evening, pick an apartment or villa, see size and price, then walk inside.</p>
+          <div class="t3-acts"><a class="link" href="compound/"><span>Explore the compound</span><svg><use href="#i-arrow"/></svg></a><a class="plain" href="#demo" data-plan="Compound Explorer">Talk to us</a></div>
+        </div>
+      </article>
     </div>
+    <ul class="clean t3-uses">
+      <li class="rv"><span class="ic"><svg aria-hidden="true"><use href="#i-building"/></svg></span><span><b>Developers</b>A tour of each unit type on your off-plan page.</span></li>
+      <li class="rv d1"><span class="ic"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span><b>Agents</b>Send a link before a viewing.</span></li>
+      <li class="rv d2"><span class="ic"><svg aria-hidden="true"><use href="#i-pen"/></svg></span><span><b>Design studios</b>Review the layout with clients before buying.</span></li>
+    </ul>
   </div>
 </section>
 
@@ -907,9 +903,9 @@ a.chip-float{text-decoration:none;color:var(--ink)}
 
     <div class="app rv" id="studioApp" data-offscreen-pause>
       <div class="app-bar">
-        <div class="app-title"><img src="/assets/img/icon-168.webp" alt="" width="15" height="15">Catalogue Studio <button class="acct" id="acctPill" type="button">2 free images</button></div>
+        <div class="app-title"><img src="/assets/img/icon-168.webp" alt="" width="15" height="15">Catalogue Studio <button class="acct" id="acctPill" type="button">Sign in</button></div>
         <div class="app-steps" role="tablist" aria-label="Studio steps" id="stSteps">
-          <button role="tab" id="step-upload" aria-controls="studio-upload" data-step="0" aria-selected="true"><i aria-hidden="true">1</i>Upload</button>
+          <button role="tab" class="member-only" id="step-upload" aria-controls="studio-upload" data-step="0" aria-selected="true"><i aria-hidden="true">1</i>Upload</button>
           <button role="tab" id="step-details" aria-controls="studio-details" data-step="1" aria-selected="false"><i aria-hidden="true">2</i>Details</button>
           <button role="tab" id="step-scenes" aria-controls="studio-scenes" data-step="2" aria-selected="false"><i aria-hidden="true">3</i>Scenes</button>
           <button role="tab" id="step-publish" aria-controls="studio-publish" data-step="3" aria-selected="false"><i aria-hidden="true">4</i>Publish</button>
@@ -918,7 +914,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
       <div class="app-body">
         <aside class="lib" aria-label="Product library">
           <div class="lib-list" id="libList"></div>
-          <button class="add" id="libAdd"><svg><use href="#i-plus"/></svg>Add product</button>
+          <button class="add member-only" id="libAdd"><svg><use href="#i-plus"/></svg>Add product</button>
         </aside>
         <div class="stage-in">
           <!-- 1 upload -->
@@ -950,7 +946,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
           <!-- 2 details -->
           <div class="view" data-view="1" id="studio-details" role="tabpanel" aria-labelledby="step-details">
             <div class="view-head"><div><h3>Product details</h3><p id="dSub">Review the suggested details before publishing. Changes save automatically.</p></div><span class="tag" id="dBadge"><svg><use href="#i-spark"/></svg>Auto-filled</span></div>
-            <div class="banner" id="sampleBanner" hidden>This is a sample. <button type="button" class="link" data-act="upload">Upload your own product</button> to make a scene.</div>
+            <div class="banner" id="sampleBanner" hidden>This is a sample. <span class="member-only"><button type="button" class="link" data-act="upload">Upload your own product</button> to make a scene.</span><span class="visitor-only">Teams add their own products after they <button type="button" class="link" data-act="signin">sign in</button>.</span></div>
             <div class="detail">
               <div class="cut checker"><span class="tag g">Background removed</span><img id="dImg" alt=""><div class="dim"><span id="dW"></span><span id="dH"></span></div></div>
               <div class="fields">
@@ -993,10 +989,12 @@ a.chip-float{text-decoration:none;color:var(--ink)}
           <div class="view" data-view="3" id="studio-publish" role="tabpanel" aria-labelledby="step-publish">
             <div class="view-head"><div><h3>Publish your catalogue</h3><p>Create a public link, save a PDF lookbook, or add a room-preview button to your site.</p></div></div>
             <div class="empty-card" id="pubEmpty" hidden>
-              <span class="ic"><svg><use href="#i-upload"/></svg></span>
-              <b>Add your first product</b>
-              <p>Catalogues are made from your own products. Upload one to get started.</p>
-              <button class="btn btn-primary btn-sm" data-act="upload">Upload a product</button>
+              <span class="ic"><svg><use href="#i-link"/></svg></span>
+              <b class="member-only">Add your first product</b><b class="visitor-only">Your catalogue, one link</b>
+              <p class="member-only">Catalogues are made from your own products. Upload one to get started.</p>
+              <p class="visitor-only">Teams publish their own products as a shareable catalogue, a PDF lookbook and a button for their website.</p>
+              <button class="btn btn-primary btn-sm member-only" data-act="upload">Upload a product</button>
+              <div class="pub-acts visitor-only"><a class="btn btn-primary btn-sm" href="c/?sample=studio">View a published example</a><button type="button" class="btn btn-secondary btn-sm" data-act="signin">Team sign in</button></div>
             </div>
             <div class="pub" id="pubForm" hidden>
               <div class="cat">
@@ -1034,7 +1032,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
         <div class="ba" id="roomBa">
           <img class="after" src="img/tryon-sora-after.webp" srcset="img/tryon-sora-after-768.webp 768w, img/tryon-sora-after.webp 1536w" sizes="(max-width:880px) calc(100vw - 32px), 560px" alt="The same living room with the white bouclé Sora lounge chair by the window" width="1536" height="800" loading="lazy" decoding="async">
           <img class="before" src="img/tryon-sora-before.webp" srcset="img/tryon-sora-before-768.webp 768w, img/tryon-sora-before.webp 1536w" sizes="(max-width:880px) calc(100vw - 32px), 560px" alt="A calm living room with a linen sofa, travertine table and an empty spot by the window" width="1536" height="800" loading="lazy" decoding="async">
-          <span class="lbl l">Room photo</span><span class="lbl r">With the Sora chair</span>
+          <span class="lbl l">Sample room</span><span class="lbl r">With the Sora chair</span>
           <div class="line"><div class="knob"><svg><use href="#i-lr"/></svg></div></div>
           <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the room before and after">
           <div class="loading" id="roomLoad" hidden><div><span class="spin"></span><b>Placing it in your room</b><p>This usually takes about a minute.</p></div></div>
@@ -1045,17 +1043,20 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     <div class="copy rv d1">
       <span class="eyebrow">See it in your room</span>
       <h2>Let shoppers see furniture <em class="accent">in their own room.</em></h2>
-      <p class="lede">Pick a piece, then try it in the sample room or your own photo.</p>
-      <div class="tool">
-        <div class="tool-step"><span>1</span><b>Choose a piece</b></div>
+      <p class="lede">Shoppers pick a piece from your catalogue and see it in a photo of their own room.</p>
+      <a class="link visitor-only" href="c/?sample=studio"><span>Open the sample catalogue</span><svg><use href="#i-arrow"/></svg></a>
+      <div class="tool member-only">
+        <div class="tool-step"><span class="member-only">1</span><b>Choose a piece</b></div>
         <div class="pick" id="roomPick" role="group" aria-label="Choose a piece"></div>
+        <div class="member-only">
         <div class="tool-step"><span>2</span><b>Add a photo of a room</b></div>
         <div class="room-actions">
           <button class="btn btn-primary" type="button" id="roomBtn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload a room photo</button>
           <input type="file" accept="image/jpeg,image/png,image/webp" id="roomIn" hidden>
           <button class="btn btn-secondary" type="button" id="roomDemo">Use the sample room</button>
         </div>
-        <small class="tool-note" id="roomNote">Uses 1 free image.</small>
+        <small class="tool-note" id="roomNote"></small>
+        </div>
         <p class="room-status" id="roomStatus" role="status"></p>
       </div>
     </div>
@@ -1407,10 +1408,6 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   }
   fillSol(SOL[0]); $('img', media).alt = SOL[0].alt;
 
-  /* compound preview: the evening image loads on first hover or focus (touch screens never show it) */
-  const cx = $('.cx-stage'), night = $('.cx-night', cx);
-  const loadNight = () => { if (night.dataset.srcset) { night.srcset = night.dataset.srcset; night.src = night.dataset.src; delete night.dataset.srcset; } };
-  ['pointerenter', 'focusin'].forEach(ev => cx.addEventListener(ev, e => { if (ev !== 'pointerenter' || e.pointerType === 'mouse') loadNight(); }));
   requestAnimationFrame(moveSeg); addEventListener('resize', moveSeg);
   if (document.fonts) document.fonts.ready.then(() => { moveSeg(); spy(); });
 
@@ -1428,6 +1425,9 @@ a.chip-float{text-decoration:none;color:var(--ink)}
 
   /* account and workspace */
   const pill = $('#acctPill');
+  // Signed in with a Livinai account (a Team member or an app user). Visitors only see the demo.
+  const member = () => Boolean(S.acct?.user);
+  const signIn = () => openPaywall({ signinOnly: true });
   function imageCost() {
     const a = S.acct;
     if (a?.team?.credits) return `Uses 1 shared Team credit. ${a.team.credits.remaining} left.`;
@@ -1438,6 +1438,10 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   }
   function renderAcct() {
     const a = S.acct;
+    document.body.classList.toggle('biz-member', member());
+    // Number the steps that are showing (visitors have no Upload step).
+    $$('#stSteps button').filter(b => b.getClientRects().length).forEach((b, i) => { $('i', b).textContent = i + 1; });
+    if (!member() && S.step === 0) go(2);
     pill.className = 'acct';
     if (a?.team?.credits) {
       pill.textContent = `${a.team.credits.remaining} Team credits`;
@@ -1445,16 +1449,14 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     } else if (a?.user) {
       pill.textContent = a.user.subscribed ? 'Livinai Pro' : a.user.freeLeft ? `${a.user.freeLeft} free left` : `${a.user.coins} coins`;
     } else {
-      const count = a?.visitor ? a.trialsLeft : freeTrials;
-      pill.textContent = `${count} free ${count === 1 ? 'image' : 'images'}${a?.visitor ? ' left' : ''}`;
+      pill.textContent = 'Sign in';
     }
     $('#roomNote').textContent = imageCost();
     renderSceneNote();
   }
   pill.addEventListener('click', () => {
     if (S.acct?.user) location.href = 'account/';
-    else if (S.acct?.visitor) openPaywall({ signinOnly: true });
-    else openGate();
+    else signIn();
   });
 
   function updateAccount(data) {
@@ -1520,7 +1522,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     gatePromise = new Promise(resolve => { gateResolve = resolve; });
     return gatePromise;
   }
-  const ensureSession = async () => (Biz.hasSession() && (S.acct?.user || S.acct?.visitor)) ? true : openGate();
+  const ensureSession = async () => (Biz.hasSession() && member()) ? true : signIn();
   $('#gateForm').addEventListener('submit', async e => {
     e.preventDefault();
     const em = $('#gEmail'), f = em.closest('.f');
@@ -1567,7 +1569,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     try { return await run(); }
     catch (e) {
       updateAccount(e.data);
-      if (e.status === 401 && e.data?.code === 'need_email') { if (await openGate()) return run(); return null; }
+      if (e.status === 401 && ['need_email', 'need_signin'].includes(e.data?.code)) { if (await signIn()) return run(); return null; }
       if (e.status === 402 && e.data?.code === 'paywall') { if (await openPaywall(e.data)) return run(); return null; }
       throw e;
     }
@@ -1597,6 +1599,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   });
 
   function go(n) {
+    if (n === 0 && !member()) n = 1;
     S.step = n;
     $$('#stSteps button').forEach((b, i) => { b.setAttribute('aria-selected', i === n); b.tabIndex = i === n ? 0 : -1; b.classList.toggle('done', i < n); });
     $$('.view').forEach((v, i) => v.classList.toggle('on', i === n));
@@ -1614,7 +1617,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     tabs[S.step].focus();
   });
   $$('[data-go]').forEach(b => b.addEventListener('click', () => { if (!S.busy) { go(+b.dataset.go); $('#stSteps [aria-selected="true"]').focus(); } }));
-  $$('[data-act="upload"]').forEach(b => b.addEventListener('click', () => { if (!S.busy) { go(0); fileIn.click(); } }));
+  $$('[data-act="upload"]').forEach(b => b.addEventListener('click', () => { if (S.busy) return; if (!member()) { signIn(); return; } go(0); fileIn.click(); }));
+  $$('[data-act="signin"]').forEach(b => b.addEventListener('click', signIn));
 
   /* details */
   const FIELDS = { fName: 'name', fSku: 'sku', fPrice: 'price', fDims: 'dims', fMat: 'material', fUrl: 'url' };
@@ -1737,6 +1741,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   function renderSceneNote() {
     const sample = S.cur.sample;
     $('#genBtn').textContent = sample ? 'Upload your product' : 'Generate scene';
+    $('#genBtn').hidden = sample && !member();
     $('#scNote').textContent = sample ? 'AI-generated example. Compare it with the original product image above.' : imageCost() + ' Review AI-generated details before sharing.';
   }
   function fillScenes() {
@@ -1783,7 +1788,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   }
   $('#genBtn').addEventListener('click', async () => {
     if (S.busy) return;
-    if (S.cur.sample) { go(0); fileIn.click(); return; }
+    if (S.cur.sample) { if (!member()) { signIn(); return; } go(0); fileIn.click(); return; }
     const product = S.cur, style = styleSel.value, room = roomSel.value;
     const button = $('#genBtn');
     S.busy = true;
@@ -1862,7 +1867,23 @@ a.chip-float{text-decoration:none;color:var(--ink)}
       if (S.busy) return;
       roomPick = p;
       for (const item of $('#roomPick').children) item.setAttribute('aria-pressed', item === b);
+      showSampleTry(p);
     }); $('#roomPick').appendChild(b); });
+  }
+  // Ready-made results of each sample piece in the sample room, so the demo needs no upload.
+  const SAMPLE_TRY = { 's-armchair': 'sora', 's-alder': 'alder' };
+  function showSampleTry(p) {
+    const key = SAMPLE_TRY[p.id];
+    if (!key) return;
+    const ba = $('#roomBa'), before = $('.before', ba), after = $('.after', ba);
+    before.srcset = 'img/tryon-sora-before-768.webp 768w, img/tryon-sora-before.webp 1536w'; before.src = 'img/tryon-sora-before.webp'; before.alt = 'The sample living room';
+    after.srcset = `img/tryon-${key}-after-768.webp 768w, img/tryon-${key}-after.webp 1536w`; after.src = `img/tryon-${key}-after.webp`;
+    after.alt = `The sample living room with the ${p.name}`;
+    $('.lbl.l', ba).textContent = 'Sample room';
+    $('.lbl.r', ba).textContent = 'With the ' + p.name.split(' ')[0];
+    $('#roomDl').hidden = true;
+    roomStatus.textContent = '';
+    roomBA.set(50);
   }
   const roomBtn = $('#roomBtn'), roomIn = $('#roomIn'), roomDemo = $('#roomDemo'), roomStatus = $('#roomStatus');
   roomBtn.addEventListener('click', () => { if (!S.busy) roomIn.click(); });
@@ -1909,6 +1930,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   }
 
   renderLib(); fillDetail(); renderPick(); go(2); renderAcct(); refresh();
+  if (roomPick.id !== 's-armchair') showSampleTry(roomPick);
 
   const tourStart = $('#tourStart'), tourPoster = $('#tourPoster'), tourFrame = $('#sampleTour'), tourClose = $('#tourClose');
   tourStart.addEventListener('click', event => {

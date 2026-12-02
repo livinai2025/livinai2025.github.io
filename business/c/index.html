@@ -240,7 +240,7 @@ body:has(.sheet:not([hidden])),body:has(.tryframe:not([hidden])){overflow:hidden
   $('#title').textContent = cat.title;
   const sceneCount = cat.products.reduce((n, p) => n + p.scenes.length, 0);
   $('#sub').textContent = sample
-    ? 'Four sample products with studio photos, styled rooms and example prices. Open a piece to compare images or try it in your own room.'
+    ? 'Four sample products with studio photos, styled rooms and example prices. Open a piece to compare its studio photo and styled room.'
     : cat.products.length
     ? `Select a piece to see details${cat.tryonEnabled ? ' or preview it in your room' : ''}.`
     : 'There are no products in this catalogue right now.';
@@ -253,7 +253,7 @@ body:has(.sheet:not([hidden])),body:has(.tryframe:not([hidden])){overflow:hidden
   if (cat.products.length) {
     $('#chips').innerHTML = chip('piece', `${cat.products.length} ${cat.products.length === 1 ? 'piece' : 'pieces'}`)
       + (sceneCount ? chip('scene', `${sceneCount} styled ${sceneCount === 1 ? 'scene' : 'scenes'}`) : '')
-      + (cat.tryonEnabled ? chip('room', 'Try any piece in your room') : '');
+      + (cat.tryonEnabled && !sample ? chip('room', 'Try any piece in your room') : '');
   }
   $('#foot').textContent = cat.brand ? `© ${new Date().getFullYear()} ${cat.brand}` : '';
   if (cat.website) { $('#siteBtn').href = cat.website; $('#siteBtn').hidden = false; }
@@ -282,7 +282,9 @@ body:has(.sheet:not([hidden])),body:has(.tryframe:not([hidden])){overflow:hidden
     $('#iSpecs').innerHTML = [['Size', p.dims], ['Material', p.material], ['SKU', p.sku]].filter(r => r[1]).map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')
       + (p.colors?.length ? `<div><span>Colours</span><span class="sw">${p.colors.filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => `<i style="background:${c}"></i>`).join('')}</span></div>` : '');
     $('#buyBtn').hidden = !p.url; if (p.url) $('#buyBtn').href = p.url;
-    $('#tryBtn').hidden = !cat.tryonEnabled;
+    // The sample catalogue has ready-made room previews for two pieces only.
+    $('#tryBtn').hidden = !cat.tryonEnabled || (sample && !['s-armchair', 's-alder'].includes(p.id));
+    if (sample) $('#tryBtn').textContent = 'See it in a sample room';
     sheet.hidden = false;
     sheet.querySelector('button[data-close]')?.focus();
   }
