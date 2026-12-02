@@ -3,10 +3,10 @@
   const products = [
     {
       id: 's-armchair', name: 'Sora bouclé lounge chair', sku: 'ST-101', category: 'Seating',
-      material: 'Ivory bouclé and pale wood', price: '$490', dims: '76 × 78 × 75 cm',
-      description: 'A low armless lounge chair with a rounded seat and a pale wood frame.',
+      material: 'Ivory bouclé and solid walnut', price: '$1,290', dims: '82 × 76 × 72 cm',
+      description: 'A low lounge chair with a curved bouclé back on a sculpted solid walnut frame.',
       photo: 'p-armchair.png', scene: 'scene-sample-armchair.webp', style: 'Japandi', room: 'Living room',
-      colors: ['#F0EBE2', '#B79F7E'],
+      colors: ['#EEE7DC', '#6B4A33'],
     },
     {
       id: 's-sideboard', name: 'Linea fluted oak sideboard', sku: 'ST-104', category: 'Storage',
