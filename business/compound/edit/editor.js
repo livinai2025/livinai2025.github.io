@@ -2,6 +2,8 @@
    Everything is in metres on the compound's ground plan (x east, z south), the same numbers the
    3D Compound Explorer reads (../site.js). Saves to /api/business/compounds/:id as you work. */
 
+import { openImporter } from './importer.js?v=4';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -645,6 +647,55 @@ function duplicate() {
   draw(); renderInspector(); saveLayout();
 }
 
+/* ── the developer's own 3D models ─────────────────────────────────────────
+   A model is uploaded once (importer.js) and can be used on any building, villa type or the
+   clubhouse. `target` says where: "building.3", "clubhouse", "villaType.0". */
+const targetOf = (t) => { const [kind, i] = t.split('.'); return kind === 'building' ? L().buildings[i] : kind === 'clubhouse' ? L().clubhouse : S.c.villaTypes[i]; };
+function modelBox(target) {
+  const it = targetOf(target), models = S.c.models || [], m = models.find((x) => x.id === it?.model);
+  const what = target.startsWith('villaType') ? 'every villa of this type' : 'this building';
+  return `<div class="mdl"><b>3D model</b>
+    ${m ? `<small>${esc(m.name)} · ${m.size.w} × ${m.size.d} × ${m.size.h} m${m.fit ? ' · stretched to fit' : ''}</small>
+      <div class="acts" style="margin:0"><button class="btn sm" type="button" data-model-add="${target}">Replace</button><button class="btn sm" type="button" data-model-fit="${m.id}">${m.fit ? 'Use its real size' : 'Stretch to fit'}</button><button class="btn sm danger" type="button" data-model-del="${target}">Remove</button></div>`
+      : `<small>Upload your own 3D model and buyers see ${what} exactly as designed.</small>
+      <button class="btn sm primary" type="button" data-model-add="${target}">Add your 3D model</button>`}
+    ${models.length && !m ? `<select data-model-pick="${target}" aria-label="Use a model you uploaded"><option value="">Or use a model you uploaded…</option>${models.map((x) => `<option value="${esc(x.id)}">${esc(x.name)} · ${x.size.w} × ${x.size.d} m</option>`).join('')}</select>` : ''}
+  </div>`;
+}
+const saveModelsAndTarget = (target) => {
+  const fields = { models: S.c.models };
+  if (target.startsWith('villaType')) fields.villaTypes = S.c.villaTypes; else { mark(); fields.layout = { ...S.layout, custom: true }; }
+  queueSave(fields, 300);
+};
+async function modelAction(e) {
+  const add = e.target.closest('[data-model-add]'), del = e.target.closest('[data-model-del]'), fit = e.target.closest('[data-model-fit]');
+  if (!add && !del && !fit) return false;
+  e.preventDefault();
+  if (fit) { const m = S.c.models.find((x) => x.id === fit.dataset.modelFit); m.fit = !m.fit; queueSave({ models: S.c.models }, 300); refreshModelViews(); return true; }
+  const target = (add || del).dataset.modelAdd || (add || del).dataset.modelDel, it = targetOf(target);
+  if (del) { delete it.model; saveModelsAndTarget(target); refreshModelViews(); return true; }
+  await flushSave().catch(() => {});
+  const label = target === 'clubhouse' ? 'Clubhouse' : target.startsWith('building') ? buildingLabel(it) : it.name || 'Villa';
+  const model = await openImporter({ api: Biz.API, compoundId: ID, token: Biz.store.get('lvb_user'), title: `3D model: ${label}`, name: label });
+  if (!model) return true;
+  S.c.models ||= [];
+  let n = S.c.models.length + 1; while (S.c.models.some((x) => x.id === `M${n}`)) n++;
+  const saved = { id: `M${n}`, ...model };
+  S.c.models.push(saved);
+  it.model = saved.id;
+  saveModelsAndTarget(target);
+  refreshModelViews();
+  say('Model saved. Open "Preview in 3D" to see it in the compound.');
+  return true;
+}
+function refreshModelViews() { if (S.tab === 'types') renderTypes(); else { draw(); renderInspector(); } }
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest?.('[data-model-pick]'); if (!sel || !sel.value) return;
+  const target = sel.dataset.modelPick; targetOf(target).model = sel.value;
+  saveModelsAndTarget(target); refreshModelViews();
+});
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-model-add],[data-model-del],[data-model-fit]')) modelAction(e); });
+
 /* ── inspector ────────────────────────────────────────────────────────── */
 const field = (label, input, cls = '') => `<label class="f ${cls}">${label}${input}</label>`;
 const num = (name, v, min, max, step = 0.5) => `<input type="number" data-f="${name}" value="${esc(v ?? '')}" min="${min}" max="${max}" step="${step}" inputmode="decimal">`;
@@ -715,7 +766,8 @@ function renderInspector() {
         : `${field('Width (m)', num('w', it.w, 6, 120))}${field('Depth (m)', num('d', it.d, 6, 120))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}`}
       <label class="check"><input type="checkbox" data-f="tower" ${it.tower ? 'checked' : ''}>Tower (homes in the four corners)</label>
       ${it.poly ? '' : `<div class="f full">Lobby side${segBtns('entry', it.entry || 'S', Object.entries(SIDES))}</div>`}</div>
-      <p class="keys">Each floor has up to 4 homes. Set them in <a href="#" data-goto="homes">Homes and prices</a>.</p>${acts()}`;
+      <p class="keys">Each floor has up to 4 homes. Set them in <a href="#" data-goto="homes">Homes and prices</a>.</p>
+      ${modelBox(`building.${sel.i}`)}${acts()}`;
   } else if (sel.kind === 'villaRow') {
     const width = it.spans[0][1] - it.spans[0][0], depth = Math.abs(it.back - it.front), n = villaCount(it);
     const types = S.c.villaTypes || [];
@@ -732,7 +784,7 @@ function renderInspector() {
       <div class="fields">${field('Width (m)', num('w', it.w ?? (sel.kind === 'road' ? 8 : 2.4), sel.kind === 'road' ? 5 : 1, sel.kind === 'road' ? 30 : 6))}</div>
       <p class="keys">Drag a point to move it. Double-click the ${sel.kind} to add a bend. Select a point and press <kbd>Del</kbd> to remove it.</p>${acts()}`;
   } else if (['pool', 'clubhouse'].includes(sel.kind)) {
-    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}</div><p class="keys">Drag the round handle above it to turn it. Hold Shift for 15° steps.</p>${acts()}`;
+    body = `<h3>${K.label}</h3><div class="fields">${field('Width (m)', num('w', it.w, K.min[0], 200))}${field('Depth (m)', num('d', it.d, K.min[1], 200))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}</div><p class="keys">Drag the round handle above it to turn it. Hold Shift for 15° steps.</p>${sel.kind === 'clubhouse' ? modelBox('clubhouse') : ''}${acts()}`;
   } else if (sel.kind === 'playground') {
     body = `<h3>Playground</h3><p class="sub">${r1(it.x1 - it.x0)} × ${r1(it.z1 - it.z0)} m. Drag a corner to resize.</p>${acts(false)}`;
   } else if (sel.kind === 'court') {
@@ -905,7 +957,8 @@ function renderTypes() {
       ${field('Outdoor', `<input data-t="extra" value="${esc(t.extra || '')}" maxlength="80" placeholder="Private garden and pool">`, 'full')}</div>
     <div class="floors"><b style="font-size:.8rem">Floors</b>${(t.floors || []).map((f, k) => `<div class="floor-row"><input data-fl="${k}" value="${esc(f.name)}" maxlength="30" aria-label="Floor name">${planSelect(`vfloor.${i}.${k}`, f.planId)}<button class="btn sm" type="button" data-del-fl="${k}" aria-label="Remove floor">×</button></div>`).join('')}
       ${(t.floors || []).length < 6 ? '<button class="btn sm" type="button" data-add-fl>Add a floor</button>' : ''}</div>
-    <div><b style="font-size:.8rem">Whole villa in 3D (optional)</b>${planSelect(`villa.${i}`, t.planId)}</div></article>`;
+    <div><b style="font-size:.8rem">Whole villa in 3D (optional)</b>${planSelect(`villa.${i}`, t.planId)}</div>
+    ${modelBox(`villaType.${i}`)}</article>`;
   $('#typesView').innerHTML = `
     <h2 class="h">Home types</h2>
     <p class="lede">A home type is one floor plan: its size, rooms and 3D walkthrough. Each home in a building uses a type.</p>

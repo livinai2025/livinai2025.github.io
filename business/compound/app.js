@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=10';
-import * as S from './site.js?v=10';
-import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=10';
-import { planSVG, totalArea } from './plan.js?v=10';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=10';
+import { buildWorld } from './world.js?v=12';
+import * as S from './site.js?v=12';
+import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=12';
+import { planSVG, totalArea } from './plan.js?v=12';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=12';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,6 +74,14 @@ async function main() {
     catch (e) { return fail('This compound is not available', e.message); }
     S.applySite(C.layout || {}, C);
     setCurrency(C.currency || 'USD');
+    // The developer's own 3D models, and which villas use one (through their villa type).
+    S.setModels(C.models);
+    const vtypes = new Map((C.villaTypes || []).map((t) => [t.id, t]));
+    const vrec = new Map((C.villas || []).map((v) => [v.id, v]));
+    for (const v of S.VILLAS) {
+      const t = vtypes.get(vrec.get(v.id)?.type) || vtypes.get(v.rowType) || C.villaTypes?.[0];
+      if (t?.model) v.modelId = t.model;
+    }
     document.title = `${C.name} · Compound Explorer`;
     $('#loader h1').textContent = C.name;
     $('#loader p').textContent = [C.city, 'built in 3D'].filter(Boolean).join(' · ');
@@ -269,7 +277,8 @@ async function main() {
     }
     const b = state.building && byId.get(state.building);
     world.highlight('building', b ? { x: b.x, y: (b.H + 1.3) / 2, z: b.z, a: b.a || 0, sx: b.w + 1.4, sy: b.H + 1.3, sz: b.d + 1.4 } : null);
-    world.highlight('floor', b && state.floor != null ? { x: b.x, y: state.floor * S.FLOOR_H + S.FLOOR_H / 2, z: b.z, a: b.a || 0, sx: b.w + 3.6, sy: S.FLOOR_H - 0.1, sz: b.d + 3.6 } : null);
+    const fh = b?.floorH || S.FLOOR_H;
+    world.highlight('floor', b && state.floor != null ? { x: b.x, y: state.floor * fh + fh / 2, z: b.z, a: b.a || 0, sx: b.w + 3.6, sy: fh - 0.1, sz: b.d + 3.6 } : null);
     const u = b && state.unit && b.units.find((x) => x.id === state.unit);
     world.highlight('unit', u ? unitBox(b, u) : null);
     pins.forEach((p, id) => p.classList.toggle('on', id === `b-${state.building}`));
@@ -647,7 +656,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=10');
+    const { openDollhouse } = await import('./dollhouse.js?v=12');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');

@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as T from './tex.js?v=10';
-import * as S from './site.js?v=10';
-import { VILLA_FLOORS } from './villa-plan.js?v=10';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as T from './tex.js?v=12';
+import * as S from './site.js?v=12';
+import { VILLA_FLOORS } from './villa-plan.js?v=12';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -1147,6 +1149,51 @@ function roundedRectPath(hx, hz, r, off) {
 
 /* ── the world ────────────────────────────────────────────────────────── */
 
+/** Stretching a model to its footprint: width and depth to fit, height by the same proportion. */
+function fitScale(m, w, d) {
+  if (!m.fit) return { x: 1, y: 1, z: 1 };
+  const x = w / m.size.w, z = d / m.size.d;
+  return { x, y: Math.sqrt(x * z), z };
+}
+
+/**
+ * Put the developer's models in place. Each model was saved centred, standing on the ground,
+ * with its front facing +z. A building's front is its lobby side, a villa's is its street,
+ * and `fit` stretches a model to the drawn footprint instead of its real size.
+ */
+function placeModels(scene, renderer, buildings, villas, clubModel) {
+  const uses = [];
+  const ENTRY = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
+  for (const b of buildings) {
+    if (!b.mdl) continue;
+    const side = b.poly ? 'S' : b.entry || 'S', across = side === 'E' || side === 'W';
+    uses.push({ m: b.mdl, x: b.x, z: b.z, turn: -(b.a || 0) + ENTRY[side], w: across ? b.d : b.w, d: across ? b.w : b.d });
+  }
+  for (const v of villas) {
+    if (!v.mdl) continue;
+    const [x, z] = S.villaPoint(v, v.x, v.z);
+    uses.push({ m: v.mdl, x, z, turn: -(v.rot || 0) + (v.face === 'N' ? Math.PI : 0), w: S.VILLA_W, d: S.VILLA_D });
+  }
+  const cl = S.CLUBHOUSE;
+  if (clubModel) uses.push({ m: clubModel, x: cl.x, z: cl.z, turn: -(cl.a || 0), w: cl.w, d: cl.d });
+  if (!uses.length) return Promise.resolve(0);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = new Map();
+  const load = (url) => { if (!files.has(url)) files.set(url, loader.loadAsync(url).then((g) => g.scene)); return files.get(url); };
+  return Promise.allSettled(uses.map(async (u) => {
+    const src = await load(u.m.url);
+    const o = src.clone(true);
+    o.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+    const k = fitScale(u.m, u.w, u.d);
+    o.scale.set(k.x, k.y, k.z);
+    const g = new THREE.Group();
+    g.add(o);
+    g.position.set(u.x, 0, u.z);
+    g.rotation.y = u.turn + ((u.m.front || 0) * Math.PI) / 180;
+    scene.add(g);
+    renderer.shadowMap.needsUpdate = true;
+  })).then((all) => all.filter((r) => r.status === 'fulfilled').length);
+}
+
 /** Editor layouts: a few cars driving each road, one lane each way. */
 function customLanes() {
   const lanes = [];
@@ -1203,7 +1250,18 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   await tick();
   const P = new Parts();
   const buildings = S.BUILDINGS.map((b) => ({ ...b }));
+  // A building, villa or clubhouse with the developer's own 3D model is not generated: the model
+  // is loaded in its place below (placeModels). Its height drives the highlights.
+  const modelOf = (id) => (id ? S.MODELS.get(id) : null);
   for (const b of buildings) {
+    const mdl = modelOf(b.model);
+    if (mdl) {
+      b.mdl = mdl;
+      const across = !b.poly && (b.entry === 'E' || b.entry === 'W');
+      b.H = mdl.size.h * fitScale(mdl, across ? b.d : b.w, across ? b.w : b.d).y;
+      b.floorH = Math.min(4.5, Math.max(2.6, (b.H - 1) / b.floors));
+      continue;
+    }
     if (b.poly) { addPolyBuilding(P, b, rand); continue; }
     P.turned(b.x, b.z, b.a, () => addBuilding(P, b, rand));
     if (b.a) {
@@ -1213,8 +1271,13 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     }
   }
   const villas = S.VILLAS.map((v) => ({ ...v }));
-  for (const v of villas) P.turned(v.pivot.x, v.pivot.z, v.rot, () => addVilla(P, v, rand));
-  if (S.CLUBHOUSE) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
+  for (const v of villas) {
+    const mdl = modelOf(v.modelId);
+    if (mdl) { v.mdl = mdl; v.mdlH = mdl.size.h * fitScale(mdl, S.VILLA_W, S.VILLA_D).y; continue; }
+    P.turned(v.pivot.x, v.pivot.z, v.rot, () => addVilla(P, v, rand));
+  }
+  const clubModel = S.CLUBHOUSE && modelOf(S.CLUBHOUSE.model);
+  if (S.CLUBHOUSE && !clubModel) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
   addParkThings(P, rand);
   addGateAndWall(P, rand);
   const statics = new THREE.Group();
@@ -1419,7 +1482,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     hit.userData.villaId = v.id;
     scene.add(hit);
     v.hit = hit;
-    v.H = villaTop;
+    v.H = v.mdl ? v.mdlH : villaTop;
   }
 
   // Highlight boxes for a building, a floor and a home.
@@ -1525,7 +1588,10 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   }
   function setStreetFocus(v) { const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null; fitShadow(!was !== !streetFocus); }
 
+  // The developer's own 3D models, loaded after the world is up (each file once, copied per use).
+  const modelsReady = placeModels(scene, renderer, buildings, villas, clubModel);
   return {
+    modelsReady,
     scene, buildings, villas, colliders, minimap, mapBounds: G, setTime, update, setStreetFocus,
     highlight: (key, box) => place(HL[key], box), get time() { return current; },
     stats: { trees: plan.broad.length + plan.palms.length, cars: plan.cars.length, lamps: plan.lamps.length },

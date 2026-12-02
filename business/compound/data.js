@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
-import { rng } from './tex.js?v=10';
-import { FLOOR_H } from './site.js?v=10';
+import { rng } from './tex.js?v=12';
+import { FLOOR_H } from './site.js?v=12';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },
@@ -107,7 +107,8 @@ export function unitBox(b, u) {
   return { ...box, x: b.x + dx * c - dz * s, z: b.z + dx * s + dz * c, a: b.a };
 }
 function flatUnitBox(b, u) {
-  const y = u.floor * FLOOR_H + FLOOR_H / 2, sy = FLOOR_H - 0.12;
+  const fh = b.floorH || FLOOR_H;
+  const y = u.floor * fh + fh / 2, sy = fh - 0.12;
   if (b.tower) {
     return { x: b.x + u.sl * b.w / 4, y, z: b.z + u.sa * b.d / 4, sx: b.w / 2 + 0.6, sy, sz: b.d / 2 + 0.6 };
   }

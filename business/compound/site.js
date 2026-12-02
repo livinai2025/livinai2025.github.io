@@ -180,6 +180,9 @@ export let POOLS = [];
 export let PATHS = [];
 /** The developer's masterplan picture, when they chose it as the ground ({ url, x, z, w, aspect, rot, trees }). */
 export let MASTERPLAN = null;
+/** The developer's own 3D models by id ({ url, size: { w, d, h }, front, fit }), from the compound. */
+export let MODELS = new Map();
+export const setModels = (list) => { MODELS = new Map((list || []).filter((m) => m?.url).map((m) => [m.id, m])); };
 /** Its loaded image (world.js loads it before painting). */
 export let GROUND_PHOTO = null;
 export const setGroundPhoto = (img) => { GROUND_PHOTO = img; };
