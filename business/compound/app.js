@@ -624,7 +624,7 @@ async function main() {
   /* ── street walking ─────────────────────────────────────────────────── */
   let mode = 'aerial';
   const EYE = 1.65;
-  const walker = { pos: new THREE.Vector3(-11.5, EYE, 134), yaw: 0, pitch: 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
+  const walker = { pos: new THREE.Vector3(-5.75, EYE, 142), yaw: 0, pitch: 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
   // Metres per second: a brisk walk, and a fast glide with Shift (or the Run button on touch).
   const WALK = 4.2, RUN = 14;
   const R = 0.35;

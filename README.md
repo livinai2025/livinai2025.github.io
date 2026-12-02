@@ -6,6 +6,9 @@ Public website for Livinai, served by GitHub Pages at https://livinai.app
 |---|---|
 | `/` | Home (the Livinai app) |
 | `/business/` | Livinai for Business |
+| `/business/studio/` | Catalogue Studio for signed-in teams (uploads, scenes, publish, try-on) |
+| `/business/tours/`, `/business/account/` | 3D tours and Team account (signed in) |
+| `/business/compound/` | Compound Explorer sample |
 | `/business/try/`, `/business/c/` | Embeddable business tools (not indexed) |
 | `/support/` | Support |
 | `/privacy/` | Privacy policy |

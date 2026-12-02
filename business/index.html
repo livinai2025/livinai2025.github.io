@@ -23,6 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/arches-after-1200.webp" imagesrcset="img/arches-after-800.webp 800w, img/arches-after-1200.webp 1200w, img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1168px) calc(100vw - 64px), 1104px" fetchpriority="high">
 <link rel="stylesheet" href="/assets/css/livinai.css?v=4">
+<link rel="stylesheet" href="studio.css?v=2">
 <script src="/assets/js/livinai.js?v=4" defer></script>
 <style>
 /* Business page. Shared parts (tokens, header, footer, buttons...) are in /assets/css/livinai.css;
@@ -58,28 +59,6 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .sec-head.center .t{justify-items:center}
 @media (max-width:880px){ .sec-head{grid-template-columns:1fr;gap:18px} }
 
-/* ───────────── buttons ───────────── */
-/* buttons: this page sizes buttons by height (many tool controls set their own height) */
-.btn{--h:52px;position:relative;min-height:0;line-height:inherit;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:var(--h);padding:0 24px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:.95rem;letter-spacing:-.005em;text-decoration:none;cursor:pointer;transition:background .25s var(--ease),border-color .25s,color .25s,box-shadow .25s,transform .25s var(--ease);white-space:nowrap}
-.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(17,41,31,.25),0 10px 24px -14px rgba(17,41,31,.6)}
-.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(17,41,31,.25),0 16px 30px -14px rgba(17,41,31,.62)}
-.btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink);box-shadow:var(--sh-1)}
-.btn-secondary:hover{border-color:var(--line-3);background:var(--surface)}
-.btn-light{background:var(--surface);color:var(--deep);box-shadow:inset 0 -1px 0 rgba(17,26,21,.08),0 10px 28px -12px rgba(0,0,0,.55)}
-.btn-light:hover{background:var(--bg);box-shadow:inset 0 -1px 0 rgba(17,26,21,.08),0 16px 34px -12px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.1)}
-.btn-line-light{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.3);color:var(--on-dark);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.btn-line-light:hover{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.08)}
-.btn-block{width:100%}
-.btn-sm{--h:44px;padding:0 18px;font-size:.9rem}
-.btn-lg{--h:58px;padding:0 30px;font-size:1rem}
-.link{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--green);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .3s var(--ease)}
-.link{min-height:0}
-.link:hover{background-size:100% 1px;text-decoration:none}
-.link svg{width:15px;height:15px;transition:transform .25s var(--ease)}
-.link:hover svg{transform:translateX(3px)}
-.tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:.75rem;font-weight:500;background:var(--gold-3);color:var(--gold-ink);white-space:nowrap}
-.tag.g{background:var(--green-tint);color:var(--green)}
-.tag svg{width:12px;height:12px}
 
 /* ───────────── header: the shared header, with a "Business" label, a sliding
    current-section marker, a "Team account" link, and the phone menu from 1180px down ───────────── */
@@ -139,33 +118,13 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .stage-wrap::before{content:"";position:absolute;left:8%;right:8%;top:-6%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(220,192,146,.35),transparent);filter:blur(40px);z-index:-1;pointer-events:none}
 /* glass mount over the dark hero, with a deep shadow onto the page below */
 .stage{position:relative;border-radius:var(--r-xl);padding:8px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.18);box-shadow:0 2px 0 rgba(255,255,255,.08) inset,0 60px 120px -40px rgba(0,0,0,.55),0 30px 60px -30px rgba(10,32,25,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.ba{position:relative;aspect-ratio:1080/564;border-radius:calc(var(--r-xl) - 8px);overflow:hidden;background:var(--bg-3);user-select:none;-webkit-user-select:none;touch-action:pan-y;--pos:50%}
-/* some source photos have a thin white strip at the bottom: crop it off (both layers equally) */
-.ba img{position:absolute;left:0;top:0;width:100%;height:102.5%;object-fit:cover;object-position:50% 0;transition:opacity .4s var(--ease)}
-.ba .before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
-.ba .line{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;margin-left:-1px;background:rgba(255,255,255,.95);box-shadow:0 0 24px rgba(0,0,0,.18);pointer-events:none}
-.ba .knob{position:absolute;top:50%;left:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.96);display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.22),0 10px 28px rgba(0,0,0,.25);color:var(--green);transition:transform .25s var(--ease),box-shadow .25s}
-.ba:hover .knob{box-shadow:0 0 0 9px rgba(255,255,255,.24),0 10px 28px rgba(0,0,0,.25)}
-.ba:active .knob{transform:translate(-50%,-50%) scale(.92)}
-.ba:has(input:focus-visible) .knob{outline:2px solid var(--gold);outline-offset:4px}
-.ba .knob svg{width:20px;height:20px}
-.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.ba .lbl{position:absolute;top:16px;height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(17,26,21,.5);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none}
-.ba .lbl.l{left:16px}.ba .lbl.r{right:16px;background:rgba(31,77,60,.86)}
-.ba .hint{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(17,26,21,.6);color:#fff;font-size:.78rem;font-weight:500;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;transition:opacity .4s;white-space:nowrap}
-.ba.touched .hint{opacity:0}
 .switch{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 10px 30px -10px rgba(0,0,0,.35);z-index:2}
 .switch button{border:0;background:transparent;height:38px;padding:0 16px;border-radius:999px;font-size:.86rem;font-weight:500;color:var(--muted);cursor:pointer;transition:background .25s,color .25s;white-space:nowrap}
 .switch button:hover{color:var(--ink)}
 .switch button[aria-pressed="true"]{background:var(--green);color:#fff}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @media (max-width:640px){
   .stage{padding:5px;border-radius:22px}
-  .ba{border-radius:18px;aspect-ratio:4/3}
   .switch{bottom:10px}.switch button{padding:0 12px;font-size:.8rem;height:40px}
-  .ba .lbl{top:10px;height:26px;font-size:.66rem}.ba .lbl.l{left:10px}.ba .lbl.r{right:10px}
-  .ba .hint{display:none}
-  .ba .knob{width:46px;height:46px}
   .hero-ctas{width:100%}
   .hero-ctas .btn{flex:1 1 100%}
 }
@@ -208,160 +167,6 @@ h3{font-size:1.125rem;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 /* ───────────── dark sections (base look: .dark and .grain in livinai.css) ───────────── */
 .sec.dark{box-shadow:none}
 
-/* ───────────── studio app ───────────── */
-.app{position:relative;background:var(--bg);color:var(--ink);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 0 9px rgba(255,255,255,.04),0 0 0 10px rgba(255,255,255,.08),0 60px 120px -40px rgba(0,0,0,.75)}
-.app-bar{display:flex;align-items:center;gap:16px;padding:10px 14px 10px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
-.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--bg-3)}
-.app-title{font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:8px}
-.app-title img{height:15px}
-.app-steps{display:flex;gap:2px;margin-left:auto;background:var(--bg-2);padding:3px;border-radius:999px}
-.app-steps button{white-space:nowrap;border:0;background:transparent;height:34px;padding:0 12px;border-radius:999px;font-size:.8rem;font-weight:500;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .2s,color .2s}
-.app-steps button i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:600;background:rgba(17,26,21,.08);color:var(--ink-2)}
-.app-steps button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--sh-1)}
-.app-steps button[aria-selected="true"] i{background:var(--green);color:#fff}
-.app-steps button.done i{background:var(--green-tint-2);color:var(--green)}
-.app-body{display:grid;grid-template-columns:clamp(170px,19vw,236px) minmax(0,1fr);min-height:540px}
-.lib{border-right:1px solid var(--line);padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
-.lib h4{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:6px 8px;display:flex;justify-content:space-between}
-.lib-list{display:grid;gap:2px}
-.prod{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:6px;border-radius:12px;border:0;background:transparent;cursor:pointer;text-align:left;width:100%;transition:background .2s}
-.prod:hover{background:var(--bg)}
-.prod[aria-pressed="true"]{background:var(--green-tint)}
-.prod .th{width:44px;height:44px;border-radius:10px;background:var(--bg-2);display:grid;place-items:center;overflow:hidden}
-.prod .th img{width:100%;height:100%;object-fit:contain}
-.prod b{display:block;font-size:.83rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
-.prod small{font-size:.75rem;color:var(--muted)}
-.lib .add{margin-top:auto;border:1px dashed var(--line-2);background:transparent;border-radius:12px;height:42px;font-size:.84rem;font-weight:500;color:var(--green);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
-.lib .add svg{width:15px;height:15px}
-.lib .add:hover{border-color:var(--green);background:var(--green-tint)}
-.stage-in{padding:clamp(16px,2.4vw,28px);position:relative;min-width:0}
-.view{display:none}
-.view.on{display:block;animation:in .4s var(--ease)}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.view-head h3{font-size:1.1rem}
-.view-head p{font-size:.88rem;color:var(--muted)}
-.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:300px;padding:28px;border-radius:var(--r-md);background:#fff;border:1.5px dashed var(--line-2);cursor:pointer;transition:border-color .2s,background .2s}
-.drop:hover,.drop.over{border-color:var(--green-3);background:var(--bg)}
-.drop .up{width:56px;height:56px;border-radius:16px;background:var(--bg-2);color:var(--green);display:grid;place-items:center;margin:0 auto 16px;transition:transform .3s var(--ease)}
-.drop:hover .up{transform:translateY(-3px)}
-.drop .up svg{width:24px;height:24px}
-.drop b{font-size:1rem;font-weight:600;display:block}
-.drop p{color:var(--muted);font-size:.86rem;margin-top:6px}
-.drop input{display:none}
-.samples{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
-#sampleBtns{display:contents}
-/* the website is a demo for visitors: uploads and paid steps appear only once a member signs in */
-body:not(.biz-member) .member-only{display:none!important}
-body.biz-member .visitor-only{display:none!important}
-.pub-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.samples > span:first-child{font-size:.82rem;color:var(--muted);margin-right:4px}
-.samples button{width:50px;height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;padding:5px;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
-.samples button:hover{border-color:var(--green-3);transform:translateY(-2px);box-shadow:var(--sh-1)}
-.samples img{width:100%;height:100%;object-fit:contain}
-.proc{display:none;position:absolute;inset:0;background:rgba(251,249,245,.96);z-index:3;place-items:center}
-.proc.on{display:grid}
-.proc-in{width:min(360px,86%);display:grid;gap:18px;justify-items:center;text-align:center}
-.proc .note{margin:0}
-.checker{background:conic-gradient(var(--bg-2) 25%,var(--surface) 0 50%,var(--bg-2) 0 75%,var(--surface) 0) 0 0/20px 20px}
-.proc-img{width:150px;height:150px;border-radius:20px;display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:var(--sh-2)}
-.proc-img img{width:80%;height:80%;object-fit:contain}
-.proc-img::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,rgba(31,77,60,.16),transparent);animation:scan 1.4s linear infinite}
-@keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(250%)}}
-.proc ol{display:grid;gap:9px;width:100%}
-.proc li{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--faint);transition:color .3s}
-.proc li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line-2);flex:none;display:grid;place-items:center}
-.proc li.active{color:var(--ink)}
-.proc li.active i{border-color:var(--green);border-top-color:transparent;animation:spin .8s linear infinite}
-.proc li.ok{color:var(--ink)}
-.proc li.ok i{background:var(--green);border-color:var(--green)}
-.proc li.ok i::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-@keyframes spin{to{transform:rotate(360deg)}}
-.bar{height:4px;width:100%;border-radius:4px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .5s var(--ease)}
-.detail{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:22px}
-.cut{border-radius:var(--r-md);border:1px solid var(--line);aspect-ratio:1;display:grid;place-items:center;position:relative;overflow:hidden}
-.cut img{width:70%;height:70%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.14))}
-.cut .tag{position:absolute;left:12px;top:12px}
-.dim{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;font-size:.74rem;font-weight:500;color:var(--muted)}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
-.field{display:grid;gap:6px}
-.field.full{grid-column:1/-1}
-.field label,.field .lb,.cat .lb{font-size:.74rem;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px}
-.field .opt{color:var(--faint);font-weight:400}
-.field input{height:42px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:#fff;font-size:.92rem;width:100%;min-width:0;transition:border-color .2s,box-shadow .2s}
-.field input:focus{outline:none;border-color:var(--green-3);box-shadow:0 0 0 4px var(--green-tint)}
-.ai{display:inline-flex;align-items:center;gap:3px;font-size:.66rem;font-weight:600;color:var(--gold-ink);padding:1px 6px;border-radius:999px;background:var(--gold-3)}
-.ai svg{width:10px;height:10px}
-.swatches{display:flex;gap:8px}
-.swatches i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-2)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips span{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;background:var(--bg-2);color:var(--ink-2);font-size:.78rem;font-weight:500}
-.view-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
-.style-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.style-row button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:.84rem;font-weight:500;cursor:pointer;transition:.2s}
-.style-row button[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
-.scene{position:relative;border-radius:var(--r-md);overflow:hidden;aspect-ratio:16/9;background:var(--bg-3)}
-.scene img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
-.scene .shop{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--sh-2);max-width:calc(100% - 28px)}
-.scene .shop .th{width:44px;height:44px;border-radius:10px;background:var(--bg-2);display:grid;place-items:center;flex:none;overflow:hidden}
-.scene .shop .th img{width:88%;height:88%;object-fit:contain}
-.scene .shop b{display:block;font-size:.86rem;font-weight:600;line-height:1.2}
-.scene .shop small{color:var(--muted);font-size:.76rem}
-.scene .shop .btn{--h:34px;padding:0 14px;font-size:.8rem;margin-left:8px}
-.scene .pin{position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center;transform:translate(-50%,-50%);transition:left .5s var(--ease),top .5s var(--ease)}
-.scene .pin::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
-.scene .pin::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #fff;animation:ping 2.2s ease-out infinite}
-@keyframes ping{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:scale(1.9)}}
-.scene-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.scene-strip button{aspect-ratio:16/10;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;background:var(--bg-3);opacity:.7;transition:.2s}
-.scene-strip button:hover{opacity:1}
-.scene-strip button img{width:100%;height:100%;object-fit:cover}
-.scene-strip button[aria-pressed="true"]{border-color:var(--green);opacity:1}
-.note{font-size:.75rem;color:var(--faint);margin-top:10px}
-.pub{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:16px}
-.cat{border-radius:var(--r-md);background:#fff;border:1px solid var(--line);padding:16px;display:grid;gap:14px}
-.cat-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.cat-top b{font-family:var(--serif);font-size:1.25rem;font-weight:400;letter-spacing:-.02em}
-.cat-top small{color:var(--muted);font-size:.78rem}
-.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ccard{border-radius:12px;overflow:hidden;background:var(--bg)}
-.ccard .im{aspect-ratio:1;background:var(--bg-2);display:grid;place-items:center}
-.ccard .im img{width:74%;height:74%;object-fit:contain}
-.ccard .t{padding:8px 10px}
-.ccard b{font-size:.78rem;font-weight:500;display:block;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ccard small{font-size:.74rem;color:var(--muted)}
-.share{display:grid;gap:8px;align-content:start}
-.share button{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease)}
-.share button:hover{border-color:var(--line-2);transform:translateY(-1px);box-shadow:var(--sh-1)}
-.share .ic{width:38px;height:38px;border-radius:11px;background:var(--bg-2);color:var(--green);display:grid;place-items:center}
-.share .ic svg{width:18px;height:18px}
-.share b{display:block;font-size:.88rem;font-weight:600}
-.share small{font-size:.76rem;color:var(--muted);line-height:1.35;display:block}
-.share .go{width:15px;height:15px;color:var(--faint)}
-@media (max-width:900px){
-  .app-body{grid-template-columns:minmax(0,1fr);min-height:0}
-  .lib{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center;padding:10px 12px}
-  .lib h4{display:none}
-  .lib-list{display:flex;gap:6px;flex:1;min-width:0}
-  .prod{grid-template-columns:40px;width:auto;padding:4px}
-  .prod .th{width:40px;height:40px}
-  .prod > span:last-child{display:none}
-  .lib .add{margin:0;flex:none;padding:0 12px;white-space:nowrap;height:40px}
-  .detail,.pub{grid-template-columns:1fr}
-  .cut{aspect-ratio:4/3}
-}
-@media (max-width:640px){
-  .app-bar{flex-wrap:wrap}
-  .app-steps{margin-left:0;width:100%;justify-content:space-between}
-  .app-steps button{padding:0 8px;font-size:0}
-  .app-steps button i{font-size:.7rem}
-  .app-steps button[aria-selected="true"]{font-size:.78rem;padding:0 12px 0 8px}
-  .fields{grid-template-columns:1fr}
-  .cat-grid{grid-template-columns:repeat(2,1fr)}
-  .scene{aspect-ratio:4/3}
-  .scene .shop .btn{display:none}
-}
 /* ───────────── compound explorer ───────────── */
 .cx-cta{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:0 28px 0 8px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--deep);font-weight:600;white-space:nowrap;box-shadow:0 0 0 8px rgba(255,255,255,.14),0 18px 40px -16px rgba(0,0,0,.55);transition:transform .35s var(--ease),box-shadow .35s}
 .cx-cta i{width:42px;height:42px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center}
@@ -384,13 +189,7 @@ body.biz-member .visitor-only{display:none!important}
 .split.rev{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
 .split.rev > .media{order:2}
 .split .copy{display:grid;gap:clamp(20px,2.6vw,28px);justify-items:start;min-width:0}
-.frame{position:relative;border-radius:var(--r-xl);padding:8px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-3)}
-.frame .ba{border-radius:calc(var(--r-xl) - 8px)}
-.chip-float{position:absolute;left:-18px;bottom:-22px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:16px;background:var(--surface);box-shadow:var(--sh-2);font-size:.84rem;font-weight:600;z-index:3;animation:float 7s ease-in-out infinite}
-.chip-float .th{width:40px;height:40px;border-radius:10px;background:var(--bg-2);color:var(--green);display:grid;place-items:center}
-.chip-float .th img{width:86%;height:86%;object-fit:contain}
-.chip-float small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
-@media (max-width:880px){ .split,.split.rev{grid-template-columns:minmax(0,1fr)} .chip-float{left:10px;bottom:-18px} }
+@media (max-width:880px){ .split,.split.rev{grid-template-columns:minmax(0,1fr)} }
 /* On phones the tour needs room for the walk stick and the view buttons, so it
    gets a tall frame instead of a short 4:3 strip. */
 .tour-poster,.tour-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -562,100 +361,8 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
 .ftr .store b{font-size:.94rem}
 .ftr h4{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-2);font-weight:600;margin-bottom:12px}
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:.9rem;opacity:0;pointer-events:none;transition:.35s var(--ease);z-index:80;max-width:calc(100% - 32px);text-align:center;box-shadow:var(--sh-3)}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* ───────────── live studio ───────────── */
-.acct{height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--bg);font-size:.72rem;font-weight:600;color:var(--green);cursor:pointer;white-space:nowrap}
-.acct.pro{background:var(--green);border-color:var(--green);color:#fff}
-.acct.out{color:var(--gold-ink);background:var(--gold-3);border-color:transparent}
-.lib .grp{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:10px 8px 4px;display:flex;justify-content:space-between}
-.lib .grp:first-child{padding-top:4px}
-@media (max-width:900px){ .lib .grp{display:none} }
-.prod .s{font-size:.66rem;font-weight:600;color:var(--gold-ink);margin-left:4px}
-.banner{margin:-4px 0 16px;padding:10px 14px;border-radius:12px;background:var(--gold-3);color:var(--gold-ink);font-size:.86rem}
-.banner .link{color:var(--gold-ink);font-weight:600;border:0;background:none;padding:0;cursor:pointer;font:inherit;text-decoration:underline}
-.field input:disabled{background:var(--bg);color:var(--muted)}
-.saved{margin-right:auto;font-size:.8rem;color:var(--muted);align-self:center}
-.controls{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.controls .style-row{margin:0}
-.ctl-right{display:flex;gap:8px;align-items:center}
-.ctl-right select{height:40px;border:1px solid var(--line-2);border-radius:999px;padding:0 34px 0 14px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23646d67' stroke-width='2.5' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 12px center;appearance:none;-webkit-appearance:none;font-size:.86rem;font-weight:500;cursor:pointer}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.empty,.loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;z-index:4}
-.empty{background:var(--bg-2)}
-.loading{background:rgba(251,249,245,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.empty > div,.loading > div{display:grid;gap:6px;justify-items:center;max-width:300px}
-.empty .ic{width:46px;height:46px;border-radius:14px;background:var(--surface);color:var(--green);display:grid;place-items:center;margin-bottom:6px;box-shadow:var(--sh-1)}
-.empty .ic svg{width:20px;height:20px}
-.empty p,.loading p{font-size:.86rem;color:var(--muted)}
-.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg-3);border-top-color:var(--green);animation:spin .8s linear infinite;margin-bottom:8px}
-.empty-card{display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 20px;border-radius:var(--r-md);border:1.5px dashed var(--line-2);background:var(--surface)}
-.empty-card .ic{width:50px;height:50px;border-radius:14px;background:var(--bg-2);color:var(--green);display:grid;place-items:center;margin-bottom:6px}
-.empty-card .ic svg{width:22px;height:22px}
-.empty-card p{color:var(--muted);font-size:.9rem;max-width:36ch;margin-bottom:8px}
-.ccard{position:relative;cursor:pointer;border:2px solid transparent;transition:border-color .2s}
-.ccard.on{border-color:var(--green)}
-.ccard .chk{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--line-2);display:grid;place-items:center}
-.ccard.on .chk{background:var(--green);border-color:var(--green)}
-.ccard.on .chk::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-.share-empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:28px 16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
-.share-empty .ic{width:40px;height:40px;border-radius:12px;background:var(--bg-2);color:var(--green);display:grid;place-items:center;margin-bottom:4px}
-.share-empty .ic svg{width:18px;height:18px}
-.share-empty small{color:var(--muted);font-size:.8rem}
-.copyrow{display:flex;gap:6px}
-.copyrow input,.share textarea{flex:1;min-width:0;height:40px;border:1px solid var(--line-2);border-radius:10px;padding:0 10px;font-size:.8rem;background:var(--bg);color:var(--ink-2)}
-.share textarea{height:76px;padding:8px 10px;resize:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;width:100%}
-.share .card-s{padding:14px;border-radius:14px;border:1px solid var(--line);background:#fff;display:grid;gap:8px}
-.share .card-s b{font-size:.88rem}
-.share .card-s small{font-size:.76rem;color:var(--muted)}
-.tool{display:grid;gap:12px;width:100%;padding:clamp(18px,2.4vw,24px);border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)}
-.tool-step{display:flex;align-items:center;gap:10px;font-size:.92rem}
-.tool-step span{width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.75rem;font-weight:600}
-.pick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.pick::-webkit-scrollbar{display:none}
-.pick button{flex:none;width:72px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:6px;cursor:pointer;display:grid;gap:4px;transition:border-color .2s}
-.pick button img{width:100%;aspect-ratio:1;object-fit:contain}
-.pick button small{font-size:.66rem;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pick button[aria-pressed="true"]{border-color:var(--green);background:var(--green-tint)}
-.tool .btn{justify-self:start}
-.tool-note{font-size:.8rem;color:var(--faint)}
-.room-actions{display:flex;flex-wrap:wrap;gap:8px}
-.room-actions [aria-disabled="true"]{opacity:.6;pointer-events:none}
-.room-status:not(:empty){margin:.55rem 0 0;font-size:.88rem;color:var(--muted)}
-.room-status:empty{margin:0}
-#roomBa{aspect-ratio:5/4}
-#roomBa img{height:100%;object-position:72% 50%}
-@media (max-width:880px){ #roomBa{aspect-ratio:4/3} }
-#roomBa .lbl.r{display:block;height:auto;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:28px}
-.share-empty a{color:var(--green);font-size:.8rem}
-a.chip-float{text-decoration:none;color:var(--ink)}
 
-/* modals */
-.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px}
-.modal[hidden]{display:none}
-.modal-scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fade .25s}
-.modal-card{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border-radius:var(--r-lg);padding:30px;box-shadow:var(--sh-3);display:grid;gap:14px;animation:pop .35s var(--ease)}
-.modal-card h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.02em}
-.modal-card p{color:var(--muted);font-size:.93rem}
-.modal-card .ic{width:46px;height:46px;border-radius:14px;background:var(--bg-2);color:var(--green);display:grid;place-items:center}
-.modal-card .ic.gold{background:var(--gold-3);color:var(--gold-ink)}
-.modal-card .ic svg{width:20px;height:20px}
-.modal-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);font-size:1.3rem;line-height:1;cursor:pointer;color:var(--muted)}
-.modal-card .f{display:grid;gap:6px}
-.modal-card label{font-size:.84rem;font-weight:500}
-.modal-card label span{font-weight:400;color:var(--faint)}
-.modal-card input{height:46px;border:1px solid var(--line-2);border-radius:12px;padding:0 14px;background:var(--bg);font-size:.95rem;width:100%}
-.modal-card input:focus{outline:none;border-color:var(--green-3);box-shadow:0 0 0 4px var(--green-tint);background:#fff}
-.modal-card .err{display:none;font-size:.78rem;color:var(--danger)}
-.modal-card .f.invalid .err{display:block}
-.modal-card .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.modal-card .fine{font-size:.8rem;color:var(--faint);text-align:center}
-.modal-card .fine a,.modal-card .link{color:var(--green);font:inherit;font-weight:500;border:0;background:none;padding:0;cursor:pointer}
-.gbtn{width:100%;min-height:44px;display:grid;justify-items:center}
-@keyframes fade{from{opacity:0}}
-@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}}
-@media (max-width:520px){ .modal-card{padding:24px 20px} .modal-card .row2{grid-template-columns:1fr} .controls{flex-direction:column} .ctl-right{width:100%} .ctl-right select{flex:1} }
 
 /* reveal */
 .rv{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
@@ -671,37 +378,11 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   .rv,.hero .rv{opacity:1;transform:none}
 }
 
-.scene-fields{display:flex;flex-wrap:wrap;gap:12px;flex:1}
-.scene-fields label{display:grid;gap:4px;flex:1;min-width:min(100%,140px);font-size:.84rem;font-weight:600}
-.scene-fields select{width:100%;padding:8px 30px 8px 10px;min-height:42px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
-.controls{align-items:end}
-.controls .ctl-right{align-self:end}
-.scene{aspect-ratio:3/2;min-height:0;background:var(--bg-3)}
-.scene img.bg{object-fit:contain}
-.scene-caption{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
-.scene-caption b,.scene-caption small{display:block;line-height:1.4}
-.scene-caption small{color:var(--muted);font-size:.8rem}
-.scene-caption .link{font-size:.82rem;white-space:nowrap}
-.source-thumb{border-radius:8px;overflow:hidden;background:var(--bg-2)}
-.source-thumb img{object-fit:contain;vertical-align:middle}
-.source-thumb:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.scene-caption small,#scNote{color:var(--muted)}
-.lib-list{max-height:clamp(250px,66vh,700px);overflow-y:auto;overscroll-behavior:contain}
-@media(max-width:900px){.lib-list{max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:3px 2px}}
-.app-steps button:focus-visible,.scene-strip button:focus-visible,.ccard:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-@media(max-width:720px){
-  .app-steps{border-radius:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-  .app-steps button,.app-steps button[aria-selected="true"]{padding:0 3px;font-size:.76rem;justify-content:center;min-height:38px}
-  .app-steps button i{display:none}
-  .scene-caption{grid-template-columns:38px minmax(0,1fr);padding:8px 10px}
-  .scene-caption .link{grid-column:2}
-}
 @media(max-width:420px){
   .hdr-cta .btn{padding-inline:12px}
   .seg-scroll{margin-inline:0;padding-inline:2px}
-  .fields,.form,.modal-card .row2{grid-template-columns:minmax(0,1fr)}
-  .frame,.stage,.form,.panel,.t3-card{border-radius:var(--r-lg)}
-  .room-actions .btn{flex:1 1 100%}
+  .form{grid-template-columns:minmax(0,1fr)}
+  .stage,.form,.panel,.t3-card{border-radius:var(--r-lg)}
   .stores{gap:6px}
   .store{gap:5px;padding-inline:4px}
   .store svg{flex:none;width:16px;height:16px}
@@ -710,7 +391,7 @@ a.chip-float{text-decoration:none;color:var(--ink)}
 </style>
 <link rel="stylesheet" href="signin.css">
 </head>
-<body>
+<body data-studio="demo">
 <a class="skip" href="#main">Skip to content</a>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -903,50 +584,22 @@ a.chip-float{text-decoration:none;color:var(--ink)}
 
     <div class="app rv" id="studioApp" data-offscreen-pause>
       <div class="app-bar">
-        <div class="app-title"><img src="/assets/img/icon-168.webp" alt="" width="15" height="15">Catalogue Studio <button class="acct" id="acctPill" type="button">Sign in</button></div>
+        <div class="app-title"><img src="/assets/img/icon-168.webp" alt="" width="15" height="15">Catalogue Studio <a class="acct" id="acctPill" href="studio/">Sign in</a></div>
         <div class="app-steps" role="tablist" aria-label="Studio steps" id="stSteps">
-          <button role="tab" class="member-only" id="step-upload" aria-controls="studio-upload" data-step="0" aria-selected="true"><i aria-hidden="true">1</i>Upload</button>
-          <button role="tab" id="step-details" aria-controls="studio-details" data-step="1" aria-selected="false"><i aria-hidden="true">2</i>Details</button>
-          <button role="tab" id="step-scenes" aria-controls="studio-scenes" data-step="2" aria-selected="false"><i aria-hidden="true">3</i>Scenes</button>
-          <button role="tab" id="step-publish" aria-controls="studio-publish" data-step="3" aria-selected="false"><i aria-hidden="true">4</i>Publish</button>
+          <button role="tab" id="step-details" aria-controls="studio-details" data-step="1" aria-selected="false"><i aria-hidden="true">1</i>Details</button>
+          <button role="tab" id="step-scenes" aria-controls="studio-scenes" data-step="2" aria-selected="true"><i aria-hidden="true">2</i>Scenes</button>
+          <button role="tab" id="step-publish" aria-controls="studio-publish" data-step="3" aria-selected="false"><i aria-hidden="true">3</i>Publish</button>
         </div>
       </div>
       <div class="app-body">
         <aside class="lib" aria-label="Product library">
           <div class="lib-list" id="libList"></div>
-          <button class="add member-only" id="libAdd"><svg><use href="#i-plus"/></svg>Add product</button>
         </aside>
         <div class="stage-in">
-          <!-- 1 upload -->
-          <div class="view on" data-view="0" id="studio-upload" role="tabpanel" aria-labelledby="step-upload">
-            <div class="view-head"><div><h3>Add a product</h3><p>One clear photo of one piece. A plain background works best.</p></div></div>
-            <label class="drop" id="drop" tabindex="0">
-              <input type="file" accept="image/jpeg,image/png,image/webp" id="fileIn" multiple>
-              <div>
-                <div class="up"><svg><use href="#i-upload"/></svg></div>
-                <b>Drop product photos, or click to choose</b>
-                <p>Up to 20 JPG, PNG or WebP files at once.</p>
-              </div>
-            </label>
-            <div class="samples"><span>Or explore a sample</span><span id="sampleBtns"></span></div>
-            <div class="proc" id="proc" aria-live="polite">
-              <div class="proc-in">
-                <div class="proc-img checker"><img id="procImg" alt=""></div>
-                <div class="bar"><i id="procBar"></i></div>
-                <ol class="clean" id="procList">
-                  <li><i></i>Uploading your photo</li>
-                  <li><i></i>Reading material and colour</li>
-                  <li><i></i>Removing the background</li>
-                  <li><i></i>Saving it to your library</li>
-                </ol>
-                <p class="note" id="procNote">Usually 20 to 40 seconds.</p>
-              </div>
-            </div>
-          </div>
-          <!-- 2 details -->
+          <!-- details -->
           <div class="view" data-view="1" id="studio-details" role="tabpanel" aria-labelledby="step-details">
             <div class="view-head"><div><h3>Product details</h3><p id="dSub">Review the suggested details before publishing. Changes save automatically.</p></div><span class="tag" id="dBadge"><svg><use href="#i-spark"/></svg>Auto-filled</span></div>
-            <div class="banner" id="sampleBanner" hidden>This is a sample. <span class="member-only"><button type="button" class="link" data-act="upload">Upload your own product</button> to make a scene.</span><span class="visitor-only">Teams add their own products after they <button type="button" class="link" data-act="signin">sign in</button>.</span></div>
+            <div class="banner" id="sampleBanner" hidden>This is a sample. Teams add their own products in the <a class="link" href="studio/">studio</a>.</div>
             <div class="detail">
               <div class="cut checker"><span class="tag g">Background removed</span><img id="dImg" alt=""><div class="dim"><span id="dW"></span><span id="dH"></span></div></div>
               <div class="fields">
@@ -960,17 +613,11 @@ a.chip-float{text-decoration:none;color:var(--ink)}
                 <div class="field"><span class="lb">Fits these styles</span><div class="chips" id="fStyles"></div></div>
               </div>
             </div>
-            <div class="view-foot"><span class="saved" id="savedNote" aria-live="polite"></span><button class="btn btn-secondary btn-sm" id="delBtn" hidden>Delete</button><button class="btn btn-primary btn-sm" data-go="2">Room scenes <svg class="arr"><use href="#i-arrow"/></svg></button></div>
+            <div class="view-foot"><button class="btn btn-primary btn-sm" data-go="2">Room scenes <svg class="arr"><use href="#i-arrow"/></svg></button></div>
           </div>
-          <!-- 3 scenes -->
+          <!-- scenes -->
           <div class="view" data-view="2" id="studio-scenes" role="tabpanel" aria-labelledby="step-scenes">
             <div class="view-head"><div><h3>Room scenes</h3><p id="scSub">Choose a room and style to see your product in context.</p></div></div>
-            <div class="controls">
-              <div class="scene-fields" id="sceneFields"><label for="styleSel">Style<select id="styleSel"></select></label><label for="roomSel">Room<select id="roomSel"></select></label></div>
-              <div class="ctl-right">
-                <button class="btn btn-primary btn-sm" id="genBtn"><svg><use href="#i-spark"/></svg>Generate scene</button>
-              </div>
-            </div>
             <div class="scene" id="sceneBox">
               <img class="bg" id="sceneImg" width="1280" height="853" alt="" loading="lazy" decoding="async" hidden>
               <div class="empty" id="sceneEmpty" hidden><div><span class="ic"><svg><use href="#i-layers"/></svg></span><b>No scenes yet</b><p>Choose a style and room to create your first scene.</p></div></div>
@@ -985,31 +632,14 @@ a.chip-float{text-decoration:none;color:var(--ink)}
             <p class="note" id="scNote" aria-live="polite"></p>
             <div class="view-foot"><button class="btn btn-secondary btn-sm" data-go="1">Back</button><button class="btn btn-primary btn-sm" data-go="3">Publish <svg class="arr"><use href="#i-arrow"/></svg></button></div>
           </div>
-          <!-- 4 publish -->
+          <!-- publish -->
           <div class="view" data-view="3" id="studio-publish" role="tabpanel" aria-labelledby="step-publish">
             <div class="view-head"><div><h3>Publish your catalogue</h3><p>Create a public link, save a PDF lookbook, or add a room-preview button to your site.</p></div></div>
             <div class="empty-card" id="pubEmpty" hidden>
               <span class="ic"><svg><use href="#i-link"/></svg></span>
-              <b class="member-only">Add your first product</b><b class="visitor-only">Your catalogue, one link</b>
-              <p class="member-only">Catalogues are made from your own products. Upload one to get started.</p>
-              <p class="visitor-only">Teams publish their own products as a shareable catalogue, a PDF lookbook and a button for their website.</p>
-              <button class="btn btn-primary btn-sm member-only" data-act="upload">Upload a product</button>
-              <div class="pub-acts visitor-only"><a class="btn btn-primary btn-sm" href="c/?sample=studio">View a published example</a><button type="button" class="btn btn-secondary btn-sm" data-act="signin">Team sign in</button></div>
-            </div>
-            <div class="pub" id="pubForm" hidden>
-              <div class="cat">
-                <div class="fields">
-                  <div class="field full"><label for="cTitle">Catalogue title</label><input id="cTitle" maxlength="120" value="Our collection"></div>
-                  <div class="field"><label for="cBrand">Brand name</label><input id="cBrand" maxlength="120" placeholder="Your brand"></div>
-                  <div class="field"><label for="cSite">Website</label><input id="cSite" maxlength="300" placeholder="yourstore.com"></div>
-                </div>
-                <div class="lb">Products in this catalogue</div>
-                <div class="cat-grid" id="catGrid"></div>
-                <button class="btn btn-primary" id="pubBtn">Publish catalogue <svg class="arr"><use href="#i-arrow"/></svg></button>
-              </div>
-              <div class="share" id="shareBox">
-                <div class="share-empty"><span class="ic"><svg><use href="#i-link"/></svg></span><b>Your links appear here</b><small>Publish to get a share link, a printable lookbook and a button for your website.</small><a href="c/?sample=studio">View a published example</a></div>
-              </div>
+              <b>Your catalogue, one link</b>
+              <p>Teams publish their own products as a shareable catalogue, a PDF lookbook and a button for their website.</p>
+              <div class="pub-acts"><a class="btn btn-primary btn-sm" href="c/?sample=studio">View a published example</a><a class="btn btn-secondary btn-sm" href="studio/">Team sign in</a></div>
             </div>
           </div>
         </div>
@@ -1035,30 +665,14 @@ a.chip-float{text-decoration:none;color:var(--ink)}
           <span class="lbl l">Sample room</span><span class="lbl r">With the Sora chair</span>
           <div class="line"><div class="knob"><svg><use href="#i-lr"/></svg></div></div>
           <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the room before and after">
-          <div class="loading" id="roomLoad" hidden><div><span class="spin"></span><b>Placing it in your room</b><p>This usually takes about a minute.</p></div></div>
         </div>
-        <a class="chip-float" id="roomDl" hidden download="livinai-room.jpg" target="_blank" rel="noopener"><span class="th"><svg width="18" height="18"><use href="#i-upload"/></svg></span><span>Open full size<small>Your try-on result</small></span></a>
       </div>
     </div>
     <div class="copy rv d1">
       <span class="eyebrow">See it in your room</span>
       <h2>Let shoppers see furniture <em class="accent">in their own room.</em></h2>
       <p class="lede">Shoppers pick a piece from your catalogue and see it in a photo of their own room.</p>
-      <a class="link visitor-only" href="c/?sample=studio"><span>Open the sample catalogue</span><svg><use href="#i-arrow"/></svg></a>
-      <div class="tool member-only">
-        <div class="tool-step"><span class="member-only">1</span><b>Choose a piece</b></div>
-        <div class="pick" id="roomPick" role="group" aria-label="Choose a piece"></div>
-        <div class="member-only">
-        <div class="tool-step"><span>2</span><b>Add a photo of a room</b></div>
-        <div class="room-actions">
-          <button class="btn btn-primary" type="button" id="roomBtn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload a room photo</button>
-          <input type="file" accept="image/jpeg,image/png,image/webp" id="roomIn" hidden>
-          <button class="btn btn-secondary" type="button" id="roomDemo">Use the sample room</button>
-        </div>
-        <small class="tool-note" id="roomNote"></small>
-        </div>
-        <p class="room-status" id="roomStatus" role="status"></p>
-      </div>
+      <a class="link" href="c/?sample=studio"><span>Open the sample catalogue</span><svg><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </section>
@@ -1200,56 +814,18 @@ a.chip-float{text-decoration:none;color:var(--ink)}
         </div>
       </div>
       <div><h4>App</h4><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
-      <div><h4>Business</h4><ul class="clean"><li><a href="/business/" aria-current="page">Livinai for Business</a></li><li><a href="#catalogue">Catalogue Studio</a></li><li><a href="compound/">Compound Explorer</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#demo">Book a demo</a></li></ul></div>
+      <div><h4>Business</h4><ul class="clean"><li><a href="/business/" aria-current="page">Livinai for Business</a></li><li><a href="#catalogue">Catalogue Studio</a></li><li><a href="studio/">Team studio</a></li><li><a href="compound/">Compound Explorer</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#demo">Book a demo</a></li></ul></div>
       <div><h4>Help</h4><ul class="clean"><li><a href="/support/">Support</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="/acceptable-use/">Acceptable use</a></li><li><a href="/refunds/">Refund policy</a></li><li><a href="mailto:business@livinai.app">Contact us</a></li></ul></div>
     </div>
     <div class="ftr-bottom"><span>© 2026 Livinai</span><span>Made for people who sell spaces.</span></div>
   </div>
 </footer>
 
-<div class="modal" id="gateModal" hidden role="dialog" aria-modal="true" aria-labelledby="gateTitle">
-  <div class="modal-scrim" data-close></div>
-  <form class="modal-card" id="gateForm" novalidate>
-    <button type="button" class="modal-x" data-close aria-label="Close">×</button>
-    <span class="ic"><svg><use href="#i-spark"/></svg></span>
-    <h3 id="gateTitle">Start your free trial images</h3>
-    <p>Enter your work email for two free images. Use the same email when you sign in with Google to keep your products and scenes.</p>
-    <div class="f"><label for="gEmail">Work email</label><input id="gEmail" type="email" autocomplete="email" required placeholder="you@company.com"><span class="err">Please add a valid email.</span></div>
-    <div class="row2">
-      <div class="f"><label for="gName">Name <span>(optional)</span></label><input id="gName" autocomplete="name"></div>
-      <div class="f"><label for="gCo">Company <span>(optional)</span></label><input id="gCo" autocomplete="organization"></div>
-    </div>
-    <button class="btn btn-primary btn-lg" type="submit">Start <svg class="arr"><use href="#i-arrow"/></svg></button>
-    <p class="fine">Already have a Livinai account? <button type="button" class="link" id="gateSignin">Sign in instead</button>. See our <a href="/privacy/">privacy policy</a> and <a href="/terms/">terms</a>.</p>
-  </form>
-</div>
-
-<div class="modal" id="payModal" hidden role="dialog" aria-modal="true" aria-labelledby="payTitle">
-  <div class="modal-scrim" data-close></div>
-  <div class="modal-card">
-    <button type="button" class="modal-x" data-close aria-label="Close">×</button>
-    <span class="ic gold"><svg><use href="#i-key"/></svg></span>
-    <h3 id="payTitle">You've used your free tries</h3>
-    <p id="payText">Sign in with your Livinai account to keep going. You pay the same way as in the app: with Livinai Pro or coins.</p>
-    <div id="paySignin">
-      <div id="gBtn" class="gbtn"></div>
-      <p class="fine">New to Livinai? Continuing with Google creates your account.</p>
-    </div>
-    <div id="payStore" hidden>
-      <div class="stores">
-        <a class="store" href="https://apps.apple.com/app/id6800486898" target="_blank" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
-        <a class="store" href="https://play.google.com/store/apps/details?id=com.livinai.app" target="_blank" rel="noopener"><svg><use href="#i-play-store"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
-      </div>
-      <button type="button" class="btn btn-secondary btn-block" id="payRecheck">I've subscribed. Check again</button>
-    </div>
-    <p class="fine">Need it for a whole team? <a href="#pricing" data-close>See the Team plan</a></p>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status"></div>
 
 <script src="biz.js?v=business-7"></script>
 <script src="sample-catalogue.js"></script>
+<script src="studio.js?v=2"></script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -1292,7 +868,6 @@ a.chip-float{text-decoration:none;color:var(--ink)}
     return { set: v => { input.value = v; set(v); }, el };
   }
   const hero = initBA($('#heroBa'));
-  const roomBA = initBA($('#roomBa'));
   // One gentle sweep the first time the slider is in view, so people see it moves.
   if (!reduce && 'IntersectionObserver' in window) {
     let t0;
@@ -1411,526 +986,10 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   requestAnimationFrame(moveSeg); addEventListener('resize', moveSeg);
   if (document.fonts) document.fonts.ready.then(() => { moveSeg(); spy(); });
 
-  /* ═════════ live studio ═════════ */
-  const SAMPLES = window.LivinaiSampleCatalogue.products;
-  const STYLES = ['Japandi', 'Scandinavian', 'Modern', 'Minimalist', 'Mid-century modern', 'Contemporary', 'Mediterranean', 'Industrial', 'Bohemian', 'Coastal', 'Traditional', 'Rustic', 'Classic', 'Luxury'];
-  const ROOMS = ['Living room', 'Bedroom', 'Dining room', 'Home office', 'Kitchen', 'Hallway', 'Terrace'];
+  /* Catalogue Studio demo and the sample try-on are in studio.js */
   let plan = Biz.TEAM_PLAN;
   let checkoutReady = false;
   let billingCycle = 'year';
-  let freeTrials = 2;
-  const S = { acct: null, products: [], scenes: [], cur: SAMPLES[0], step: 0, busy: false, sceneId: null, picked: new Set(), selectionReady: false };
-  const real = () => S.products;
-  const isReal = p => p && !p.sample;
-
-  /* account and workspace */
-  const pill = $('#acctPill');
-  // Signed in with a Livinai account (a Team member or an app user). Visitors only see the demo.
-  const member = () => Boolean(S.acct?.user);
-  const signIn = () => openPaywall({ signinOnly: true });
-  function imageCost() {
-    const a = S.acct;
-    if (a?.team?.credits) return `Uses 1 shared Team credit. ${a.team.credits.remaining} left.`;
-    if (!a?.user) return a?.visitor && !a.trialsLeft ? 'Free images used. Sign in to continue.' : `Uses 1 free image. ${a?.trialsLeft ?? freeTrials} left.`;
-    if (a.user.subscribed) return 'Included with Livinai Pro.';
-    if (a.user.freeLeft) return `Uses 1 free design. ${a.user.freeLeft} left.`;
-    return `Uses ${a.user.coinCost} coin${a.user.coinCost === 1 ? '' : 's'}. ${a.user.coins} available.`;
-  }
-  function renderAcct() {
-    const a = S.acct;
-    document.body.classList.toggle('biz-member', member());
-    // Number the steps that are showing (visitors have no Upload step).
-    $$('#stSteps button').filter(b => b.getClientRects().length).forEach((b, i) => { $('i', b).textContent = i + 1; });
-    if (!member() && S.step === 0) go(2);
-    pill.className = 'acct';
-    if (a?.team?.credits) {
-      pill.textContent = `${a.team.credits.remaining} Team credits`;
-      pill.classList.add(a.team.credits.remaining ? 'pro' : 'out');
-    } else if (a?.user) {
-      pill.textContent = a.user.subscribed ? 'Livinai Pro' : a.user.freeLeft ? `${a.user.freeLeft} free left` : `${a.user.coins} coins`;
-    } else {
-      pill.textContent = 'Sign in';
-    }
-    $('#roomNote').textContent = imageCost();
-    renderSceneNote();
-  }
-  pill.addEventListener('click', () => {
-    if (S.acct?.user) location.href = 'account/';
-    else signIn();
-  });
-
-  function updateAccount(data) {
-    if (!data || !('user' in data)) return;
-    S.acct = data;
-    renderAcct();
-  }
-
-  async function refresh() {
-    if (!Biz.hasSession()) return;
-    try {
-      updateAccount(await Biz.me());
-      if (!S.acct?.user && !S.acct?.visitor) { Biz.signOut(); return; }
-      const d = await Biz.call('/products');
-      const selected = S.cur.id;
-      S.products = d.products;
-      S.scenes = d.scenes;
-      if (!S.selectionReady) {
-        S.products.slice(0, 300).forEach(p => S.picked.add(p.id));
-        S.selectionReady = true;
-      }
-      const active = S.products.find(p => p.id === selected);
-      if (active || !S.cur.sample) select(active || SAMPLES[0]);
-      else { renderLib(); fillScenes(); }
-      renderPick();
-      if (S.step === 3) fillPublish();
-    } catch (e) { if (e.status === 401) Biz.signOut(); else say(e.message); }
-  }
-
-  /* modals */
-  let activeModal, returnFocus, gateResolve, payResolve, gatePromise, payPromise;
-  function openModal(id) {
-    if (!activeModal) returnFocus = document.activeElement;
-    if (activeModal) activeModal.hidden = true;
-    activeModal = $('#' + id);
-    activeModal.hidden = false;
-    $('.modal-x', activeModal).focus();
-    if (id === 'gateModal') $('#gEmail').focus();
-  }
-  function closeModal(id, accepted = false) {
-    const modal = $('#' + id);
-    modal.hidden = true;
-    if (activeModal === modal) {
-      activeModal = null;
-      returnFocus?.focus();
-    }
-    if (id === 'gateModal') { gateResolve?.(accepted); gateResolve = gatePromise = null; }
-    else { payResolve?.(accepted); payResolve = payPromise = null; }
-  }
-  $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(m.id); }));
-  addEventListener('keydown', event => {
-    if (!activeModal) return;
-    if (event.key === 'Escape') closeModal(activeModal.id);
-    if (event.key !== 'Tab') return;
-    const controls = $$('button:not(:disabled), input:not(:disabled), a[href], iframe', activeModal).filter(control => control.getClientRects().length);
-    const first = controls[0], last = controls.at(-1);
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-  });
-  function openGate() {
-    if (gatePromise) return gatePromise;
-    openModal('gateModal');
-    gatePromise = new Promise(resolve => { gateResolve = resolve; });
-    return gatePromise;
-  }
-  const ensureSession = async () => (Biz.hasSession() && member()) ? true : signIn();
-  $('#gateForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const em = $('#gEmail'), f = em.closest('.f');
-    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim()); f.classList.toggle('invalid', !ok);
-    if (!ok) return em.focus();
-    const btn = $('button[type=submit]', e.target); btn.disabled = true;
-    try {
-      updateAccount(await Biz.session({ email: em.value.trim(), name: $('#gName').value, company: $('#gCo').value }));
-      if (!$('#cBrand').value && $('#gCo').value) $('#cBrand').value = $('#gCo').value;
-      closeModal('gateModal', true);
-    } catch (err) { say(err.message); } finally { btn.disabled = false; }
-  });
-  $('#gateSignin').addEventListener('click', () => {
-    openPaywall({ signinOnly: true }).then(ok => closeModal('gateModal', ok));
-  });
-
-  function openPaywall(info = {}) {
-    const signedIn = info.signedIn || Boolean(S.acct?.user);
-    $('#payTitle').textContent = info.signinOnly ? 'Sign in to Livinai' : signedIn ? 'Get Livinai Pro to keep going' : "You've used your free tries";
-    $('#payText').textContent = info.signinOnly ? 'Use the same Livinai account as in the app. Your plan and coins work here too.'
-      : signedIn ? 'Subscribe or buy coins in the Livinai app with this same account, then come back and continue here.'
-      : 'Sign in to your Livinai account to continue with Pro, coins or a Team subscription.';
-    $('#paySignin').hidden = signedIn; $('#payStore').hidden = !signedIn;
-    openModal('payModal');
-    if (!signedIn) {
-      const box = $('#gBtn'); box.innerHTML = '';
-      Biz.renderSignIn(box, async acct => {
-        updateAccount(acct); await refresh();
-        const u = S.acct?.user; const canPay = u && (u.subscribed || u.freeLeft || u.coins >= u.coinCost);
-        if (u && (info.signinOnly || canPay)) { closeModal('payModal', true); say(`Signed in as ${u.email}.`); }
-        else openPaywall({ signedIn: true });
-      });
-    }
-    payPromise ||= new Promise(resolve => { payResolve = resolve; });
-    return payPromise;
-  }
-  $('#payRecheck').addEventListener('click', async () => {
-    await refresh(); const u = S.acct?.user;
-    if (u && (u.subscribed || u.freeLeft || u.coins >= u.coinCost)) { closeModal('payModal', true); say('Your account is ready.'); }
-    else say('No plan or coins found on this account yet.');
-  });
-  /** Run a paid action; on a paywall answer, ask and retry once. */
-  async function paid(run) {
-    try { return await run(); }
-    catch (e) {
-      updateAccount(e.data);
-      if (e.status === 401 && ['need_email', 'need_signin'].includes(e.data?.code)) { if (await signIn()) return run(); return null; }
-      if (e.status === 402 && e.data?.code === 'paywall') { if (await openPaywall(e.data)) return run(); return null; }
-      throw e;
-    }
-  }
-
-  /* library */
-  const libList = $('#libList');
-  function prodBtn(p) {
-    const b = document.createElement('button');
-    b.className = 'prod'; b.setAttribute('aria-pressed', p === S.cur); b.setAttribute('aria-label', p.name);
-    b.innerHTML = `<span class="th"><img src="${esc(p.cutoutUrl)}" alt=""></span><span><b>${esc(p.name)}</b><small>${esc(p.sample ? 'Sample' : p.price || 'No price yet')}</small></span>`;
-    b.addEventListener('click', () => { if (S.busy) return; select(p); if (S.step === 0) go(p.sample ? 2 : 1); });
-    return b;
-  }
-  function renderLib() {
-    libList.innerHTML = '';
-    if (real().length) { libList.insertAdjacentHTML('beforeend', `<div class="grp">Your products <span>${real().length}</span></div>`); real().forEach(p => libList.appendChild(prodBtn(p))); }
-    libList.insertAdjacentHTML('beforeend', '<div class="grp">Samples</div>');
-    SAMPLES.forEach(p => libList.appendChild(prodBtn(p)));
-  }
-  function select(p) { S.cur = p; S.sceneId = null; renderLib(); fillDetail(); fillScenes(); }
-
-  const sampleBtns = $('#sampleBtns');
-  SAMPLES.slice(0, 4).forEach(p => {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Explore sample: ' + p.name);
-    b.innerHTML = `<img src="${p.cutoutUrl}" alt="">`; b.addEventListener('click', () => { select(p); go(2); }); sampleBtns.appendChild(b);
-  });
-
-  function go(n) {
-    if (n === 0 && !member()) n = 1;
-    S.step = n;
-    $$('#stSteps button').forEach((b, i) => { b.setAttribute('aria-selected', i === n); b.tabIndex = i === n ? 0 : -1; b.classList.toggle('done', i < n); });
-    $$('.view').forEach((v, i) => v.classList.toggle('on', i === n));
-    if (n === 2) fillScenes();
-    if (n === 3) fillPublish();
-  }
-  $$('#stSteps button').forEach(b => b.addEventListener('click', () => { if (!S.busy) go(+b.dataset.step); }));
-  $('#stSteps').addEventListener('keydown', event => {
-    if (S.busy) return;
-    const tabs = $$('#stSteps button');
-    const destinations = { ArrowLeft: (S.step + tabs.length - 1) % tabs.length, ArrowRight: (S.step + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-    if (!Object.hasOwn(destinations, event.key)) return;
-    event.preventDefault();
-    go(destinations[event.key]);
-    tabs[S.step].focus();
-  });
-  $$('[data-go]').forEach(b => b.addEventListener('click', () => { if (!S.busy) { go(+b.dataset.go); $('#stSteps [aria-selected="true"]').focus(); } }));
-  $$('[data-act="upload"]').forEach(b => b.addEventListener('click', () => { if (S.busy) return; if (!member()) { signIn(); return; } go(0); fileIn.click(); }));
-  $$('[data-act="signin"]').forEach(b => b.addEventListener('click', signIn));
-
-  /* details */
-  const FIELDS = { fName: 'name', fSku: 'sku', fPrice: 'price', fDims: 'dims', fMat: 'material', fUrl: 'url' };
-  function fillDetail() {
-    const p = S.cur;
-    $('#dImg').src = p.cutoutUrl; $('#dImg').alt = p.name;
-    Object.entries(FIELDS).forEach(([id, k]) => { const el = $('#' + id); el.value = p[k] || ''; el.disabled = !!p.sample; });
-    $('#dW').textContent = p.dims || ''; $('#dH').textContent = '';
-    $('#fCols').innerHTML = (p.colors || []).map(c => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('') || '<small style="color:var(--faint)">None found</small>';
-    $('#fStyles').innerHTML = (p.styles || []).map(s => `<span>${esc(s)}</span>`).join('') || '<small style="color:var(--faint)">None found</small>';
-    $('#sampleBanner').hidden = !p.sample; $('#delBtn').hidden = !isReal(p); $('#savedNote').textContent = '';
-    $('#dSub').textContent = p.sample ? 'Sample information for this product.' : 'Review the suggested details. Changes save automatically.';
-  }
-  const pendingEdits = new Map();
-  function saveProduct(p, pending) {
-    clearTimeout(pending.timer);
-    if (!Object.keys(pending.fields).length) return pending.saving;
-    const fields = pending.fields;
-    pending.fields = {};
-    const save = async () => {
-      try {
-        const { product } = await Biz.call('/products/' + p.id, { method: 'PATCH', body: fields });
-        for (const key of Object.keys(fields)) {
-          if (p[key] === fields[key]) p[key] = product[key];
-        }
-        if (S.cur.id === p.id && !Object.keys(pending.fields).length) $('#savedNote').textContent = 'Saved';
-        renderLib();
-      } catch (error) {
-        if (S.cur.id === p.id) $('#savedNote').textContent = 'Could not save. Edit the field to retry.';
-        say(error.message);
-        throw error;
-      }
-    };
-    pending.saving = (pending.saving || Promise.resolve()).catch(() => {}).then(save);
-    return pending.saving;
-  }
-  Object.entries(FIELDS).forEach(([id, key]) => $('#' + id).addEventListener('input', event => {
-    const p = S.cur;
-    if (!isReal(p)) return;
-    const pending = pendingEdits.get(p.id) || { fields: {} };
-    pendingEdits.set(p.id, pending);
-    p[key] = event.target.value;
-    pending.fields[key] = p[key];
-    $('#savedNote').textContent = 'Saving…';
-    clearTimeout(pending.timer);
-    pending.timer = setTimeout(() => saveProduct(p, pending)?.catch(() => {}), 500);
-  }));
-  $('#delBtn').addEventListener('click', async () => {
-    const p = S.cur; if (!isReal(p) || !confirm(`Delete "${p.name}" and its scenes?`)) return;
-    try { await Biz.call('/products/' + p.id, { method: 'DELETE' }); S.products = S.products.filter(x => x !== p); S.scenes = S.scenes.filter(s => s.product !== p.id); S.picked.delete(p.id); select(real()[0] || SAMPLES[0]); renderPick(); say('Product deleted.'); }
-    catch (err) { say(err.message); }
-  });
-
-  /* upload */
-  const drop = $('#drop'), fileIn = $('#fileIn');
-  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => addProducts(e.dataTransfer.files));
-  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } });
-  fileIn.addEventListener('change', () => { const fs = [...fileIn.files]; fileIn.value = ''; addProducts(fs); });
-  $('#libAdd').addEventListener('click', () => { if (!S.busy) { go(0); drop.focus(); } });
-
-  /** Add several photos one after another. Stops on a daily limit; skips a photo that is not a product. */
-  const BULK_MAX = 20;
-  async function addProducts(list) {
-    const files = [...(list || [])].filter(Boolean);
-    if (!files.length || S.busy) return;
-    if (files.length > BULK_MAX) say(`Adding the first ${BULK_MAX} photos. Add the rest after.`);
-    const batch = files.slice(0, BULK_MAX);
-    S.busy = true;
-    let added = 0, skipped = 0;
-    try {
-      if (!(await ensureSession())) return;
-      for (let i = 0; i < batch.length; i += 1) {
-        $('#procNote').textContent = batch.length === 1 ? 'Keep this page open while the photo is processed.' : `Photo ${i + 1} of ${batch.length}. Keep this page open.`;
-        const result = await addProduct(batch[i]);
-        if (result === 'ok') added += 1;
-        else if (result === 'stop') { skipped += batch.length - i; break; }
-        else skipped += 1;
-      }
-      if (added) { select(S.products[0]); go(1); }
-      if (batch.length > 1) say(`${added} product${added === 1 ? '' : 's'} added${skipped ? `, ${skipped} skipped` : ''}.`);
-      else if (added) say('Product added. Review its details before creating a scene.');
-    } finally {
-      S.busy = false;
-    }
-  }
-
-  async function addProduct(file) {
-    let image;
-    try { image = await Biz.fileToDataUrl(file, { maxSide: 1600 }); } catch (e) { say(e.message); return 'skip'; }
-    go(0);
-    const proc = $('#proc'), lis = $$('#procList li'), bar = $('#procBar');
-    $('#procImg').src = image; lis.forEach(l => l.className = ''); proc.classList.add('on');
-    let i = 0; const adv = () => { if (i) lis[i - 1].className = 'ok'; if (i < lis.length) { lis[i].className = 'active'; bar.style.width = ((i + 1) / lis.length * 92) + '%'; } i++; };
-    adv(); const t = setInterval(() => { if (i < lis.length) adv(); }, 4500);
-    try {
-      const d = await Biz.call('/products', { method: 'POST', body: { image } });
-      clearInterval(t); while (i <= lis.length) adv(); bar.style.width = '100%';
-      updateAccount(d);
-      S.products.unshift(d.product);
-      if (S.picked.size < 300) S.picked.add(d.product.id);
-      await new Promise(r => setTimeout(r, 400));
-      renderLib(); renderPick();
-      return 'ok';
-    } catch (e) { clearInterval(t); say(e.message); return e.status === 429 || e.status === 401 || e.status === 503 ? 'stop' : 'skip'; }
-    finally { proc.classList.remove('on'); }
-  }
-
-  /* scenes */
-  const styleSel = $('#styleSel'), strip = $('#sceneStrip'), roomSel = $('#roomSel');
-  function options(select, values) {
-    const selected = select.value;
-    select.replaceChildren(...values.map(value => new Option(value, value)));
-    if (values.includes(selected)) select.value = selected;
-  }
-  options(styleSel, STYLES);
-  options(roomSel, ROOMS);
-  const curScenes = () => S.scenes.filter(s => s.product === S.cur.id);
-  function renderSceneNote() {
-    const sample = S.cur.sample;
-    $('#genBtn').textContent = sample ? 'Upload your product' : 'Generate scene';
-    $('#genBtn').hidden = sample && !member();
-    $('#scNote').textContent = sample ? 'AI-generated example. Compare it with the original product image above.' : imageCost() + ' Review AI-generated details before sharing.';
-  }
-  function fillScenes() {
-    const p = S.cur;
-    const list = p.sample ? [] : curScenes();
-    const scene = p.example || list.find(s => s.id === S.sceneId) || list[0];
-    S.sceneId = p.sample ? null : scene?.id || null;
-    renderSceneNote();
-    $('#sceneFields').hidden = p.sample;
-    $('#scSub').textContent = p.sample ? 'Pick a sample in the library to see its product photo and styled scene.' : 'Choose a room and style to create a new scene for this product.';
-    const image = $('#sceneImg');
-    image.hidden = !scene;
-    $('#sceneEmpty').hidden = !!scene;
-    if (scene) {
-      if (image.getAttribute('src') !== scene.imageUrl) image.src = scene.imageUrl;
-      image.alt = `${p.name} in a ${scene.style} ${scene.room.toLowerCase()}`;
-      $('#sceneFull').href = scene.imageUrl;
-    } else {
-      image.removeAttribute('src');
-      image.alt = '';
-    }
-    $('#sceneFull').hidden = !scene;
-    $('#shopImg').src = p.photoUrl || p.cutoutUrl;
-    $('#sceneSource').href = $('#shopImg').src;
-    $('#shopImg').alt = `Original product image of ${p.name}`;
-    $('#shopName').textContent = p.name;
-    $('#shopPrice').textContent = scene ? `${scene.style} · ${scene.room}${p.sample ? ' · Sample' : ''}` : 'Original product photo';
-    strip.replaceChildren(...list.map(s => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.setAttribute('aria-pressed', s.id === S.sceneId);
-      item.setAttribute('aria-label', `${s.style}, ${s.room}, ${new Date(s.createdAt).toLocaleDateString()}`);
-      item.innerHTML = `<img src="${esc(s.imageUrl)}" alt="" loading="lazy">`;
-      item.addEventListener('click', () => {
-        S.sceneId = s.id;
-        styleSel.value = s.style;
-        roomSel.value = s.room;
-        const index = list.indexOf(s);
-        fillScenes();
-        strip.children[index]?.focus();
-      });
-      return item;
-    }));
-  }
-  $('#genBtn').addEventListener('click', async () => {
-    if (S.busy) return;
-    if (S.cur.sample) { if (!member()) { signIn(); return; } go(0); fileIn.click(); return; }
-    const product = S.cur, style = styleSel.value, room = roomSel.value;
-    const button = $('#genBtn');
-    S.busy = true;
-    button.disabled = styleSel.disabled = roomSel.disabled = true;
-    $('#sceneLoad').hidden = false;
-    $('#sceneBox').setAttribute('aria-busy', 'true');
-    try {
-      const pending = pendingEdits.get(product.id);
-      if (pending) await saveProduct(product, pending);
-      const d = await paid(() => Biz.call('/scenes', { method: 'POST', body: { productId: product.id, style, room } }));
-      if (d) {
-        S.scenes.unshift(d.scene);
-        S.sceneId = d.scene.id;
-        updateAccount(d);
-        fillScenes();
-        say('Your room scene is ready.');
-      }
-    } catch (e) { say(e.message); }
-    finally {
-      $('#sceneLoad').hidden = true;
-      $('#sceneBox').removeAttribute('aria-busy');
-      S.busy = false;
-      button.disabled = styleSel.disabled = roomSel.disabled = false;
-    }
-  });
-
-  /* publish */
-  function fillPublish() {
-    const has = real().length > 0;
-    $('#pubEmpty').hidden = has; $('#pubForm').hidden = !has;
-    if (!has) return;
-    $('#pubBtn').disabled = S.busy || S.picked.size === 0;
-    if (!$('#cBrand').value && S.acct?.visitor?.company) $('#cBrand').value = S.acct.visitor.company;
-    $('#catGrid').innerHTML = real().map(p => `<div class="ccard${S.picked.has(p.id) ? ' on' : ''}" data-id="${esc(p.id)}" role="checkbox" aria-checked="${S.picked.has(p.id)}" tabindex="0"><span class="chk"></span><div class="im"><img src="${esc(p.cutoutUrl)}" alt=""></div><div class="t"><b>${esc(p.name)}</b><small>${esc(p.price || '')} · ${S.scenes.filter(s => s.product === p.id).length} scenes</small></div></div>`).join('');
-  }
-  $('#catGrid').addEventListener('click', e => { const c = e.target.closest('.ccard'); if (!c) return; const id = c.dataset.id; if (S.picked.has(id)) S.picked.delete(id); else if (S.picked.size < 300) S.picked.add(id); else return say('Select up to 300 products.'); fillPublish(); [...$('#catGrid').children].find(item => item.dataset.id === id)?.focus(); });
-  $('#catGrid').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('.ccard')) { e.preventDefault(); e.target.click(); } });
-  $('#pubBtn').addEventListener('click', async () => {
-    if (S.busy) return;
-    const ids = real().filter(p => S.picked.has(p.id)).map(p => p.id);
-    if (!ids.length) return say('Choose at least one product.');
-    const btn = $('#pubBtn'); btn.disabled = true;
-    S.busy = true;
-    try {
-      await Promise.all(real().filter(p => S.picked.has(p.id) && pendingEdits.has(p.id)).map(p => saveProduct(p, pendingEdits.get(p.id))));
-      const d = await Biz.call('/catalogues', { method: 'POST', body: { title: $('#cTitle').value, brand: $('#cBrand').value, website: $('#cSite').value, productIds: ids } });
-      const link = `${Biz.SITE}c/?id=${d.id}`;
-      const color = S.acct?.team?.brandColor ? ` data-color="${S.acct.team.brandColor}"` : '';
-      const code = `<script src="${Biz.SITE}embed.js" data-catalogue="${d.id}"${color} async><\/script>`;
-      const pro = S.acct?.user?.subscribed;
-      $('#shareBox').innerHTML = `
-        <div class="card-s"><b>Share link</b><small>A web catalogue for customers and social media.</small>
-          <div class="copyrow"><input readonly value="${esc(link)}" aria-label="Catalogue link"><button class="btn btn-secondary btn-sm" data-copy="${esc(link)}">Copy</button></div>
-          <a class="link" href="${esc(link)}" target="_blank" rel="noopener"><span>Open catalogue</span><svg><use href="#i-arrow"/></svg></a></div>
-        <div class="card-s"><b>PDF lookbook</b><small>Opens a print-ready version. Choose "Save as PDF".</small>
-          <a class="btn btn-secondary btn-sm" href="${esc(link)}&print=1" target="_blank" rel="noopener"><svg><use href="#i-file"/></svg>Print or save PDF</a></div>
-        <div class="card-s"><b>"See it in your room" button</b><small>Paste this into your website. ${pro ? 'Shopper try-ons are included in your plan.' : 'Shopper try-ons switch on with Livinai Pro or a Team plan.'}</small>
-          <textarea readonly aria-label="Website code">${esc(code)}</textarea><button class="btn btn-secondary btn-sm" data-copy="${esc(code)}">Copy code</button></div>`;
-      say('Your catalogue is live.');
-    } catch (e) { say(e.message); }
-    finally { S.busy = false; btn.disabled = S.picked.size === 0; }
-  });
-  $('#shareBox').addEventListener('click', async e => {
-    const b = e.target.closest('[data-copy]'); if (!b) return;
-    try { await navigator.clipboard.writeText(b.dataset.copy); say('Copied.'); } catch { b.previousElementSibling?.select?.(); say('Press Ctrl+C to copy.'); }
-  });
-
-  /* see it in your room */
-  const demoPiece = new URLSearchParams(location.search).get('piece');
-  let roomPick = SAMPLES.find(product => product.id === demoPiece) || SAMPLES[0];
-  function renderPick() {
-    const list = [...real(), ...SAMPLES];
-    if (!list.includes(roomPick)) roomPick = list[0];
-    $('#roomPick').innerHTML = '';
-    list.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', p === roomPick); b.title = p.name; b.innerHTML = `<img src="${esc(p.cutoutUrl)}" alt=""><small>${esc(p.name.split(' ')[0])}</small>`; b.addEventListener('click', () => {
-      if (S.busy) return;
-      roomPick = p;
-      for (const item of $('#roomPick').children) item.setAttribute('aria-pressed', item === b);
-      showSampleTry(p);
-    }); $('#roomPick').appendChild(b); });
-  }
-  // Ready-made results of each sample piece in the sample room, so the demo needs no upload.
-  const SAMPLE_TRY = { 's-armchair': 'sora', 's-alder': 'alder' };
-  function showSampleTry(p) {
-    const key = SAMPLE_TRY[p.id];
-    if (!key) return;
-    const ba = $('#roomBa'), before = $('.before', ba), after = $('.after', ba);
-    before.srcset = 'img/tryon-sora-before-768.webp 768w, img/tryon-sora-before.webp 1536w'; before.src = 'img/tryon-sora-before.webp'; before.alt = 'The sample living room';
-    after.srcset = `img/tryon-${key}-after-768.webp 768w, img/tryon-${key}-after.webp 1536w`; after.src = `img/tryon-${key}-after.webp`;
-    after.alt = `The sample living room with the ${p.name}`;
-    $('.lbl.l', ba).textContent = 'Sample room';
-    $('.lbl.r', ba).textContent = 'With the ' + p.name.split(' ')[0];
-    $('#roomDl').hidden = true;
-    roomStatus.textContent = '';
-    roomBA.set(50);
-  }
-  const roomBtn = $('#roomBtn'), roomIn = $('#roomIn'), roomDemo = $('#roomDemo'), roomStatus = $('#roomStatus');
-  roomBtn.addEventListener('click', () => { if (!S.busy) roomIn.click(); });
-  roomIn.addEventListener('change', () => {
-    const file = roomIn.files[0];
-    roomIn.value = '';
-    if (file) makeRoomPreview(() => Biz.fileToDataUrl(file, { maxSide: 1600 }));
-  });
-  roomDemo.addEventListener('click', () => makeRoomPreview(() => Biz.urlToDataUrl('img/tryon-sora-before.webp')));
-
-  async function makeRoomPreview(getRoomImage) {
-    if (S.busy) return;
-    const p = roomPick;
-    S.busy = true;
-    roomBtn.setAttribute('aria-disabled', 'true');
-    roomDemo.setAttribute('aria-disabled', 'true');
-    roomStatus.textContent = '';
-    const ba = $('#roomBa');
-    try {
-      const roomImage = await getRoomImage();
-      if (!(await ensureSession())) return;
-      $('#roomLoad').hidden = false;
-      roomStatus.textContent = 'Creating your preview…';
-      const body = p.sample ? { productImage: await Biz.urlToDataUrl(p.cutoutUrl), productName: p.name, roomImage } : { productId: p.id, roomImage };
-      const d = await paid(() => Biz.call('/tryon', { method: 'POST', body }));
-      if (!d) { roomStatus.textContent = ''; return; }
-      updateAccount(d);
-      const before = $('.before', ba), after = $('.after', ba);
-      before.src = d.scene.beforeUrl; before.alt = 'Original room photo';
-      after.src = d.scene.imageUrl; after.alt = 'Room preview with ' + p.name;
-      $('.lbl.l', ba).textContent = 'Original room'; $('.lbl.r', ba).textContent = 'With ' + p.name;
-      roomBA.set(50);
-      $('#roomDl').href = d.scene.imageUrl;
-      $('#roomDl').hidden = false;
-      roomStatus.textContent = 'Your preview is ready. Drag the image slider to compare.';
-    } catch (e) {
-      roomStatus.textContent = e.message;
-    } finally {
-      $('#roomLoad').hidden = true;
-      roomBtn.removeAttribute('aria-disabled');
-      roomDemo.removeAttribute('aria-disabled');
-      S.busy = false;
-    }
-  }
-
-  renderLib(); fillDetail(); renderPick(); go(2); renderAcct(); refresh();
-  if (roomPick.id !== 's-armchair') showSampleTry(roomPick);
 
   const tourStart = $('#tourStart'), tourPoster = $('#tourPoster'), tourFrame = $('#sampleTour'), tourClose = $('#tourClose');
   tourStart.addEventListener('click', event => {
@@ -1978,12 +1037,8 @@ a.chip-float{text-decoration:none;color:var(--ink)}
   }));
   renderPricing();
   Biz.call('/config', { auth: false }).then(config => {
-    freeTrials = config.freeTrials ?? freeTrials;
     plan = config.billing?.plan || plan;
     checkoutReady = Biz.checkoutAvailable(config.billing);
-    if (config.styles?.length) options(styleSel, config.styles);
-    if (config.rooms?.length) options(roomSel, config.rooms);
-    renderAcct();
     renderPricing();
   }).catch(() => {});
 

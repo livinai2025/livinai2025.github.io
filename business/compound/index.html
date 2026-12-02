@@ -168,8 +168,12 @@ i.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green
 .pin.on b,.pin.hover b{background:var(--gold)}
 body[data-mode="street"] .pin{transform-origin:50% 100%}
 
-#hint{position:fixed;left:calc((100% - var(--panel) - 24px) / 2);top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(calc(100% - var(--panel) - 160px),520px);padding:9px 18px;border-radius:18px;background:rgba(14,22,18,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 24px -14px rgba(0,0,0,.6);color:#fff;font-size:.8rem;line-height:1.45;text-align:center;text-wrap:balance;z-index:15;transition:opacity .5s var(--ease),transform .5s var(--ease);pointer-events:none}
-#hint.off{opacity:0;transform:translate(-50%,-6px)}
+#hint{position:fixed;left:calc((100% - var(--panel) - 24px) / 2);bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(calc(100% - var(--panel) - 160px),520px);padding:9px 18px;border-radius:18px;background:rgba(14,22,18,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 24px -14px rgba(0,0,0,.6);color:#fff;font-size:.8rem;line-height:1.45;text-align:center;text-wrap:balance;z-index:15;transition:opacity .5s var(--ease),transform .5s var(--ease);pointer-events:none}
+#hint.off{opacity:0;transform:translate(-50%,6px)}
+/* street mode on wide screens: the hint sits beside the mini map, not over it */
+@media (min-width: 861px) and (pointer: fine){ body[data-mode="street"] #hint{left:236px;transform:none;max-width:min(calc(100% - var(--panel) - 272px),520px)} body[data-mode="street"] #hint.off{transform:translateY(6px)} }
+/* medium screens: keep the top bar on one line */
+@media (min-width: 861px) and (max-width: 1180px){ .brand span{display:none} .brand{padding:0 14px} }
 
 /* street-mode controls */
 #stick,#mini{display:none}
@@ -360,6 +364,6 @@ body[data-mode="street"] .vctl{display:none}
   </div>
 </div>
 
-<script type="module" src="./app.js?v=7"></script>
+<script type="module" src="./app.js?v=8"></script>
 </body>
 </html>

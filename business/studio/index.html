@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue Studio · Livinai for Business</title>
+<meta name="description" content="Turn product photos into room scenes and share a catalogue that links to your store.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FBF9F5">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/livinai.css?v=4">
+<link rel="stylesheet" href="/business/studio.css?v=2">
+<link rel="stylesheet" href="/business/signin.css">
+<link rel="stylesheet" href="/business/workspace.css?v=2">
+<script src="/assets/js/livinai.js?v=4" defer></script>
+<style>
+/* Page styles. Shared parts are in /assets/css/livinai.css, the studio itself in
+   /business/studio.css (also used by the demo on /business/), workspace bits in /business/workspace.css. */
+:root{--danger:#8a3a2c}
+:is(.app,.try,.modal) svg{display:inline;max-width:none}
+:where(.app,.try,.modal) :where(button,input,select,textarea){font:inherit;color:inherit}
+.mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:500;cursor:pointer;transition:border-color .2s,background .2s}
+.mini:hover{border-color:var(--line-3);background:var(--bg)}
+@media (max-width:600px){.mini{min-height:44px}}
+
+/* page */
+.acc{position:relative;padding:clamp(32px,5vw,64px) 0 clamp(80px,10vw,128px);background:
+  radial-gradient(900px 420px at 92% -8%,rgba(210,188,150,.18),transparent 62%),
+  radial-gradient(760px 380px at -8% 0%,rgba(236,228,214,.7),transparent 60%),
+  var(--bg)}
+.acc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 24px;margin-bottom:clamp(24px,3vw,36px)}
+.acc-head h1{margin-top:14px;font-size:clamp(2.3rem,5vw,3.6rem);font-weight:350;letter-spacing:-.02em;line-height:1.02}
+.acc-head h1 em{font-style:italic;font-weight:300;color:var(--green-2)}
+.acc-head .lede{margin-top:12px;font-size:clamp(1rem,1.3vw,1.1rem)}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 5px 5px 14px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid var(--line);box-shadow:var(--sh-1);font-size:.88rem;color:var(--ink-2)}
+.who::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green-3);box-shadow:0 0 0 3px var(--green-tint-2)}
+.boot{display:grid;justify-items:center;gap:14px;padding:clamp(48px,8vw,88px) 24px;color:var(--muted)}
+.boot .spin{margin:0}
+
+/* sign-in */
+.signin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);overflow:hidden}
+.signin-main{padding:clamp(28px,4.5vw,56px);display:grid;gap:16px;align-content:center}
+.signin-main h2{font-family:var(--serif);font-size:clamp(1.9rem,3.4vw,2.6rem);font-weight:350;letter-spacing:-.02em;line-height:1.06}
+.signin-main h2 em{font-style:italic;font-weight:300;color:var(--green-2)}
+.signin-main > p{max-width:44ch;color:var(--muted)}
+.signin .gbox{min-height:48px;justify-content:flex-start;margin-top:6px}
+.signin .biz-signin{margin:0}
+.signin .biz-signin-status{padding:12px 14px;border-radius:12px;background:var(--bg-2);color:var(--ink-2);font-size:.88rem}
+.signin .fine{font-size:.84rem;color:var(--muted)}
+.signin .fine a{color:var(--green);text-underline-offset:.2em}
+.signin-aside{position:relative;padding:clamp(28px,4.5vw,56px);display:grid;gap:18px;align-content:center;color:var(--on-dark-2);background:
+  radial-gradient(120% 80% at 0% 0%,rgba(40,96,75,.3),transparent 60%),
+  radial-gradient(90% 70% at 100% 100%,rgba(169,132,79,.1),transparent 62%),
+  var(--deep)}
+.signin-aside .eyebrow{color:var(--gold-2)}
+.signin-aside .aside-h{font-family:var(--serif);font-size:clamp(1.45rem,2.4vw,1.8rem);font-weight:350;letter-spacing:-.015em;line-height:1.15;color:#fff}
+.signin-aside .aside-fine{font-size:.86rem;color:var(--on-dark-3);padding-top:16px;border-top:1px solid var(--line-dark)}
+.signin-aside .aside-fine a{color:#fff}
+.steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:var(--on-dark-2);font-size:.95rem;line-height:1.5;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line-dark);font-size:.8rem;font-weight:600}
+.steps b{display:block;color:#fff;font-weight:600}
+@media (max-width:820px){.signin{grid-template-columns:minmax(0,1fr)}}
+
+/* studio */
+.acc .app{box-shadow:var(--sh-2);border:1px solid var(--line)}
+#studioApp,#tryon{scroll-margin-top:96px}
+
+/* your tools: every business feature one tap away */
+.tools{display:flex;gap:8px;margin:0 0 16px;padding:2px;overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tools a{flex:none;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 13px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.75);color:var(--ink-2);font-size:.88rem;font-weight:500;text-decoration:none;white-space:nowrap;transition:border-color .2s,background .2s,color .2s}
+.tools a:hover{border-color:var(--line-3);background:#fff;color:var(--ink)}
+.tools a[aria-current]{background:var(--green);border-color:var(--green);color:#fff}
+.tools svg{width:18px;height:18px;flex:none}
+
+/* your published catalogues */
+.past{margin-top:16px;border-radius:var(--r-md);background:#fff;border:1px solid var(--line);padding:14px 16px}
+.past-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.past-head b{font-size:.92rem;font-weight:600}
+.past-head span{font-size:.76rem;color:var(--muted)}
+.past-list{list-style:none;margin:0;padding:0}
+.past-list li{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.past-list li:first-child{border-top:0}
+.past-t{min-width:0;display:grid;gap:2px}
+.past-t a{color:var(--ink);font-weight:500;text-decoration:none;overflow-wrap:anywhere}
+.past-t a:hover{color:var(--green);text-decoration:underline;text-underline-offset:.2em}
+.past-t small{font-size:.78rem;color:var(--muted)}
+.past-a{display:flex;gap:6px;flex-wrap:wrap}
+.past-a .mini{text-decoration:none;min-height:34px;font-size:.8rem;padding:0 12px}
+@media (max-width:600px){.past-a .mini{min-height:44px}}
+
+/* store badges in the "Get Pro" window */
+.modal-card .stores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal-card .store{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:52px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none}
+.modal-card .store:hover{background:#000}
+.modal-card .store svg{width:20px;height:20px}
+.modal-card .store small{display:block;font-size:.62rem;opacity:.75;line-height:1}
+.modal-card .store b{display:block;font-size:.9rem;line-height:1.15;font-weight:600}
+
+/* see it in your room */
+.try{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,48px);align-items:center;margin-top:clamp(24px,3vw,32px);padding:clamp(16px,2.6vw,28px)}
+.try-copy{display:grid;gap:14px;justify-items:start;min-width:0}
+.try-copy h2{font-family:var(--serif);font-size:clamp(1.7rem,2.8vw,2.3rem);font-weight:350;letter-spacing:-.02em;line-height:1.08}
+.try-copy h2 em{font-style:italic;font-weight:300;color:var(--green-2)}
+.try-copy > p{color:var(--muted)}
+.try .frame{box-shadow:none}
+@media (max-width:880px){.try{grid-template-columns:minmax(0,1fr)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body data-studio="workspace">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></symbol>
+    <symbol id="i-lr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.5 3.9 2.6 6 6.5 6.5-3.9.5-6 2.6-6.5 6.5-.5-3.9-2.6-6-6.5-6.5 3.9-.5 6-2.6 6.5-6.5Zm6.5 11c.3 2 1.3 3 3.2 3.2-1.9.3-2.9 1.3-3.2 3.3-.3-2-1.3-3-3.2-3.3 1.9-.2 2.9-1.2 3.2-3.2Z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 8.5 4.5L12 13 3.5 8.5Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8Z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8 2.1-1.2 2.9-2.4c.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9ZM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z"/></symbol>
+    <symbol id="i-play-store" viewBox="0 0 24 24" fill="currentColor"><path d="M4.2 2.6 13.6 12l-9.4 9.4c-.4-.2-.7-.7-.7-1.2V3.8c0-.5.3-1 .7-1.2Zm10.5 10.5 2.3 2.3-10.6 6.1 8.3-8.4Zm3.4-3.3 2.6 1.5c.8.5.8 1.6 0 2.1l-2.6 1.5-2.5-2.5 2.5-2.6ZM6.4 2.5 17 8.6l-2.3 2.3-8.3-8.4Z"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3Z"/><path d="M5 17v2M19 17v2"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.5V6l7-2.5v17M11 8h7a2 2 0 0 1 2 2v10.5M2.5 20.5h19"/><path d="M7 9h1M7 12.5h1M7 16h1M14.5 12h2M14.5 15.5h2"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.8c1.8.6 3 2.2 3.4 4.7"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="/" aria-label="Livinai home"><img src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26"><span>Business</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/business/">Overview</a>
+      <a href="/business/studio/" aria-current="page">Catalogue Studio</a>
+      <a href="/business/tours/">3D tours</a>
+      <a href="/business/account/">Team account</a>
+    </nav>
+    <div class="hdr-cta">
+      <a class="btn btn-primary btn-sm" href="/business/#demo">Book a demo</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mnav"><svg><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mnav" id="mnav" aria-label="Mobile">
+    <a href="/business/">Overview <svg><use href="#i-chev"/></svg></a>
+    <a href="/business/studio/" aria-current="page">Catalogue Studio <svg><use href="#i-chev"/></svg></a>
+    <a href="/business/tours/">3D tours <svg><use href="#i-chev"/></svg></a>
+    <a href="/business/account/">Team account <svg><use href="#i-chev"/></svg></a>
+    <a class="btn btn-primary" href="/business/#demo">Book a demo</a>
+  </nav>
+</header>
+
+<main id="main" class="acc">
+  <div class="wrap">
+    <div class="acc-head">
+      <div><span class="eyebrow">For business teams</span><h1>Catalogue <em>Studio</em></h1><p class="lede">Turn product photos into room scenes, then share a catalogue.</p></div>
+      <div class="who" id="who" hidden><span id="whoEmail"></span><button class="mini" id="signOut" type="button">Sign out</button></div>
+    </div>
+
+    <div class="card boot" id="boot"><span class="spin" role="status" aria-label="Loading"></span><p>Loading your studio</p></div>
+
+    <section class="card signin" id="signin" hidden>
+      <div class="signin-main">
+        <h2>Open your <em>studio</em></h2>
+        <p>Sign in with the Google account your team uses in Livinai.</p>
+        <div class="gbox" id="signinBtn"></div>
+        <p class="fine">By continuing you agree to our <a href="/terms/">terms</a> and <a href="/privacy/">privacy policy</a>.</p>
+      </div>
+      <aside class="signin-aside" aria-label="What you can do">
+        <span class="eyebrow">In the studio</span>
+        <p class="aside-h">From product photo to a shoppable catalogue</p>
+        <ol class="steps">
+          <li><span><b>Upload</b>Add photos of your products.</span></li>
+          <li><span><b>Style</b>Place each piece in a styled room.</span></li>
+          <li><span><b>Share</b>Publish a catalogue link, a PDF or a website button.</span></li>
+        </ol>
+        <p class="aside-fine">No team yet? <a href="/business/#pricing">See the Team plan</a></p>
+      </aside>
+    </section>
+
+    <div id="studio" hidden>
+      <nav class="tools" aria-label="Your tools">
+        <a href="#studioApp" aria-current="true"><svg><use href="#i-layers"/></svg>Catalogue</a>
+        <a href="#tryon"><svg><use href="#i-sofa"/></svg>Try in a room</a>
+        <a href="/business/tours/"><svg><use href="#i-cube"/></svg>3D tours</a>
+        <a href="/business/compound/"><svg><use href="#i-building"/></svg>Compound Explorer</a>
+        <a href="/business/account/"><svg><use href="#i-team"/></svg>Team account</a>
+      </nav>
+      <div class="app" id="studioApp">
+        <div class="app-bar">
+          <div class="app-title"><img src="/assets/img/icon-168.webp" alt="" width="15" height="15">Catalogue Studio <button class="acct" id="acctPill" type="button">Sign in</button></div>
+          <div class="app-steps" role="tablist" aria-label="Studio steps" id="stSteps">
+            <button role="tab" id="step-upload" aria-controls="studio-upload" data-step="0" aria-selected="true"><i aria-hidden="true">1</i>Upload</button>
+            <button role="tab" id="step-details" aria-controls="studio-details" data-step="1" aria-selected="false"><i aria-hidden="true">2</i>Details</button>
+            <button role="tab" id="step-scenes" aria-controls="studio-scenes" data-step="2" aria-selected="false"><i aria-hidden="true">3</i>Scenes</button>
+            <button role="tab" id="step-publish" aria-controls="studio-publish" data-step="3" aria-selected="false"><i aria-hidden="true">4</i>Publish</button>
+          </div>
+        </div>
+        <div class="app-body">
+          <aside class="lib" aria-label="Product library">
+            <div class="lib-list" id="libList"></div>
+            <button class="add" id="libAdd" type="button"><svg><use href="#i-plus"/></svg>Add product</button>
+          </aside>
+          <div class="stage-in">
+            <!-- upload -->
+            <div class="view on" data-view="0" id="studio-upload" role="tabpanel" aria-labelledby="step-upload">
+              <div class="view-head"><div><h3>Add a product</h3><p>One clear photo of one piece. A plain background works best.</p></div></div>
+              <label class="drop" id="drop" tabindex="0">
+                <input type="file" accept="image/jpeg,image/png,image/webp" id="fileIn" multiple>
+                <div>
+                  <div class="up"><svg><use href="#i-upload"/></svg></div>
+                  <b>Drop product photos, or click to choose</b>
+                  <p>Up to 20 JPG, PNG or WebP files at once.</p>
+                </div>
+              </label>
+              <div class="samples"><span>Or explore a sample</span><span id="sampleBtns"></span></div>
+              <div class="proc" id="proc" aria-live="polite">
+                <div class="proc-in">
+                  <div class="proc-img checker"><img id="procImg" alt=""></div>
+                  <div class="bar"><i id="procBar"></i></div>
+                  <ol class="clean" id="procList">
+                    <li><i></i>Uploading your photo</li>
+                    <li><i></i>Reading material and colour</li>
+                    <li><i></i>Removing the background</li>
+                    <li><i></i>Saving it to your library</li>
+                  </ol>
+                  <p class="note" id="procNote">Usually 20 to 40 seconds.</p>
+                </div>
+              </div>
+            </div>
+            <!-- details -->
+            <div class="view" data-view="1" id="studio-details" role="tabpanel" aria-labelledby="step-details">
+              <div class="view-head"><div><h3>Product details</h3><p id="dSub">Review the suggested details. Changes save automatically.</p></div><span class="tag" id="dBadge"><svg><use href="#i-spark"/></svg>Auto-filled</span></div>
+              <div class="banner" id="sampleBanner" hidden>This is a sample. <button type="button" class="link" data-act="upload">Upload your own product</button> to make a scene.</div>
+              <div class="detail">
+                <div class="cut checker"><span class="tag g">Background removed</span><img id="dImg" alt=""><div class="dim"><span id="dW"></span><span id="dH"></span></div></div>
+                <div class="fields">
+                  <div class="field full"><label for="fName">Product name</label><input id="fName" maxlength="120"></div>
+                  <div class="field"><label for="fSku">SKU</label><input id="fSku" maxlength="60"></div>
+                  <div class="field"><label for="fPrice">Price</label><input id="fPrice" maxlength="40" placeholder="$0"></div>
+                  <div class="field full"><label for="fDims">Size (W × D × H)</label><input id="fDims" maxlength="80" placeholder="e.g. 82 × 78 × 74 cm"></div>
+                  <div class="field full"><label for="fMat">Material <span class="ai"><svg><use href="#i-spark"/></svg>AI</span></label><input id="fMat" maxlength="160"></div>
+                  <div class="field full"><label for="fUrl">Product page link <span class="opt">(for the Shop button)</span></label><input id="fUrl" maxlength="500" placeholder="https://yourstore.com/product"></div>
+                  <div class="field"><span class="lb">Colours</span><div class="swatches" id="fCols"></div></div>
+                  <div class="field"><span class="lb">Fits these styles</span><div class="chips" id="fStyles"></div></div>
+                </div>
+              </div>
+              <div class="view-foot"><span class="saved" id="savedNote" aria-live="polite"></span><button class="btn btn-secondary btn-sm" id="delBtn" type="button" hidden>Delete</button><button class="btn btn-primary btn-sm" data-go="2" type="button">Room scenes <svg class="arr"><use href="#i-arrow"/></svg></button></div>
+            </div>
+            <!-- scenes -->
+            <div class="view" data-view="2" id="studio-scenes" role="tabpanel" aria-labelledby="step-scenes">
+              <div class="view-head"><div><h3>Room scenes</h3><p id="scSub">Choose a room and style to see your product in context.</p></div></div>
+              <div class="controls">
+                <div class="scene-fields" id="sceneFields"><label for="styleSel">Style<select id="styleSel"></select></label><label for="roomSel">Room<select id="roomSel"></select></label></div>
+                <div class="ctl-right">
+                  <button class="btn btn-primary btn-sm" id="genBtn" type="button"><svg><use href="#i-spark"/></svg>Generate scene</button>
+                </div>
+              </div>
+              <div class="scene" id="sceneBox">
+                <img class="bg" id="sceneImg" width="1280" height="853" alt="" decoding="async" hidden>
+                <div class="empty" id="sceneEmpty" hidden><div><span class="ic"><svg><use href="#i-layers"/></svg></span><b>No scenes yet</b><p>Choose a style and room to create your first scene.</p></div></div>
+                <div class="loading" id="sceneLoad" hidden><div><span class="spin"></span><b>Styling your room</b><p id="loadTxt">This usually takes about a minute.</p></div></div>
+              </div>
+              <div class="scene-caption" id="sceneCaption">
+                <a class="source-thumb" id="sceneSource" target="_blank" rel="noopener" aria-label="Open original product image"><img id="shopImg" width="44" height="44" alt=""></a>
+                <div><b id="shopName"></b><small id="shopPrice"></small></div>
+                <a class="link" id="sceneFull" target="_blank" rel="noopener" hidden>Open scene</a>
+              </div>
+              <div class="scene-strip" id="sceneStrip" role="group" aria-label="Saved scenes"></div>
+              <p class="note" id="scNote" aria-live="polite"></p>
+              <div class="view-foot"><button class="btn btn-secondary btn-sm" data-go="1" type="button">Back</button><button class="btn btn-primary btn-sm" data-go="3" type="button">Publish <svg class="arr"><use href="#i-arrow"/></svg></button></div>
+            </div>
+            <!-- publish -->
+            <div class="view" data-view="3" id="studio-publish" role="tabpanel" aria-labelledby="step-publish">
+              <div class="view-head"><div><h3>Publish your catalogue</h3><p>Create a public link, save a PDF lookbook, or add a room-preview button to your site.</p></div></div>
+              <div class="empty-card" id="pubEmpty" hidden>
+                <span class="ic"><svg><use href="#i-link"/></svg></span>
+                <b>Add your first product</b>
+                <p>Catalogues are made from your own products. Upload one to get started.</p>
+                <button class="btn btn-primary btn-sm" data-act="upload" type="button">Upload a product</button>
+              </div>
+              <div class="pub" id="pubForm" hidden>
+                <div class="cat">
+                  <div class="fields">
+                    <div class="field full"><label for="cTitle">Catalogue title</label><input id="cTitle" maxlength="120" value="Our collection"></div>
+                    <div class="field"><label for="cBrand">Brand name</label><input id="cBrand" maxlength="120" placeholder="Your brand"></div>
+                    <div class="field"><label for="cSite">Website</label><input id="cSite" maxlength="300" placeholder="yourstore.com"></div>
+                  </div>
+                  <div class="lb">Products in this catalogue</div>
+                  <div class="cat-grid" id="catGrid"></div>
+                  <button class="btn btn-primary" id="pubBtn" type="button">Publish catalogue <svg class="arr"><use href="#i-arrow"/></svg></button>
+                </div>
+                <div class="share" id="shareBox">
+                  <div class="share-empty"><span class="ic"><svg><use href="#i-link"/></svg></span><b>Your links appear here</b><small>Publish to get a share link, a printable lookbook and a button for your website.</small><a href="/business/c/?sample=studio">View a published example</a></div>
+                </div>
+              </div>
+              <div class="past" id="pastCats" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="card try" id="tryon" aria-labelledby="tryTitle">
+        <div class="frame">
+          <div class="ba" id="roomBa">
+            <img class="after" src="/business/img/tryon-sora-after.webp" srcset="/business/img/tryon-sora-after-768.webp 768w, /business/img/tryon-sora-after.webp 1536w" sizes="(max-width:880px) calc(100vw - 64px), 620px" alt="The sample living room with the white bouclé Sora lounge chair by the window" width="1536" height="800" loading="lazy" decoding="async">
+            <img class="before" src="/business/img/tryon-sora-before.webp" srcset="/business/img/tryon-sora-before-768.webp 768w, /business/img/tryon-sora-before.webp 1536w" sizes="(max-width:880px) calc(100vw - 64px), 620px" alt="The sample living room" width="1536" height="800" loading="lazy" decoding="async">
+            <span class="lbl l">Sample room</span><span class="lbl r">With the Sora</span>
+            <div class="line"><div class="knob"><svg><use href="#i-lr"/></svg></div></div>
+            <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the room before and after">
+            <div class="loading" id="roomLoad" hidden><div><span class="spin"></span><b>Placing it in your room</b><p>This usually takes about a minute.</p></div></div>
+          </div>
+          <a class="chip-float" id="roomDl" hidden download="livinai-room.jpg" target="_blank" rel="noopener"><span class="th"><svg width="18" height="18"><use href="#i-upload"/></svg></span><span>Open full size<small>Your try-on result</small></span></a>
+        </div>
+        <div class="try-copy">
+          <span class="eyebrow">See it in your room</span>
+          <h2 id="tryTitle">Try a piece in <em>a real room</em></h2>
+          <p>Shoppers do this from your catalogue. Try it here first.</p>
+          <div class="tool">
+            <div class="tool-step"><span>1</span><b>Choose a piece</b></div>
+            <div class="pick" id="roomPick" role="group" aria-label="Choose a piece"></div>
+            <div class="tool-step"><span>2</span><b>Add a photo of a room</b></div>
+            <div class="room-actions">
+              <button class="btn btn-primary" type="button" id="roomBtn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload a room photo</button>
+              <input type="file" accept="image/jpeg,image/png,image/webp" id="roomIn" hidden>
+              <button class="btn btn-secondary" type="button" id="roomDemo">Use the sample room</button>
+            </div>
+            <small class="tool-note" id="roomNote"></small>
+            <p class="room-status" id="roomStatus" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr-grid">
+      <div><img class="logo" src="/assets/img/wordmark-300.webp" alt="Livinai" width="96" height="26"><p>AI room design, 3D walkthroughs and furniture catalogues for teams that sell spaces.</p></div>
+      <div><h2>App</h2><ul class="clean"><li><a href="/#features">Features</a></li><li><a href="/#walkthrough">3D walkthrough</a></li><li><a href="https://apps.apple.com/app/id6800486898" rel="noopener">App Store</a></li><li><a href="https://play.google.com/store/apps/details?id=com.livinai.app" rel="noopener">Google Play</a></li></ul></div>
+      <div><h2>Business</h2><ul class="clean"><li><a href="/business/">Livinai for Business</a></li><li><a href="/business/studio/" aria-current="page">Catalogue Studio</a></li><li><a href="/business/tours/">3D tours</a></li><li><a href="/business/account/">Team account</a></li></ul></div>
+      <div><h2>Help</h2><ul class="clean"><li><a href="/support/">Support</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="mailto:business@livinai.app">Contact us</a></li></ul></div>
+    </div>
+    <div class="ftr-bottom"><span>© <span data-year>2026</span> Livinai</span><span>Payments are handled by Creem, our reseller.</span></div>
+  </div>
+</footer>
+
+<div class="modal" id="payModal" hidden role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card">
+    <button type="button" class="modal-x" data-close aria-label="Close">×</button>
+    <span class="ic gold"><svg><use href="#i-key"/></svg></span>
+    <h3 id="payTitle">Sign in to Livinai</h3>
+    <p id="payText">Use the same Livinai account as in the app.</p>
+    <div id="paySignin">
+      <div id="gBtn" class="gbtn"></div>
+      <p class="fine">New to Livinai? Continuing with Google creates your account.</p>
+    </div>
+    <div id="payStore" hidden>
+      <div class="stores">
+        <a class="store" href="https://apps.apple.com/app/id6800486898" target="_blank" rel="noopener"><svg><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
+        <a class="store" href="https://play.google.com/store/apps/details?id=com.livinai.app" target="_blank" rel="noopener"><svg><use href="#i-play-store"/></svg><span><small>Get it on</small><b>Google Play</b></span></a>
+      </div>
+      <button type="button" class="btn btn-secondary btn-block" id="payRecheck">I've subscribed. Check again</button>
+    </div>
+    <p class="fine">Need it for a whole team? <a href="/business/#pricing">See the Team plan</a></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/business/biz.js?v=business-7"></script>
+<script src="/business/sample-catalogue.js"></script>
+<script src="/business/studio.js?v=2"></script>
+<script>
+(() => {
+  // Members only: show the sign-in card until a Livinai account is signed in.
+  const $ = s => document.querySelector(s);
+  const show = view => {
+    $('#boot').hidden = true;
+    $('#signin').hidden = view !== 'signin';
+    $('#studio').hidden = view !== 'studio';
+    $('#who').hidden = view !== 'studio';
+  };
+  async function load() {
+    if (await LivinaiStudio.start()) {
+      $('#whoEmail').textContent = LivinaiStudio.account()?.user?.email || '';
+      return show('studio');
+    }
+    show('signin');
+    Biz.renderSignIn($('#signinBtn'), acct => { LivinaiStudio.onAccount(acct); load(); });
+  }
+  $('#signOut').addEventListener('click', () => { Biz.signOut(); location.reload(); });
+  load();
+})();
+</script>
+</body>
+</html>
