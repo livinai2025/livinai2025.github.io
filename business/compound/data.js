@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
-import { rng } from './tex.js?v=13';
-import { FLOOR_H } from './site.js?v=13';
+import { rng } from './tex.js?v=16';
+import { FLOOR_H } from './site.js?v=16';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },
@@ -57,12 +57,19 @@ export function makeUnits(buildings, planArea = 83, compound = null) {
   }
 }
 
-/** Where slot k (0 to 3) sits on a floor, and which way that home looks. */
-function slotOf(b, k) {
+/** Homes along each long side of a building: 2 (four a floor) unless the developer set it. */
+export const colsOf = (b) => Math.min(4, Math.max(1, Math.round(b.cols || 2)));
+/**
+ * Where slot k sits on a floor, and which way that home looks. Slots 0 to cols-1 run along one
+ * long side, the rest along the other (with 2 a side: 0 1 on one side, 2 3 on the other).
+ * `sl` is how far along the long side (-1 one end, +1 the other), `sa` which side.
+ */
+export function slotOf(b, k) {
+  const cols = colsOf(b), col = k % cols;
   const longX = b.w >= b.d;
-  const sl = k % 2 === 0 ? -1 : 1, sa = k < 2 ? -1 : 1;
-  const nx = b.tower ? sl : longX ? 0 : sa, nz = b.tower ? sa : longX ? sa : 0;
-  return { sl, sa, nx, nz };
+  const sl = cols === 1 ? 0 : -1 + (2 * col) / (cols - 1), sa = k < cols ? -1 : 1;
+  const nx = b.tower ? Math.sign(sl) : longX ? 0 : sa, nz = b.tower ? sa : longX ? sa : 0;
+  return { sl, sa, nx, nz, col };
 }
 
 /**
@@ -79,7 +86,8 @@ function realUnits(buildings, c) {
   }
   for (const b of buildings) {
     const rows = listed.get(b.id) || [];
-    const homes = rows.length ? rows : [...Array(b.floors).keys()].flatMap((f) => [0, 1, 2, 3].map((slot) => ({ building: b.id, floor: f, slot })));
+    const per = 2 * colsOf(b);
+    const homes = rows.length ? rows : [...Array(b.floors).keys()].flatMap((f) => [...Array(per).keys()].map((slot) => ({ building: b.id, floor: f, slot })));
     b.units = homes
       .filter((u) => u.floor < b.floors)
       .sort((a, z) => a.floor - z.floor || a.slot - z.slot)
@@ -109,17 +117,49 @@ export function unitBox(b, u) {
 function flatUnitBox(b, u) {
   const fh = b.floorH || FLOOR_H;
   const y = u.floor * fh + fh / 2, sy = fh - 0.12;
-  if (b.tower) {
+  const cols = colsOf(b);
+  const col = u.col ?? Math.round(((u.sl + 1) / 2) * (cols - 1));
+  if (b.tower && cols === 2) {
     return { x: b.x + u.sl * b.w / 4, y, z: b.z + u.sa * b.d / 4, sx: b.w / 2 + 0.6, sy, sz: b.d / 2 + 0.6 };
   }
   const longX = b.w >= b.d;
   const L = longX ? b.w : b.d, A = longX ? b.d : b.w;
-  const core = 4;
-  const ul = L / 2 - core / 2 + 0.6, ua = A / 2 + 1.7;
-  const cl = (core / 2 + ul / 2 - 0.3) * u.sl, ca = (A / 4 + 0.85) * u.sa;
+  let cl, ul;
+  if (cols === 2) {
+    // Two homes a side, either side of the stair and lift core in the middle.
+    const core = 4;
+    ul = L / 2 - core / 2 + 0.6;
+    cl = (core / 2 + ul / 2 - 0.3) * u.sl;
+  } else {
+    ul = L / cols + 0.3;
+    cl = -L / 2 + (L / cols) * (col + 0.5);
+  }
+  const ua = A / 2 + 1.7, ca = (A / 4 + 0.85) * u.sa;
   return longX
     ? { x: b.x + cl, y, z: b.z + ca, sx: ul, sy, sz: ua }
     : { x: b.x + ca, y, z: b.z + cl, sx: ua, sy, sz: ul };
+}
+
+/**
+ * The home at a point on a building (world x, y, z), for hovering and tapping the facade:
+ * the floor from the height, then the home on that floor nearest the point.
+ */
+export function unitAt(b, x, y, z) {
+  if (!b.units?.length) return null;
+  const fh = b.floorH || FLOOR_H;
+  const floor = Math.min(b.floors - 1, Math.max(0, Math.floor(y / fh)));
+  let lx = x, lz = z;
+  if (b.a) { const c = Math.cos(-b.a), s = Math.sin(-b.a), dx = x - b.x, dz = z - b.z; lx = b.x + dx * c - dz * s; lz = b.z + dx * s + dz * c; }
+  let best = null, bd = Infinity;
+  for (const u of b.units) {
+    if (u.floor !== floor) continue;
+    const box = flatUnitBox(b, u);
+    // Inside the home's box counts as nearest; otherwise the closest box edge.
+    const dx = Math.max(0, Math.abs(lx - box.x) - box.sx / 2), dz = Math.max(0, Math.abs(lz - box.z) - box.sz / 2);
+    const d = Math.hypot(dx, dz) + Math.hypot(lx - box.x, lz - box.z) * 0.001;
+    if (d < bd) { bd = d; best = u; }
+  }
+  return best;
 }
 
 /** One record per villa: availability and price (sample data). */

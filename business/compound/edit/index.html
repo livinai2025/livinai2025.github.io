@@ -215,6 +215,29 @@ td input::placeholder{color:#a9aea9}
 td.n{color:var(--muted);white-space:nowrap;padding-left:10px}
 tr.sel{background:#f5f8f2}
 .st-available{color:#2f7659}.st-reserved{color:#7a5524}.st-sold{color:#6f7771}
+/* sales: homes of a building and villas of a row, clickable by status */
+.tally{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;margin:10px 0 8px;color:var(--muted)}
+.tally b{color:var(--ink);font-weight:600}
+.tally span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.t-available::before{background:#2fae74}.t-reserved::before{background:#e2a33c}.t-sold::before{background:#9ba19c}
+.bgrid{display:grid;gap:3px;max-height:300px;overflow:auto;padding:2px}
+.bg-row{display:grid;gap:3px;align-items:center}
+.bg-fl{font-size:.7rem;color:var(--faint);text-align:center}
+.bg-cell{min-width:0;height:28px;padding:0 2px;border:1px solid transparent;border-radius:6px;font-size:.7rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.bg-cell.none{background:transparent;border:1px dashed var(--line);color:var(--faint)}
+.bg-cell.none.off{cursor:default}
+.bg-cell.c-available{background:#e2f3ea;color:#22604a}
+.bg-cell.c-reserved{background:#f8e6c3;color:#6d4b1d}
+.bg-cell.c-sold{background:#dfe1de;color:#5a605b;text-decoration:line-through}
+.bg-cell:hover{border-color:var(--ink)}
+.bg-cell.on{border-color:#1f4d3c;box-shadow:0 0 0 2px #1f4d3c}
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.pick{margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:8px}
+.pick small{color:var(--muted);font-size:.76rem;margin-left:6px}
+.st-seg button.sb-available[aria-pressed="true"]{background:#2fae74;color:#fff}
+.st-seg button.sb-reserved[aria-pressed="true"]{background:#e2a33c;color:#fff}
+.st-seg button.sb-sold[aria-pressed="true"]{background:#6b716d;color:#fff}
+.all-st{align-items:center;font-size:.78rem;color:var(--muted)}
 .bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:var(--green-tint)}
 .bulk select,.bulk input{height:32px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;background:#fff}
 .sum{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin:10px 2px}
@@ -329,6 +352,6 @@ tr.sel{background:#f5f8f2}
 } }
 </script>
 <script src="/business/biz.js?v=catalogue-3"></script>
-<script type="module" src="./editor.js?v=11"></script>
+<script type="module" src="./editor.js?v=12"></script>
 </body>
 </html>

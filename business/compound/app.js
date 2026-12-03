@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=13';
-import * as S from './site.js?v=13';
-import { makeUnits, makeVillas, unitBox, floorName, money, setCurrency, STATUS } from './data.js?v=13';
-import { planSVG, totalArea } from './plan.js?v=13';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=13';
+import { buildWorld } from './world.js?v=16';
+import * as S from './site.js?v=16';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=16';
+import { planSVG, totalArea } from './plan.js?v=16';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=16';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -150,11 +150,13 @@ async function main() {
   controls.minPolarAngle = THREE.MathUtils.degToRad(4);
   controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
   controls.zoomToCursor = true;
-  controls.rotateSpeed = 0.7;
-  controls.panSpeed = 1.1;
-  // Drag turns the view, right-drag (or two fingers) moves it, like most 3D viewers.
-  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  controls.rotateSpeed = 0.6;
+  controls.panSpeed = 1;
+  controls.zoomSpeed = 1.2;
+  // Like a map: drag moves over the ground (grab it and pull), right-drag or Ctrl/Shift-drag turns
+  // and tilts, the wheel zooms where the mouse points. On touch: one finger moves, two pinch and turn.
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   // Where the compound is and how big: the sample's numbers, or the drawn wall.
   const WL = S.WALL, size = Math.max(WL.x1 - WL.x0, WL.z1 - WL.z0);
   const CENTER = S.CUSTOM ? new THREE.Vector3((WL.x0 + WL.x1) / 2, 0, (WL.z0 + WL.z1) / 2) : new THREE.Vector3(0, 0, -45);
@@ -164,12 +166,46 @@ async function main() {
   if (S.CUSTOM) camera.position.set(CENTER.x + 520 * SCALE, 420 * SCALE, CENTER.z + 760 * SCALE);
   // Keep the view over the compound; never under the ground.
   const BOUND = S.CUSTOM ? { x0: WL.x0 - 15, x1: WL.x1 + 15, z0: WL.z0 - 15, z1: WL.z1 + 60 } : { x0: -150, x1: 150, z0: -245, z1: 210 };
-  controls.addEventListener('change', () => {
+  function keepInside() {
     const t = controls.target;
     const cx = THREE.MathUtils.clamp(t.x, BOUND.x0, BOUND.x1), cz = THREE.MathUtils.clamp(t.z, BOUND.z0, BOUND.z1), cy = THREE.MathUtils.clamp(t.y, 0, 40);
     if (cx !== t.x || cz !== t.z || cy !== t.y) { camera.position.x += cx - t.x; camera.position.y += cy - t.y; camera.position.z += cz - t.z; t.set(cx, cy, cz); }
-    if (camera.position.y < 3) camera.position.y = 3;
-  });
+    if (camera.position.y < 4) camera.position.y = 4;
+  }
+  controls.addEventListener('change', keepInside);
+  /*
+   * Zooming in stops at the closest distance to the point being looked at. Past that, keep
+   * moving: the wheel (or the + key) then flies forward towards the mouse, over the ground, so
+   * you can travel from one end of the compound to the other without dragging.
+   */
+  const fwdRay = new THREE.Raycaster(), fwdNdc = new THREE.Vector2();
+  function forwardTo(clientX, clientY, metres) {
+    const r = renderer.domElement.getBoundingClientRect();
+    fwdNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    fwdRay.setFromCamera(fwdNdc, camera);
+    const dir = fwdRay.ray.direction.clone().setY(0);
+    if (dir.lengthSq() < 1e-6) dir.subVectors(controls.target, camera.position).setY(0);
+    dir.normalize().multiplyScalar(metres);
+    camera.position.add(dir); controls.target.add(dir);
+    keepInside();
+  }
+  // Touching the view during a camera flight hands control back at once (no waiting for it to land).
+  const takeOver = () => {
+    if (tween?.kind !== 'look' || mode !== 'aerial') return;
+    tween = null;
+    controls.enabled = true;
+    controls.update();
+  };
+  host.addEventListener('pointerdown', (e) => { if (e.target === renderer.domElement) takeOver(); }, { capture: true });
+  host.addEventListener('wheel', (e) => {
+    if (e.target === renderer.domElement) takeOver();
+    if (mode !== 'aerial' || tween || e.deltaY >= 0) return;
+    const dist = camera.position.distanceTo(controls.target);
+    if (dist > controls.minDistance * 1.03) return;
+    e.preventDefault(); e.stopPropagation();
+    stopAutoRotate();
+    forwardTo(e.clientX, e.clientY, Math.min(12, Math.max(1.5, Math.abs(e.deltaY) * (e.deltaMode ? 3 : 0.06))));
+  }, { capture: true, passive: false });
 
   const rt = new THREE.WebGLRenderTarget(host.clientWidth * Q.dpr, host.clientHeight * Q.dpr, { type: THREE.HalfFloatType, samples: Q.samples });
   const composer = new EffectComposer(renderer, rt);
@@ -285,6 +321,7 @@ async function main() {
     return { x, y: (y0 + y1) / 2, z, a: v.rot || 0, sx: r.x1 - r.x0 + (f == null ? 0.4 : 1.2), sy: y1 - y0, sz: r.z1 - r.z0 + (f == null ? 0.4 : 1.2) };
   };
   function updateHighlights() {
+    paintStatus();
     const v = state.villa && villaById.get(state.villa);
     if (v || state.row) {
       world.highlight('building', v ? villaBox(v) : null);
@@ -294,7 +331,7 @@ async function main() {
       return;
     }
     const b = state.building && byId.get(state.building);
-    world.highlight('building', b ? { x: b.x, y: (b.H + 1.3) / 2, z: b.z, a: b.a || 0, sx: b.w + 1.4, sy: b.H + 1.3, sz: b.d + 1.4 } : null);
+    world.highlight('building', b ? buildingBox(b, 1.4) : null);
     const fh = b?.floorH || S.FLOOR_H;
     world.highlight('floor', b && state.floor != null ? { x: b.x, y: state.floor * fh + fh / 2, z: b.z, a: b.a || 0, sx: b.w + 3.6, sy: fh - 0.1, sz: b.d + 3.6 } : null);
     const u = b && state.unit && b.units.find((x) => x.id === state.unit);
@@ -302,7 +339,7 @@ async function main() {
     pins.forEach((p, id) => p.classList.toggle('on', id === `b-${state.building}`));
   }
   function setHash() {
-    const h = state.villa ? `#villa-${state.villa}` : state.row ? `#villas-${state.row}` : state.unit ? `#home-${state.unit}` : state.building ? `#building-${state.building}` : '';
+    const h = state.villa ? `#villa-${encodeURIComponent(state.villa)}` : state.row ? `#villas-${encodeURIComponent(state.row)}` : state.unit ? `#home-${encodeURIComponent(state.unit)}` : state.building ? `#building-${state.building}` : '';
     history.replaceState(null, '', h || location.pathname + location.search);
   }
 
@@ -475,6 +512,7 @@ async function main() {
   function renderBuilding(b) {
     const floors = [...Array(b.floors).keys()].reverse();
     const sel = state.floor;
+    const per = Math.max(2 * colsOf(b), ...b.units.map((u) => u.k + 1));
     body.innerHTML = `
       <header class="p-head">
         <button class="back" type="button" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All buildings</button>
@@ -482,9 +520,9 @@ async function main() {
         <p class="p-sub">${b.floors} floors · ${b.units.length} homes · ${countAvail(b.units)} available</p>
       </header>
       <div class="stack" role="grid" aria-label="Homes by floor">
-        ${floors.map((f) => `<div class="srow ${sel === f ? 'on' : ''}" role="row">
+        ${floors.map((f) => `<div class="srow ${sel === f ? 'on' : ''}" role="row" style="grid-template-columns:36px repeat(${per},minmax(0,1fr))">
           <button class="sfl" type="button" data-f="${f}" aria-label="${floorName(f)}">${floorName(f, true)}</button>
-          ${b.units.filter((u) => u.floor === f).map((u) => `<button class="scell s-${u.status} ${state.unit === u.id ? 'on' : ''}" type="button" data-u="${u.id}" aria-label="Home ${u.num}, ${STATUS[u.status].label}">${u.num}</button>`).join('')}
+          ${[...Array(per).keys()].map((k) => { const u = b.units.find((x) => x.floor === f && x.k === k); return u ? `<button class="scell s-${u.status} ${state.unit === u.id ? 'on' : ''}" type="button" data-u="${esc(u.id)}" aria-label="Home ${esc(u.num)}, ${STATUS[u.status].label}" title="Home ${esc(u.num)} · ${STATUS[u.status].label}">${esc(u.num)}</button>` : '<span class="scell none" aria-hidden="true"></span>'; }).join('')}
         </div>`).join('')}
       </div>
       <div class="legend">${Object.values(STATUS).map((s) => `<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>
@@ -580,6 +618,7 @@ async function main() {
     const u = b.units.find((x) => x.id === id);
     if (!u) return;
     Object.assign(state, { building: b.id, floor: u.floor, unit: id, row: null, villa: null });
+    hovered = undefined; world.highlight('uhover', null);
     updateHighlights(); setHash(); renderUnit(b, u); showPanel();
     shownHome = { building: b.id, floor: u.floor, slot: u.k }; if (C) track('open', shownHome);
     body.scrollTop = 0;
@@ -676,10 +715,10 @@ async function main() {
   }
   async function openHouse(v) {
     paused = true;
-    openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Pick a floor to look inside</span>
+    openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Click a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=13');
+    const { openDollhouse } = await import('./dollhouse.js?v=19');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -689,6 +728,7 @@ async function main() {
       mirror: v.mirror,
       onReady: () => host.querySelector('.house-wait')?.remove(),
       onStatus: (t) => { note.textContent = t || ''; note.hidden = !t; },
+      onPick: (i) => sheetBody.querySelector(`[data-hf="${i}"]`)?.click(),
     });
     sheetBody.querySelectorAll('[data-hf]').forEach((el) => el.addEventListener('click', () => {
       sheetBody.querySelectorAll('[data-hf]').forEach((x) => x.setAttribute('aria-selected', String(x === el)));
@@ -747,6 +787,40 @@ async function main() {
     }
   }
 
+  /* ── availability in 3D ──────────────────────────────────────────────
+     Every home as a coloured block on its building: green available, gold reserved, grey sold.
+     Shown for the building or villa street being looked at, or for the whole compound with the
+     "Availability" button. */
+  const SCOL = { available: 0x2fae74, reserved: 0xe2a33c, sold: 0x6b716d };
+  const homesAll = [...world.buildings.flatMap((b) => b.units.map((u) => ({ b, u }))), ...world.villas.map((v) => ({ v }))];
+  const stMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), Math.max(1, homesAll.length));
+  stMesh.renderOrder = 4; stMesh.frustumCulled = false;
+  scene.add(stMesh);
+  let showAll = false;
+  const stM = new THREE.Matrix4(), stQ = new THREE.Quaternion(), stP = new THREE.Vector3(), stS = new THREE.Vector3(), stC = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
+  function paintStatus() {
+    homesAll.forEach((h, i) => {
+      const home = h.u || h.v;
+      stMesh.setColorAt(i, stC.setHex(SCOL[home.status] || SCOL.available));
+      const on = showAll || (h.b ? h.b.id === state.building : h.v.row === state.row && !state.building);
+      if (!on) { stMesh.setMatrixAt(i, stM.makeScale(0, 0, 0)); return; }
+      const box = h.b ? unitBox(h.b, h.u) : villaBox(h.v);
+      // A little smaller than the home, so the hover and selection outlines stay readable.
+      stQ.setFromAxisAngle(UP, -(box.a || 0));
+      stMesh.setMatrixAt(i, stM.compose(stP.set(box.x, box.y, box.z), stQ, stS.set(box.sx - 0.3, Math.max(0.5, box.sy - 0.3), box.sz - 0.3)));
+    });
+    stMesh.instanceMatrix.needsUpdate = true;
+    if (stMesh.instanceColor) stMesh.instanceColor.needsUpdate = true;
+  }
+  const availBtn = $('#availBtn'), availKey = $('#availKey');
+  availBtn.addEventListener('click', () => {
+    showAll = !showAll;
+    availBtn.setAttribute('aria-pressed', String(showAll));
+    availKey.hidden = !showAll;
+    paintStatus();
+  });
+
   /* ── picking ────────────────────────────────────────────────────────── */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -758,9 +832,57 @@ async function main() {
     const hit = ray.intersectObjects(hits, false)[0];
     const ground = new THREE.Vector3();
     const gp = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ground);
-    return { building: hit ? hit.object.userData.buildingId ?? null : null, villa: hit ? hit.object.userData.villaId ?? null : null, dist: hit ? hit.distance : Infinity, ground: gp ? ground : null, groundDist: gp ? ray.ray.origin.distanceTo(ground) : Infinity };
+    return { building: hit ? hit.object.userData.buildingId ?? null : null, villa: hit ? hit.object.userData.villaId ?? null : null, point: hit ? hit.point : null, dist: hit ? hit.distance : Infinity, ground: gp ? ground : null, groundDist: gp ? ray.ray.origin.distanceTo(ground) : Infinity };
+  }
+  /**
+   * The home under the pointer: on the selected building (or any building seen up close) the
+   * apartment the pointer is on; elsewhere null, and the whole building is picked instead.
+   */
+  function homeUnder(p) {
+    if (!p.building || !p.point) return null;
+    const b = byId.get(p.building);
+    if (!b || (state.building !== b.id && p.dist > 75)) return null;
+    // Above the top floor (the roof room, the parapet) is the building, not a home.
+    if (p.point.y > b.floors * (b.floorH || S.FLOOR_H) + 0.2) return null;
+    const u = unitAt(b, p.point.x, p.point.y, p.point.z);
+    return u ? { b, u } : null;
   }
   let hovered = null;
+  const tip = $('#tip');
+  /** The little label next to the mouse: what is under it, and what a click does. */
+  function showTip(e, html) {
+    if (!html || coarse) { tip.hidden = true; return; }
+    tip.innerHTML = html;
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    // Below and to the right of the pointer, so the home under it stays in sight.
+    let x = e.clientX + 18, y = e.clientY + 20;
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 18;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+    tip.style.transform = `translate(${x}px, ${y}px)`;
+  }
+  const tipStatus = (u) => `<span class="tp s-${u.status}">${STATUS[u.status].label}</span>`;
+  function tipUnit(b, u) {
+    const bits = [u.beds != null ? `${u.beds} bed${u.beds === 1 ? '' : 's'}` : '', u.area ? m2(u.area) : '', u.view].filter(Boolean).join(' · ');
+    return `<span class="tp-top"><b>Home ${esc(u.num)}</b>${tipStatus(u)}</span><small>${esc(b.label)} · ${esc(floorName(u.floor))}${bits ? ` · ${esc(bits)}` : ''}</small><small class="tp-price">${u.status === 'sold' ? 'Sold' : esc(money(u.price))}</small>`;
+  }
+  function tipBuilding(b) {
+    const a = countAvail(b.units);
+    return `<span class="tp-top"><b>${esc(b.label)}</b></span><small>${b.floors} floors · ${a ? `${a} of ${b.units.length} homes available` : 'Sold out'}</small><small class="tp-hint">Click to see its homes</small>`;
+  }
+  function tipVilla(v) {
+    return `<span class="tp-top"><b>Villa ${esc(v.id)}</b>${tipStatus(v)}</span><small>${esc(v.street)}</small><small class="tp-price">${v.status === 'sold' ? 'Sold' : esc(money(v.price))}</small>`;
+  }
+  const buildingBox = (b, pad = 1.2) => ({ x: b.x, y: (b.H + 1.3) / 2, z: b.z, a: b.a || 0, sx: b.w + pad, sy: b.H + 1.3, sz: b.d + pad });
+  function hoverUnit(b, u) {
+    const key = u ? `u${u.id}` : null;
+    if (hovered === key) return;
+    hovered = key;
+    pins.forEach((p, k) => p.classList.toggle('hover', k === `b-${b.id}`));
+    world.highlight('hover', null);
+    world.highlight('uhover', u && u.id !== state.unit ? unitBox(b, u) : null);
+    renderer.domElement.style.cursor = u ? 'pointer' : '';
+  }
   function hoverVillas(r) {
     world.highlight('hover', null);
     if (!r) return world.highlight('unit', null);
@@ -770,6 +892,7 @@ async function main() {
   function hoverVilla(id) {
     if (hovered === 'v' + id) return;
     hovered = id ? 'v' + id : null;
+    world.highlight('uhover', null);
     const v = id && villaById.get(id);
     world.highlight('hover', v && id !== state.villa ? villaBox(v) : null);
     renderer.domElement.style.cursor = id ? 'pointer' : '';
@@ -777,8 +900,9 @@ async function main() {
   function hoverBuilding(id) {
     if (hovered === id) return;
     hovered = id;
+    world.highlight('uhover', null);
     const b = id && byId.get(id);
-    world.highlight('hover', b && id !== state.building ? { x: b.x, y: (b.H + 1.3) / 2, z: b.z, sx: b.w + 1.2, sy: b.H + 1.3, sz: b.d + 1.2 } : null);
+    world.highlight('hover', b && id !== state.building ? buildingBox(b) : null);
     renderer.domElement.style.cursor = id ? 'pointer' : '';
     pins.forEach((p, k) => p.classList.toggle('hover', k === `b-${id}`));
   }
@@ -802,9 +926,17 @@ async function main() {
     if (e.pointerType === 'mouse' && !down && !tween) {
       const p = pick(e);
       const near = mode === 'aerial' || p.dist < 140;
-      if (p.villa && near) hoverVilla(p.villa); else { if (String(hovered).startsWith('v')) hoverVilla(null); hoverBuilding(p.building && near ? p.building : null); }
-    }
+      const home = near ? homeUnder(p) : null;
+      if (p.villa && near) { hoverVilla(p.villa); showTip(e, tipVilla(villaById.get(p.villa))); }
+      else if (home) { hoverUnit(home.b, home.u); showTip(e, tipUnit(home.b, home.u)); }
+      else {
+        if (/^[vu]/.test(String(hovered))) { hovered = undefined; world.highlight('hover', null); world.highlight('uhover', null); }
+        hoverBuilding(p.building && near ? p.building : null);
+        showTip(e, p.building && near ? tipBuilding(byId.get(p.building)) : null);
+      }
+    } else if (down) showTip(e, null);
   });
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true; if (!down) { hovered = undefined; world.highlight('hover', null); world.highlight('uhover', null); hoverBuilding(null); } });
   const endPointer = (e) => {
     if (!down || down.id !== e.pointerId) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -812,11 +944,16 @@ async function main() {
     down = null;
     if (moved > 7 || !quick || e.type === 'pointercancel') return;
     const p = pick(e);
+    tip.hidden = true;
+    const home = homeUnder(p);
     if (mode === 'aerial') {
-      if (p.building) selectBuilding(p.building);
-      else if (p.villa) selectVilla(p.villa);
+      if (p.villa) selectVilla(p.villa);
+      else if (home) selectUnit(home.b, home.u.id);
+      else if (p.building) selectBuilding(p.building);
     } else if (p.villa && p.dist < p.groundDist && p.dist < 140) {
       selectVilla(p.villa, { fly: false });
+    } else if (home && p.dist < p.groundDist && p.dist < 140) {
+      selectUnit(home.b, home.u.id, { fly: false });
     } else if (p.building && p.dist < p.groundDist && p.dist < 140) {
       selectBuilding(p.building, { fly: false });
     } else if (p.ground && p.groundDist < 120) {
@@ -870,7 +1007,7 @@ async function main() {
     mode = 'street';
     world.setStreetFocus(walker.pos);
     flyToPose(walker.pos, poseQuat(), 2.2, () => {
-      showHint(coarse ? 'Drag to look around · Use the stick to walk · Tap Run to go faster · Tap the ground to go there' : 'Drag to look · W A S D or arrows to walk · Hold Shift to run · Click the ground to go there', 8000);
+      showHint(coarse ? 'Drag to look around · Use the stick to walk · Tap Run to go faster · Tap the ground to go there' : 'Drag to look · W A S D or arrows to walk · Hold Shift to run · Click the ground to go there · Esc for the bird view', 8000);
     });
     syncModeButtons();
   }
@@ -1054,7 +1191,11 @@ async function main() {
     const turn = (k.has('q') ? 1 : 0) - (k.has('e') ? 1 : 0);
     const tilt = (k.has('r') ? -1 : 0) + (k.has('f') ? 1 : 0);
     const zoom = (k.has('-') || k.has('_') ? 1 : 0) - (k.has('+') || k.has('=') ? 1 : 0);
-    if (turn || tilt || zoom) orbit(turn * 1.1 * fast * dt, tilt * 0.8 * dt, Math.exp(zoom * 1.4 * fast * dt));
+    if (zoom < 0 && dist <= controls.minDistance * 1.03) {
+      const fwd = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0).normalize().multiplyScalar(14 * fast * dt);
+      camera.position.add(fwd); controls.target.add(fwd);
+    } else if (zoom) orbit(0, 0, Math.exp(zoom * 1.4 * fast * dt));
+    if (turn || tilt) orbit(turn * 1.1 * fast * dt, tilt * 0.8 * dt, 1);
     controls.dispatchEvent({ type: 'change' });
   }
   let viewAnim = null;
@@ -1091,15 +1232,16 @@ async function main() {
 
   /* ── deep links (#building-3, #home-3-402, #villa-A4) ──────────────── */
   function fromHash() {
-    const h = location.hash.slice(1);
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch { /* a broken link: use it as it is */ }
     let m;
-    if ((m = /^home-(\d+)-(\w+)$/.exec(h))) {
+    if ((m = /^home-(\d+)-(.+)$/.exec(h))) {
       const b = byId.get(Number(m[1]));
-      if (b) { selectUnit(b, `${b.id}-${m[2]}`); return true; }
-    } else if ((m = /^villa-([A-D]\d+)$/.exec(h))) {
+      if (b?.units.some((u) => u.id === `${b.id}-${m[2]}`)) { selectUnit(b, `${b.id}-${m[2]}`); return true; }
+    } else if ((m = /^villa-(.+)$/.exec(h))) {
       if (villaById.has(m[1])) { selectVilla(m[1]); return true; }
-    } else if ((m = /^villas-([A-D])$/.exec(h))) {
-      selectRow(m[1]); return true;
+    } else if ((m = /^villas-(.+)$/.exec(h))) {
+      if (rowVillas(m[1]).length) { selectRow(m[1]); return true; }
     } else if ((m = /^building-(\d+)$/.exec(h))) {
       if (byId.has(Number(m[1]))) { selectBuilding(Number(m[1])); return true; }
     }
@@ -1122,7 +1264,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to turn · Two fingers to move and zoom · Tap a building or villa' : 'Drag to turn · Right-drag to move · Scroll to zoom · Arrow keys work too, Shift for faster', 7000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers to turn · Tap a building or villa' : 'Drag to move · Right-drag to turn and tilt · Scroll to zoom and fly forward · W A S D to move, Q E to turn', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();
@@ -1136,6 +1278,7 @@ async function main() {
     if (mode === 'street' && !tween) { stepWalker(dt); drawMini(); }
     else if (!tween) { stepAerialKeys(dt); stepViewAnim(dt); controls.update(dt); }
     if (marker.visible) { marker.userData.t += dt; marker.material.opacity = 0.55 + Math.sin(marker.userData.t * 5) * 0.35; }
+    stMesh.visible = mode === 'aerial' || showAll;
     world.update(dt, time);
     composer.render(dt);
     placePins();

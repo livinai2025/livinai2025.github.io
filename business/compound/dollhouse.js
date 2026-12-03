@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=13';
-import { wallSegments } from './plan.js?v=13';
+import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=16';
+import { wallSegments } from './plan.js?v=16';
 
 const STOREY = 3.2, WALL_H = 2.75, SLAB = 0.22, GAP = 3.4;
 const KIND = (n) => (/bath|wc|en-suite|laundry|shower/i.test(n) ? 'wet' : /kitchen/i.test(n) ? 'kitchen' : /hall|stair|landing/i.test(n) ? 'hall' : /balcon|terrace/i.test(n) ? 'out' : 'wood');
@@ -108,7 +108,13 @@ function buildFloor(i, mats) {
   };
   // Floors (and the slab under them), but not where the stairs go through.
   f.rooms.forEach((r, ri) => {
-    if (/stair/i.test(r.name)) return;
+    if (/stair/i.test(r.name) && f.stairs.down) {
+      // The stair hall has a floor where the flights start and end; the hole is only above the
+      // flights coming up from below.
+      const zs = r.poly.map((p) => p[1]);
+      if (STAIR.zFoot - Math.min(...zs) > 0.02) box(mats.floor.hall || mats.slab, STAIR.x0, -SLAB, Math.min(...zs), STAIR.x1, 0.004, STAIR.zFoot, false);
+      return;
+    }
     const shape = new THREE.Shape(r.poly.map(([x, z]) => new THREE.Vector2(x, -z)));
     const slab = new THREE.ExtrudeGeometry(shape, { depth: SLAB, bevelEnabled: false });
     slab.rotateX(-Math.PI / 2); slab.translate(0, -SLAB, 0);
@@ -170,8 +176,8 @@ function buildFloor(i, mats) {
     box(mats.rail, s.mid - 0.03, STOREY / 2, s.zFoot, s.mid + 0.03, STOREY / 2 + 0.95, s.zLanding);
   }
   if (f.stairs.down && !f.stairs.up) {
-    // Top floor: a glass rail round the stair opening.
-    box(mats.rail, STAIR.x0, 0, STAIR.zFoot - 0.25, STAIR.mid, 1.0, STAIR.zFoot - 0.2);
+    // Top floor: a glass rail along the open edge of the stair opening, beside where you arrive.
+    box(mats.rail, STAIR.x0, 0, STAIR.zFoot - 0.03, STAIR.mid, 1.0, STAIR.zFoot + 0.03);
   }
   return g;
 }
@@ -241,7 +247,7 @@ function furnishFloor(i, g, mats, pieces) {
 }
 
 /** Opens the villa in `host`. Returns { setFloor(i | 'all'), dispose() }. */
-export function openDollhouse(host, { mirror = false, onReady, onStatus } = {}) {
+export function openDollhouse(host, { mirror = false, onReady, onStatus, onPick } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(host.clientWidth, host.clientHeight);
@@ -300,7 +306,8 @@ export function openDollhouse(host, { mirror = false, onReady, onStatus } = {}) 
   scene.add(ground);
 
   const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.1, 300);
-  camera.position.set(-12, 21, -19);
+  // Start over the garden side, where the big rooms are, high enough to see into every room.
+  camera.position.set(-10, 24, -17);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
@@ -316,6 +323,25 @@ export function openDollhouse(host, { mirror = false, onReady, onStatus } = {}) 
     else { want = { show: which + 1, spread: false }; targetY = which * STOREY + 1.2; }
   }
   setFloor('all');
+
+  // A click (not a drag) on a floor shows that floor on its own.
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null;
+  const onDown = (e) => { down = { x: e.clientX, y: e.clientY }; };
+  const onUp = (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(floors.filter((g) => g.visible), true)[0];
+    if (!hit) return;
+    let o = hit.object;
+    while (o && !floors.includes(o)) o = o.parent;
+    if (o) onPick?.(floors.indexOf(o));
+  };
+  renderer.domElement.addEventListener('pointerdown', onDown);
+  renderer.domElement.addEventListener('pointerup', onUp);
 
   const ro = new ResizeObserver(() => {
     const w = host.clientWidth, h = host.clientHeight;

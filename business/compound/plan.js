@@ -54,6 +54,8 @@ export function planSVG(tour, { mirror = false, title = '', bounds = null } = {}
   });
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   raw.flat().forEach(([x, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
+  // This floor's own size, for the measurements; `bounds` only keeps floors in the same place.
+  const own = { minX, maxX, minZ, maxZ };
   if (bounds) ({ minX, maxX, minZ, maxZ } = bounds);
   const W = maxX - minX, H = maxZ - minZ;
   const T = ([x, z]) => [mirror ? maxX - x : x - minX, z - minZ];
@@ -178,8 +180,9 @@ export function planSVG(tour, { mirror = false, title = '', bounds = null } = {}
       : `<text x="${f2((x1 + x2) / 2)}" y="${f2(y1 - 0.2)}" text-anchor="middle" font-size="0.26" fill="#5d665f">${text}</text>`;
     return `<path d="M${f2(x1)} ${f2(y1)}L${f2(x2)} ${f2(y2)}${tick}" stroke="#8a918b" stroke-width="0.02" fill="none"/>${tx}`;
   };
-  out.push(dim(0, -0.75, W, -0.75, `${W.toFixed(2)} m`, false));
-  out.push(dim(-0.75, 0, -0.75, H, `${H.toFixed(2)} m`, true));
+  const ox = [T([own.minX, 0])[0], T([own.maxX, 0])[0]].sort((p, q) => p - q), oz = [own.minZ - minZ, own.maxZ - minZ];
+  out.push(dim(ox[0], oz[0] - 0.75, ox[1], oz[0] - 0.75, `${(own.maxX - own.minX).toFixed(2)} m`, false));
+  out.push(dim(ox[0] - 0.75, oz[0], ox[0] - 0.75, oz[1], `${(own.maxZ - own.minZ).toFixed(2)} m`, true));
 
   const m = 1.25;
   return `<svg class="plan-svg" viewBox="${f2(-m)} ${f2(-m)} ${f2(W + m * 2)} ${f2(H + m * 2)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(title || 'Floor plan')}" font-family="Inter, system-ui, sans-serif">${out.join('')}</svg>`;

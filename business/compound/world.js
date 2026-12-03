@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=13';
-import * as S from './site.js?v=13';
-import { VILLA_FLOORS } from './villa-plan.js?v=13';
+import * as T from './tex.js?v=16';
+import * as S from './site.js?v=16';
+import { VILLA_FLOORS } from './villa-plan.js?v=16';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -1586,7 +1586,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     scene.add(g);
     return g;
   };
-  const HL = { hover: makeHL(0xffffff, 0.06, 0.55), building: makeHL(0xe0b56a, 0.08, 0.95), floor: makeHL(0xe0b56a, 0.32, 1), unit: makeHL(0x7fe0a8, 0.55, 1) };
+  const HL = { hover: makeHL(0xffffff, 0.06, 0.55), uhover: makeHL(0xffffff, 0.42, 1), building: makeHL(0xe0b56a, 0.08, 0.95), floor: makeHL(0xe0b56a, 0.32, 1), unit: makeHL(0x7fe0a8, 0.55, 1) };
   const place = (g, box) => {
     if (!box) { g.visible = false; return; }
     g.visible = true;

@@ -138,9 +138,9 @@ export function rowPivot(row) {
 function prepBuilding(b) {
   b.label = b.name || `Building ${b.id}`;
   b.a = rad(b.rot);
-  // The look's floor height (a developer's own 3D model sets its own later).
+  // Floor height: the building's own, else its look's (a developer's own 3D model sets its own later).
   const lk = lookFor('apartments', b.look);
-  if (lk?.floorH) b.floorH = lk.floorH;
+  if (!(b.floorH > 0) && lk?.floorH) b.floorH = lk.floorH;
   if (Array.isArray(b.poly) && b.poly.length >= 3) {
     const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]);
     b.x = (Math.min(...xs) + Math.max(...xs)) / 2; b.z = (Math.min(...zs) + Math.max(...zs)) / 2;

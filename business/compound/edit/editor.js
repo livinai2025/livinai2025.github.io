@@ -23,6 +23,8 @@ const SIDES = { N: 'North', E: 'East', S: 'South', W: 'West' };
 const S = {
   c: null, layout: null, plans: [], tab: 'layout', tool: 'select', sel: null, vsel: null,
   view: { cx: 0, cz: 0, k: 2 }, undo: [], redo: [], draft: null, homesMode: 'apartments', building: null, picked: new Set(),
+  // The home or villa picked in the inspector's sales grid: { b, floor, slot } or a villa id.
+  home: null, villa: null,
 };
 
 /* ── toast and saving ─────────────────────────────────────────────────── */
@@ -139,6 +141,45 @@ function villasOf(row) {
 const allVillas = () => (L()?.villaRows || []).flatMap(villasOf);
 const buildingLabel = (b) => b.name || `Building ${b.id}`;
 
+/* ── homes on each floor ──────────────────────────────────────────────────
+   A floor has up to 8 homes: `cols` along one long side (positions 1..cols), the same along the
+   other. The 3D explorer places them the same way (../data.js slotOf). */
+const colsOfB = (b) => clamp(Math.round(b.cols || 2), 1, 4);
+/** Positions for n homes a floor: one side filled first, then the other. */
+function slotsFor(n) {
+  const cols = Math.ceil(n / 2), out = [];
+  for (let k = 0; k < cols; k++) out.push(k);
+  for (let k = 0; k < n - cols; k++) out.push(cols + k);
+  return { cols, slots: out };
+}
+const unitsOf = (b) => (S.c?.units || []).filter((u) => u.building === b.id);
+/** Homes a floor as buyers see them: the most listed on any floor, or the default when none are. */
+function perFloorOf(b) {
+  const list = unitsOf(b);
+  if (!list.length) return 2 * colsOfB(b);
+  const n = new Map();
+  for (const u of list) n.set(u.floor, (n.get(u.floor) || 0) + 1);
+  return Math.max(...n.values());
+}
+/** Where position `slot` sits, in words a developer recognises. */
+const slotName = (b, slot) => { const c = colsOfB(b); return `${slot < c ? 'Side A' : 'Side B'} · ${(slot % c) + 1}`; };
+/**
+ * List the homes of a building with exactly n a floor. Homes already set (status, price, type)
+ * keep their place where it still exists; new places start available.
+ */
+function fillBuilding(b, n) {
+  const { cols, slots } = slotsFor(n), oldCols = colsOfB(b);
+  const keep = new Map();
+  for (const u of unitsOf(b)) {
+    const side = u.slot < oldCols ? 0 : 1, col = u.slot % oldCols, ns = side * cols + col;
+    if (col < cols && slots.includes(ns)) keep.set(`${u.floor}:${ns}`, { ...u, slot: ns });
+  }
+  b.cols = cols;
+  const homes = [];
+  for (let fl = 0; fl < b.floors; fl++) for (const sl of slots) homes.push(keep.get(`${fl}:${sl}`) || { building: b.id, floor: fl, slot: sl, num: homeNumber('num', b, fl, sl), type: S.c.homeTypes[0]?.id || '', status: 'available', price: null, view: '' });
+  S.c.units = [...S.c.units.filter((u) => u.building !== b.id), ...homes];
+}
+
 function blankLayout() {
   return { custom: true, wall: { x0: -150, x1: 150, z0: -150, z1: 150 }, gate: { x: 0 }, buildings: [], villaRows: [], roads: [], paths: [], pools: [], courts: [], clubhouse: null, playground: null, roundabout: null, masterplan: null };
 }
@@ -162,9 +203,9 @@ function afterHistory() { if (S.sel && !itemOf(S.sel)) S.sel = null; pruneUnits(
 /** Drop homes that no longer fit (a building deleted or made lower). */
 function pruneUnits() {
   if (!S.c) return;
-  const floors = new Map(L().buildings.map((b) => [b.id, b.floors]));
+  const byId = new Map(L().buildings.map((b) => [b.id, b]));
   const before = S.c.units.length;
-  S.c.units = S.c.units.filter((u) => floors.has(u.building) && u.floor < floors.get(u.building));
+  S.c.units = S.c.units.filter((u) => { const b = byId.get(u.building); return b && u.floor < b.floors && u.slot < 2 * colsOfB(b); });
   if (S.c.units.length !== before) saveUnits();
 }
 
@@ -254,6 +295,7 @@ function zoomAt(f, px, pz) {
   S.view.k = k; draw();
 }
 const poly = (pts) => pts.map((p) => p.join(',')).join(' ');
+const ST_FILL = { available: '#fbf6ec', reserved: '#f1d9a6', sold: '#cfd1cc' };
 
 function draw() {
   if (!S.layout) return;
@@ -289,9 +331,11 @@ function draw() {
     out.push(`<rect x="${r.x0}" y="${r.z0}" width="${r.x1 - r.x0}" height="${r.z1 - r.z0}" fill="rgba(243,234,217,.85)" stroke="#b49a6c" stroke-width="${px(1.2)}" data-k="villaRow" data-i="${i}" style="cursor:move"/>`);
     const fz = row.front;
     out.push(`<line x1="${r.x0}" y1="${fz}" x2="${r.x1}" y2="${fz}" stroke="#8a6a3a" stroke-width="${px(3)}" pointer-events="none"/>`);
+    const rec = new Map((S.c?.villas || []).map((x) => [x.id, x]));
     for (const v of villasOf(row)) {
+      const st = rec.get(v.id)?.status || 'available', picked = S.villa === v.id && sel?.kind === 'villaRow' && sel.i === i;
       out.push(`<line x1="${v.lx0}" y1="${r.z0}" x2="${v.lx0}" y2="${r.z1}" stroke="#c9b48c" stroke-width="${px(1)}" pointer-events="none"/>`);
-      out.push(`<rect x="${v.x - VILLA_W / 2}" y="${v.z - VILLA_D / 2}" width="${VILLA_W}" height="${VILLA_D}" fill="#fbf6ec" stroke="#8a6a3a" stroke-width="${px(1)}" pointer-events="none"/>`);
+      out.push(`<rect x="${v.x - VILLA_W / 2}" y="${v.z - VILLA_D / 2}" width="${VILLA_W}" height="${VILLA_D}" fill="${ST_FILL[st]}" stroke="${picked ? '#1f4d3c' : '#8a6a3a'}" stroke-width="${px(picked ? 3 : 1)}" pointer-events="none"/>`);
       if (k > 0.9) out.push(`<text x="${v.x}" y="${v.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#5a4026" font-weight="600" pointer-events="none">${esc(v.id)}</text>`);
     }
     out.push('</g>');
@@ -313,7 +357,11 @@ function draw() {
       const [nx, nz] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[b.entry || 'S'];
       out.push(`<line x1="${b.x + nx * b.w / 2 - Math.abs(nz) * 2.5}" y1="${b.z + nz * b.d / 2 - Math.abs(nx) * 2.5}" x2="${b.x + nx * b.w / 2 + Math.abs(nz) * 2.5}" y2="${b.z + nz * b.d / 2 + Math.abs(nx) * 2.5}" stroke="#a9844f" stroke-width="${px(4)}" pointer-events="none"/></g>`);
     }
-    if (k > 0.5) out.push(`<text x="${cx}" y="${cz}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${cx}" dy="${fs * 1.2}" font-weight="400" fill="#5d655f">${b.floors} fl.</tspan></text>`);
+    if (k > 0.5) {
+      const list = unitsOf(b), left = list.filter((u) => u.status === 'available').length;
+      const sales = !list.length ? '' : left ? ` · ${left} free` : ' · sold out';
+      out.push(`<text x="${cx}" y="${cz}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${cx}" dy="${fs * 1.2}" font-weight="400" fill="${list.length && !left ? '#8a3a2c' : '#5d655f'}">${b.floors} fl.${sales}</tspan></text>`);
+    }
   });
   // gate marker
   out.push(`<g data-k="gate" style="cursor:ew-resize"><rect x="${gx - 13}" y="${w.z1 - px(7)}" width="26" height="${px(14)}" fill="#a9844f" rx="${px(3)}"/><text x="${gx}" y="${w.z1 + px(20)}" font-size="${fs}" text-anchor="middle" fill="#76582f" font-weight="600">Main gate</text></g>`);
@@ -483,7 +531,8 @@ svg.addEventListener('pointerdown', (e) => {
   if (hitK) {
     const sel = { kind: hitK.dataset.k, i: hitK.dataset.i != null ? Number(hitK.dataset.i) : undefined };
     const same = S.sel && S.sel.kind === sel.kind && S.sel.i === sel.i;
-    S.sel = sel; if (!same) S.vsel = null;
+    S.sel = sel; if (!same) { S.vsel = null; S.home = null; }
+    if (sel.kind === 'villaRow') S.villa = villaAt(itemOf(sel), p)?.id || null;
     // Double-click on a road adds a bend there.
     if (e.detail >= 2 && isPoly(sel.kind, itemOf(sel))) { addVertex(sel, p); renderInspector(); return; }
     if (sel.kind === 'gate') { mark(); drag = { mode: 'gate' }; }
@@ -492,7 +541,7 @@ svg.addEventListener('pointerdown', (e) => {
     return;
   }
   // empty ground: deselect and pan
-  if (S.sel) { S.sel = null; S.vsel = null; renderInspector(); }
+  if (S.sel) { S.sel = null; S.vsel = null; S.home = null; S.villa = null; renderInspector(); }
   drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, cx: S.view.cx, cz: S.view.cz }; svg.classList.add('panning');
   draw();
 });
@@ -563,6 +612,13 @@ svg.addEventListener('pointercancel', endDrag);
 svg.addEventListener('wheel', (e) => { e.preventDefault(); const p = toWorld(e); zoomAt(Math.exp(-e.deltaY * 0.0015), p.x, p.z); }, { passive: false });
 svg.addEventListener('dblclick', (e) => { if (S.draft?.pts) { e.preventDefault(); finishPoly(); } });
 $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => (b.dataset.zoom === 'fit' ? fit() : zoomAt(b.dataset.zoom === 'in' ? 1.4 : 1 / 1.4))));
+
+/** The villa of a row under a point on the plan (the row may be turned). */
+function villaAt(row, p) {
+  const r = rectOf('villaRow', row), [cx, cz] = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+  const [x] = row.rot ? rot2(p.x, p.z, cx, cz, -turnRad(row)) : [p.x];
+  return villasOf(row).find((v) => x >= v.lx0 && x < v.lx1) || null;
+}
 
 /** Keep an outline building's box (centre and size) in step with its corners. */
 function syncOutline(b) {
@@ -898,7 +954,7 @@ function warnings() {
 }
 function siteInspector() {
   const lay = L(), mp = lay.masterplan, w = lay.wall;
-  const homes = lay.buildings.reduce((n, b) => n + b.floors * 4, 0), villas = allVillas().length;
+  const homes = lay.buildings.reduce((n, b) => n + b.floors * perFloorOf(b), 0), villas = allVillas().length;
   const warns = warnings();
   return `<h3>Your compound</h3><p class="sub">Select something on the drawing to change it.</p>
     <div class="counts"><div><b>${lay.buildings.length}</b><span>Buildings</span></div><div><b>${villas}</b><span>Villas</span></div><div><b>${lay.roads.length}</b><span>Roads</span></div></div>
@@ -924,7 +980,52 @@ function siteInspector() {
     </div><p class="keys">Click the dashed wall to resize it, or drag the gold gate.</p></div>
     <div class="sect"><h4>Checks</h4><ul class="warns">${warns.length ? warns.map((x, j) => `<li data-warn="${j}">${esc(x.text)}</li>`).join('') : '<li class="ok">Everything fits.</li>'}</ul></div>
     <div class="sect"><h4>Shortcuts</h4><p class="keys"><kbd>V</kbd> select · <kbd>B</kbd> building · <kbd>T</kbd> tower · <kbd>R</kbd> villas · <kbd>D</kbd> road<br><kbd>Space</kbd> + drag or right-drag to move around · wheel to zoom<br><kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>D</kbd> copy · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · arrows nudge</p></div>
-    <p class="keys">${homes ? `Up to ${homes} apartments and ${villas} villas. Set prices in Homes and prices.` : ''}</p>`;
+    <p class="keys">${homes ? `${homes} apartments and ${villas} villas. To mark homes sold or reserved, click a building or a villa row.` : ''}</p>`;
+}
+const ST_BTNS = [['available', 'Available'], ['reserved', 'Reserved'], ['sold', 'Sold']];
+const stSeg = (attr, cur) => `<div class="seg st-seg" role="group">${ST_BTNS.map(([v, l]) => `<button type="button" ${attr}="${v}" class="sb-${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+const tally = (list) => {
+  const n = (st) => list.filter((x) => (x.status || 'available') === st).length;
+  return `<div class="tally"><span class="t-available"><b>${n('available')}</b> available</span><span class="t-reserved"><b>${n('reserved')}</b> reserved</span><span class="t-sold"><b>${n('sold')}</b> sold</span></div>`;
+};
+/** A building's homes floor by floor: click one to set its status and price. */
+function buildingSales(b) {
+  const list = unitsOf(b), per = perFloorOf(b), cols = colsOfB(b), places = 2 * cols;
+  const at = new Map(list.map((u) => [`${u.floor}:${u.slot}`, u]));
+  const { slots } = slotsFor(per);
+  const pick = S.home?.b === b.id ? at.get(`${S.home.floor}:${S.home.slot}`) : null;
+  const rows = [...Array(b.floors).keys()].reverse().map((fl) => `<div class="bg-row" style="grid-template-columns:30px repeat(${places},minmax(0,1fr))"><span class="bg-fl">${fl === 0 ? 'G' : fl}</span>${[...Array(places).keys()].map((sl) => {
+    const u = at.get(`${fl}:${sl}`);
+    if (!u && list.length) return `<button type="button" class="bg-cell none" data-home="${fl}:${sl}" title="No home listed here · click to add one">+</button>`;
+    if (!u && !slots.includes(sl)) return '<span class="bg-cell none off"></span>';
+    const st = u?.status || 'available', name = u?.num || homeNumber('num', b, fl, sl);
+    return `<button type="button" class="bg-cell c-${st}${pick === u && u ? ' on' : ''}" data-home="${fl}:${sl}" title="Home ${esc(name)} · ${st[0].toUpperCase() + st.slice(1)}">${esc(name)}</button>`;
+  }).join('')}</div>`).join('');
+  return `<div class="sect"><h4>Homes and sales</h4>
+    <div class="fields">${field('Homes a floor', `<select data-per>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
+      ${field('Floor height (m)', `<input type="number" data-f="floorH" value="${esc(b.floorH ?? '')}" min="2.8" max="4.5" step="0.05" placeholder="3.2" inputmode="decimal">`)}</div>
+    ${list.length ? tally(list) : `<p class="keys">No homes listed yet: buyers see ${per} a floor, all available. Click a home to set it.</p>`}
+    <div class="bgrid" role="group" aria-label="Homes by floor">${rows}</div>
+    ${pick ? `<div class="pick"><b>Home ${esc(pick.num)}</b><small>${pick.floor === 0 ? 'Ground floor' : `Floor ${pick.floor}`} · ${esc(slotName(b, pick.slot))}</small>
+      ${stSeg('data-hs', pick.status)}
+      <div class="fields">${field(`Price (${esc(S.c.currency)})`, `<input data-hprice value="${fmtPrice(pick.price)}" inputmode="decimal" placeholder="On request">`)}${field('Type', `<select data-htype>${typeOptions(S.c.homeTypes, pick.type)}</select>`)}</div></div>`
+      : '<p class="keys">Click a home above to mark it available, reserved or sold.</p>'}
+    <div class="acts all-st"><span>Whole building:</span>${ST_BTNS.map(([v, l]) => `<button class="btn sm sb-${v}" type="button" data-all-st="${v}">${l}</button>`).join('')}</div>
+  </div>`;
+}
+/** A row's villas: click one (here or on the drawing) to set its status and price. */
+function rowSales(row) {
+  const rec = new Map(S.c.villas.map((x) => [x.id, x])), vs = villasOf(row);
+  const list = vs.map((v) => ({ ...v, status: rec.get(v.id)?.status || 'available' }));
+  const pick = S.villa && vs.some((v) => v.id === S.villa) ? villaRecord(S.villa) : null;
+  return `<div class="sect"><h4>Villas and sales</h4>${tally(list)}
+    <div class="vg">${list.map((v) => `<button type="button" class="bg-cell c-${v.status}${pick?.id === v.id ? ' on' : ''}" data-villa="${esc(v.id)}" title="Villa ${esc(v.id)}">${esc(v.id)}</button>`).join('')}</div>
+    ${pick ? `<div class="pick"><b>Villa ${esc(pick.id)}</b><small>${esc(row.street)}</small>
+      ${stSeg('data-vs', pick.status)}
+      <div class="fields">${field(`Price (${esc(S.c.currency)})`, `<input data-vprice value="${fmtPrice(pick.price)}" inputmode="decimal" placeholder="On request">`)}${field('Type', `<select data-vtype>${typeOptions(S.c.villaTypes, pick.type)}</select>`)}</div></div>`
+      : '<p class="keys">Click a villa, here or on the drawing, to mark it available, reserved or sold.</p>'}
+    <div class="acts all-st"><span>Whole row:</span>${ST_BTNS.map(([v, l]) => `<button class="btn sm sb-${v}" type="button" data-row-st="${v}">${l}</button>`).join('')}</div>
+  </div>`;
 }
 function renderInspector() {
   const box = $('#insp');
@@ -940,9 +1041,10 @@ function renderInspector() {
       <div class="fields">${field('Name', txt('name', it.name, 40, `Building ${it.id}`), 'full')}${field('Number', num('id', it.id, 1, 9999, 1))}${field('Floors', num('floors', it.floors, 1, 60, 1))}
       ${it.poly ? `<p class="keys" style="grid-column:1/-1">Drawn outline with ${it.poly.length} corners. Drag a corner to move it, double-click a wall to add one.</p>`
         : `${field('Width (m)', num('w', it.w, 6, 120))}${field('Depth (m)', num('d', it.d, 6, 120))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}`}
-      <label class="check"><input type="checkbox" data-f="tower" ${it.tower ? 'checked' : ''}>Tower (homes in the four corners)</label>
+      <label class="check"><input type="checkbox" data-f="tower" ${it.tower ? 'checked' : ''}>Tower (one home in each corner)</label>
       ${it.poly ? '' : `<div class="f full">Lobby side${segBtns('entry', it.entry || 'S', Object.entries(SIDES))}</div>`}</div>
-      <p class="keys">Each floor has up to 4 homes. Set them in <a href="#" data-goto="homes">Homes and prices</a>.</p>
+      ${buildingSales(it)}
+      <p class="keys">Every home in a table, and Excel import: <a href="#" data-goto="homes">Homes and prices</a>.</p>
       ${lookPick('apartments', it.look)}${modelBox(`building.${sel.i}`)}${acts()}`;
   } else if (sel.kind === 'villaRow') {
     const width = it.spans[0][1] - it.spans[0][0], depth = Math.abs(it.back - it.front), n = villaCount(it);
@@ -954,8 +1056,9 @@ function renderInspector() {
       ${field('Front garden (m)', num('setback', it.setback ?? 5.5, 2, 20))}${field('Turn (°)', num('rot', it.rot || 0, -180, 180, 1))}
       ${field('Villa type', `<select data-f="type"><option value="">${types.length ? 'Choose' : 'Add one in Home types'}</option>${types.map((t) => `<option value="${esc(t.id)}" ${t.id === it.type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`)}
       <label class="check"><input type="checkbox" data-f="pool" ${it.pool ? 'checked' : ''}>Private pools in the back gardens</label></div>
-      ${lookPick('villas', it.look)}
-      <p class="keys">The thick line is the street side, where the front doors are. Drag the round handle to turn the row.</p>${acts()}`;
+      <p class="keys">The thick line is the street side, where the front doors are. Drag the round handle to turn the row.</p>
+      ${rowSales(it)}
+      ${lookPick('villas', it.look)}${acts()}`;
   } else if (sel.kind === 'road' || sel.kind === 'path') {
     body = `<h3>${K.label}</h3><p class="sub">${it.pts.length} points${S.vsel != null ? ` · point ${S.vsel + 1} selected` : ''}</p>
       <div class="fields">${field('Width (m)', num('w', it.w ?? (sel.kind === 'road' ? 8 : 2.4), sel.kind === 'road' ? 5 : 1, sel.kind === 'road' ? 30 : 6))}</div>
@@ -974,6 +1077,28 @@ function renderInspector() {
   box.innerHTML = body;
 }
 $('#insp').addEventListener('focusin', (e) => { if (e.target.matches('[data-f]')) mark(); });
+// Price and type of the picked home or villa, and how many homes a floor.
+$('#insp').addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.matches('[data-hprice]') && S.home) {
+    const u = S.c.units.find((x) => x.building === S.home.b && x.floor === S.home.floor && x.slot === S.home.slot);
+    if (u) { u.price = parsePrice(el.value); saveUnits(); }
+  } else if (el.matches('[data-vprice]') && S.villa) { villaRecord(S.villa).price = parsePrice(el.value); saveVillas(); }
+});
+$('#insp').addEventListener('change', (e) => {
+  const el = e.target, it = itemOf(S.sel);
+  if (el.matches('[data-htype]') && S.home) {
+    const u = S.c.units.find((x) => x.building === S.home.b && x.floor === S.home.floor && x.slot === S.home.slot);
+    if (u) { u.type = el.value; saveUnits(); }
+  } else if (el.matches('[data-vtype]') && S.villa) { villaRecord(S.villa).type = el.value; saveVillas(); }
+  else if (el.matches('[data-per]') && S.sel?.kind === 'building') {
+    const n = Number(el.value), had = unitsOf(it).length;
+    if (had && n < perFloorOf(it) && !confirm(`Change ${buildingLabel(it)} to ${n} homes a floor? Homes in places that go are removed.`)) { el.value = perFloorOf(it); return; }
+    mark();
+    fillBuilding(it, n); S.home = null;
+    saveUnits(); saveLayout(); draw(); renderInspector();
+  }
+});
 $('#insp').addEventListener('input', (e) => {
   const el = e.target.closest('[data-f]'); if (!el) return;
   const f = el.dataset.f, lay = L();
@@ -991,7 +1116,12 @@ $('#insp').addEventListener('input', (e) => {
     el.setCustomValidity('');
     S.c.units.forEach((u) => { if (u.building === it.id) u.building = id; });
     it.id = id; saveUnits();
-  } else if (S.sel.kind === 'building' && f === 'floors') { it.floors = clamp(Math.round(v), 1, 60); pruneUnits(); }
+  } else if (S.sel.kind === 'building' && f === 'floors') {
+    const was = it.floors;
+    it.floors = clamp(Math.round(v), 1, 60);
+    // A listed building gets its new floors listed too, the same homes a floor.
+    if (it.floors > was && unitsOf(it).length) { fillBuilding(it, perFloorOf(it)); saveUnits(); } else pruneUnits();
+  } else if (S.sel.kind === 'building' && f === 'floorH') { if (el.value === '') delete it.floorH; else if (v >= 2.8 && v <= 4.5) it.floorH = Math.round(v * 100) / 100; else return; }
   else if ((f === 'w' || f === 'd') && K.shape === 'center') it[f] = Math.max(K.min?.[f === 'w' ? 0 : 1] || 1, v);
   else if (S.sel.kind === 'villaRow' && f === 'face') return;
   else if (S.sel.kind === 'villaRow' && f === 'id') { const id = String(v).replace(/[^A-Za-z0-9]/g, '').slice(0, 8); if (!id || lay.villaRows.some((r) => r !== it && r.id === id)) return; it.id = id; }
@@ -1002,6 +1132,45 @@ $('#insp').addEventListener('input', (e) => {
   if (f === 'tower' || f === 'name') { const sub = $('#insp h3'); if (sub && f === 'name') sub.textContent = buildingLabel(it); }
 });
 $('#insp').addEventListener('click', (e) => {
+  const it0 = itemOf(S.sel);
+  const home = e.target.closest('[data-home]');
+  if (home && S.sel?.kind === 'building') {
+    const [floor, slot] = home.dataset.home.split(':').map(Number);
+    // The first click on a building with no homes listed lists them, so each one can be set.
+    if (!unitsOf(it0).length) { fillBuilding(it0, perFloorOf(it0)); saveUnits(); saveLayout(); }
+    else if (!unitsOf(it0).some((u) => u.floor === floor && u.slot === slot)) {
+      mark();
+      S.c.units.push({ building: it0.id, floor, slot, num: homeNumber('num', it0, floor, slot), type: S.c.homeTypes[0]?.id || '', status: 'available', price: null, view: '' });
+      saveUnits(); draw();
+    }
+    S.home = { b: it0.id, floor, slot };
+    renderInspector(); return;
+  }
+  const hs = e.target.closest('[data-hs]');
+  if (hs && S.home) {
+    const u = S.c.units.find((x) => x.building === S.home.b && x.floor === S.home.floor && x.slot === S.home.slot);
+    if (u) { u.status = hs.dataset.hs; saveUnits(); draw(); renderInspector(); }
+    return;
+  }
+  const allSt = e.target.closest('[data-all-st]');
+  if (allSt && S.sel?.kind === 'building') {
+    const st = allSt.dataset.allSt, label = { available: 'available', reserved: 'reserved', sold: 'sold' }[st];
+    if (!confirm(`Mark every home in ${buildingLabel(it0)} as ${label}?`)) return;
+    if (!unitsOf(it0).length) { fillBuilding(it0, perFloorOf(it0)); saveLayout(); }
+    for (const u of unitsOf(it0)) u.status = st;
+    saveUnits(); draw(); renderInspector(); say(`${buildingLabel(it0)}: every home ${label}.`); return;
+  }
+  const vb = e.target.closest('[data-villa]');
+  if (vb && S.sel?.kind === 'villaRow') { S.villa = vb.dataset.villa; draw(); renderInspector(); return; }
+  const vs = e.target.closest('[data-vs]');
+  if (vs && S.villa) { villaRecord(S.villa).status = vs.dataset.vs; saveVillas(); draw(); renderInspector(); return; }
+  const rowSt = e.target.closest('[data-row-st]');
+  if (rowSt && S.sel?.kind === 'villaRow') {
+    const st = rowSt.dataset.rowSt;
+    if (!confirm(`Mark every villa in row ${it0.id} as ${st}?`)) return;
+    for (const v of villasOf(it0)) villaRecord(v.id).status = st;
+    saveVillas(); draw(); renderInspector(); say(`Row ${it0.id}: every villa ${st}.`); return;
+  }
   const seg = e.target.closest('[data-seg]');
   if (seg) {
     const it = itemOf(S.sel); if (!it) return;
@@ -1336,7 +1505,7 @@ const floorLabel = (f) => (f === 0 ? 'Ground' : `Floor ${f}`);
 const fmtPrice = (n) => (n == null ? '' : String(n));
 const parsePrice = (v) => { const n = Number(String(v).replace(/[^\d.]/g, '')); return String(v).trim() === '' || !Number.isFinite(n) ? null : n; };
 function homeNumber(style, b, floor, slot) {
-  if (style === 'letter') return `${floor === 0 ? 'G' : floor}${'ABCD'[slot]}`;
+  if (style === 'letter') return `${floor === 0 ? 'G' : floor}${'ABCDEFGH'[slot]}`;
   if (style === 'building') return `${b.id}-${floor === 0 ? 'G' : floor}0${slot + 1}`;
   return floor === 0 ? `G0${slot + 1}` : `${floor}0${slot + 1}`;
 }
@@ -1393,7 +1562,7 @@ function renderHomes() {
     <form class="card gen" data-gen>
       <b>Fill ${esc(buildingLabel(b))} (${b.floors} floors)</b>
       <div class="fields">
-        ${field('Homes a floor', `<select name="per">${[1, 2, 3, 4].map((n) => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
+        ${field('Homes a floor', `<select name="per">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === perFloorOf(b) ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
         ${field('Numbers', '<select name="style"><option value="num">G01, 101, 102</option><option value="letter">GA, 1A, 1B</option><option value="building">1-G01, 1-101</option></select>')}
         ${field('Type', `<select name="type">${typeOptions(c.homeTypes, c.homeTypes[0]?.id)}</select>`)}
         ${field('Status', `<select name="status">${statusOptions('available')}</select>`)}
@@ -1406,12 +1575,12 @@ function renderHomes() {
     ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-all aria-label="Select all"></th><th>Home</th><th>Floor</th><th>Position</th><th>Type</th><th>Status</th><th>Price (${esc(c.currency)})</th><th>View</th><th></th></tr></thead><tbody>
       ${list.map((u) => { const key = `${u.building}:${u.floor}:${u.slot}`; return `<tr data-key="${key}" class="${S.picked.has(key) ? 'sel' : ''}"><td><input type="checkbox" data-pick="${key}" ${S.picked.has(key) ? 'checked' : ''} aria-label="Select home ${esc(u.num)}"></td>
         <td><input data-c="num" value="${esc(u.num)}" maxlength="12" style="min-width:64px"></td><td class="n">${floorLabel(u.floor)}</td>
-        <td><select data-c="slot">${[0, 1, 2, 3].map((s) => `<option value="${s}" ${s === u.slot ? 'selected' : ''}>${s + 1}</option>`).join('')}</select></td>
+        <td><select data-c="slot">${[...Array(2 * colsOfB(b)).keys()].map((s) => `<option value="${s}" ${s === u.slot ? 'selected' : ''}>${esc(slotName(b, s))}</option>`).join('')}</select></td>
         <td><select data-c="type">${typeOptions(c.homeTypes, u.type)}</select></td><td><select data-c="status" class="st-${u.status}">${statusOptions(u.status)}</select></td>
         <td><input data-c="price" value="${fmtPrice(u.price)}" inputmode="decimal" placeholder="On request"></td><td><input data-c="view" value="${esc(u.view)}" maxlength="40" placeholder="Park view"></td>
         <td><button class="btn sm" type="button" data-rm="${key}" aria-label="Remove home ${esc(u.num)}">×</button></td></tr>`; }).join('')}
       </tbody></table></div>` : '<div class="card empty">No homes in this building yet. Fill it above, or import a sheet.</div>'}
-    <p class="keys" style="margin-top:10px">Position is where the home sits on its floor (1 to 4). Towers have one home in each corner.</p>`;
+    <p class="keys" style="margin-top:10px">Position is where the home sits on its floor: side A is one long side of the building, side B the other, numbered from the same end. Towers with 4 a floor have one home in each corner.</p>`;
 }
 const unitByKey = (key) => { const [b, f, s] = key.split(':').map(Number); return S.c.units.find((u) => u.building === b && u.floor === f && u.slot === s); };
 $('#homesView').addEventListener('click', (e) => {
@@ -1466,6 +1635,7 @@ function editCell(el, committed) {
   } else u[k] = k === 'price' ? parsePrice(el.value) : el.value;
   if (k === 'status') el.className = `st-${el.value}`;
   saveUnits();
+  if (k === 'status') draw();
 }
 $('#homesView').addEventListener('submit', (e) => {
   if (!e.target.matches('[data-gen]')) return;
@@ -1474,7 +1644,8 @@ $('#homesView').addEventListener('submit', (e) => {
   const existing = S.c.units.filter((u) => u.building === b.id).length;
   if (existing && !confirm(`Replace the ${existing} homes listed in ${buildingLabel(b)}?`)) return;
   const per = Number(f.get('per')), base = parsePrice(f.get('price')), rise = Number(String(f.get('rise') || '0').replace(',', '.')) || 0;
-  const slots = per === 4 ? [0, 1, 2, 3] : per === 3 ? [0, 1, 2] : per === 2 ? (b.tower ? [0, 3] : [0, 3]) : [0];
+  const { cols, slots } = slotsFor(per);
+  if (b.cols !== cols) { b.cols = cols; saveLayout(); }
   const homes = [];
   for (let fl = 0; fl < b.floors; fl++) for (const s of slots) homes.push({ building: b.id, floor: fl, slot: s, num: homeNumber(f.get('style'), b, fl, s), type: f.get('type') || '', status: f.get('status'), price: base == null ? null : Math.round(base * (1 + (rise / 100) * fl)), view: '' });
   S.c.units = [...S.c.units.filter((u) => u.building !== b.id), ...homes];
@@ -1570,7 +1741,8 @@ $('#sheetFile').addEventListener('change', async () => {
       let slot = parseInt(get(r, 'slot'), 10) - 1;
       let u = units.find((x) => x.building === b.id && ((num && x.num === num) || (!num && slot >= 0 && x.floor === floor && x.slot === slot)));
       const taken = new Set(units.filter((x) => x !== u && x.building === b.id && x.floor === floor).map((x) => x.slot));
-      if (!(slot >= 0 && slot <= 3) || taken.has(slot)) slot = u && u.floor === floor && !taken.has(u.slot) ? u.slot : [0, 1, 2, 3].find((x) => !taken.has(x));
+      const places = [...Array(2 * colsOfB(b)).keys()];
+      if (!(slot >= 0 && slot < places.length) || taken.has(slot)) slot = u && u.floor === floor && !taken.has(u.slot) ? u.slot : places.find((x) => !taken.has(x));
       if (slot == null) { skipped.push(n + 2); continue; }
       if (!u) { u = { building: b.id, floor, slot, num: num || homeNumber('num', b, floor, slot), type: '', status: 'available', price: null, view: '' }; units.push(u); added++; } else updated++;
       Object.assign(u, { floor, slot });
