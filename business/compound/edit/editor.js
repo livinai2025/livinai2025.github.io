@@ -1844,7 +1844,7 @@ function renderSteps() {
   nav.hidden = false;
   nav.innerHTML = `<ol>${steps.map((x, i) => `<li><button type="button" data-step="${x.id}" class="${x.done ? 'done' : x === next ? 'next' : ''}" ${x === next ? 'aria-current="step"' : ''}><span class="n">${x.done ? '✓' : i + 1}</span>${x.label}</button></li>`).join('')}</ol>
     <p class="steps-tip"><b>Next:</b> ${esc(next.tip)}</p>
-    <button class="btn sm" type="button" data-step="dfy">We build it for you</button>
+    <button class="btn sm${dfySent() ? '' : ' primary'}" type="button" data-step="dfy">${dfySent() ? 'Send more files' : 'We build it for you'}</button>
     <button class="steps-x" type="button" data-step="hide" aria-label="Hide the steps" title="Hide">×</button>`;
 }
 $('#steps').addEventListener('click', (e) => {
@@ -1860,6 +1860,13 @@ $('#steps').addEventListener('click', (e) => {
 });
 
 /* ── we build it for you ──────────────────────────────────────────────── */
+const DFY_KEY = () => `lvb_dfy_sent_${ID}`;
+function dfySent() { try { return localStorage.getItem(DFY_KEY()) === '1'; } catch { return false; } }
+function renderStart() {
+  $('#start').hidden = Boolean(S.layout);
+  $('#startChoose').hidden = dfySent();
+  $('#startSent').hidden = !dfySent();
+}
 const DFY_TYPES = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.xlsx,.xls,.csv,.zip,.rar,.7z,.dwg,.dxf,.skp,.rvt,.glb,.gltf,.fbx,.obj,.3ds,.ppt,.pptx,.doc,.docx,.txt';
 let dfyFiles = [];
 function openDfy() {
@@ -1902,6 +1909,8 @@ function openDfy() {
         sent.push({ url: f.url, name: f.file.name });
       }
       await api(`/compounds/${ID}/setup-request`, { method: 'POST', body: { files: sent, message: note, email: $('#dfyEmail').value.trim(), phone: $('#dfyPhone').value.trim() } });
+      try { localStorage.setItem(DFY_KEY(), '1'); } catch { /* private mode */ }
+      renderStart(); renderSteps();
       $('#dfy').innerHTML = `<div class="dfy"><h2 class="h">Thank you</h2><p class="lede">We have your files. Our team will build your compound and email you${$('#dfyEmail').value ? ` at ${esc($('#dfyEmail').value)}` : ''} when it's ready to check. You can keep working here in the meantime.</p><div class="acts"><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Done</button></div></div>`;
     } catch (e) { msg.textContent = e.message; btn.disabled = false; }
   });
@@ -1955,7 +1964,7 @@ async function main() {
   renderPublish();
   renderRail();
   if (c.layout?.custom) S.layout = normaliseLayout(c.layout);
-  $('#start').hidden = Boolean(S.layout);
+  renderStart();
   $('#gate').hidden = true;
   setState('All changes saved');
   if (S.layout) requestAnimationFrame(() => requestAnimationFrame(fit));
@@ -1963,5 +1972,6 @@ async function main() {
   setTool('select');
   const t = location.hash.slice(1);
   showTab(['layout', 'look', 'types', 'homes', 'details', 'buyers'].includes(t) ? t : 'layout');
+  if (t === 'build') { history.replaceState(null, '', location.pathname + location.search); openDfy(); }
 }
 main();

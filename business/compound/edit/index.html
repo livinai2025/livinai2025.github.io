@@ -91,6 +91,17 @@ h2.h{font:400 1.6rem/1.15 var(--serif);letter-spacing:-.01em;margin:0 0 6px}
 .start h2{margin:0;font:400 1.6rem/1.15 var(--serif)}
 .start p{margin:0;color:var(--muted)}
 .start .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.start{overflow:auto}
+.start #startChoose{max-width:720px;gap:16px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{position:relative;display:grid;gap:10px;align-content:start;padding:20px;border:1px solid var(--line-2);border-radius:var(--r-md);background:#fff}
+.opt.rec{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.opt h3{margin:0;font:400 1.25rem/1.2 var(--serif)}
+.opt p{font-size:.88rem}
+.opt .btn{justify-self:start;margin-top:4px}
+.opt .linkbtn{justify-self:start;font-size:.84rem}
+.opt-tag{justify-self:start;font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--green-tint);color:var(--green)}
+@media (max-width:640px){.opts{grid-template-columns:minmax(0,1fr)}}
 
 /* inspector */
 .insp{border-left:1px solid var(--line);background:#fff;overflow-y:auto;padding:16px}
@@ -319,12 +330,28 @@ tr.sel{background:#f5f8f2}
       <div class="zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="Fit the compound" title="Fit">⤢</button></div>
       <div class="board-hint" id="hint" hidden></div>
       <div class="start" id="start" hidden>
-        <div class="card">
-          <h2>Draw your compound</h2>
-          <p>Upload your masterplan (a picture or a PDF). AI draws your buildings, villas, roads and pools on it in about a minute, at their real sizes. You check the draft and adjust anything.</p>
-          <p class="keys">Until you draw it, buyers see our sample layout with your name, homes and prices.</p>
-          <div class="row"><button class="btn primary" type="button" data-start="upload">Upload masterplan</button><button class="btn" type="button" data-start="blank">Start on a blank site</button></div>
-          <p class="keys" style="margin-top:14px">Short on time? <button class="linkbtn" type="button" data-start="dfy">Send us your files and we build it for you.</button></p>
+        <div class="card" id="startChoose">
+          <h2>How would you like to start?</h2>
+          <div class="opts">
+            <div class="opt rec">
+              <span class="opt-tag">Recommended</span>
+              <h3>We build it for you</h3>
+              <p>Send your masterplan, floor plans, renders and price list. Our team builds the whole compound in 3D and emails you when it's ready to check.</p>
+              <button class="btn primary" type="button" data-start="dfy">Send your files</button>
+            </div>
+            <div class="opt">
+              <h3>Do it yourself</h3>
+              <p>Upload your masterplan and AI draws a draft in about a minute. You check it and adjust anything.</p>
+              <button class="btn" type="button" data-start="upload">Upload masterplan</button>
+              <button class="linkbtn" type="button" data-start="blank">or start on a blank site</button>
+            </div>
+          </div>
+          <p class="keys">Either way, you update prices and what's sold yourself, any time, in <b>Homes and prices</b>.</p>
+        </div>
+        <div class="card" id="startSent" hidden>
+          <h2>Our team is building your compound</h2>
+          <p>We have your files and will email you when it's ready to check. Meanwhile you can add prices in <b>Homes and prices</b> and your sales contacts in <b>Details</b>.</p>
+          <div class="row"><button class="btn primary" type="button" data-start="dfy">Send more files</button><button class="btn" type="button" data-start="upload">Draw it myself instead</button></div>
         </div>
       </div>
     </div>
@@ -352,6 +379,6 @@ tr.sel{background:#f5f8f2}
 } }
 </script>
 <script src="/business/biz.js?v=catalogue-3"></script>
-<script type="module" src="./editor.js?v=12"></script>
+<script type="module" src="./editor.js?v=13"></script>
 </body>
 </html>

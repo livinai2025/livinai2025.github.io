@@ -158,7 +158,7 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
 .cmp-fields label{display:grid;gap:6px;font-size:.82rem;font-weight:500;color:var(--ink-2)}
 .cmp-fields :is(input,select){height:44px;border:1px solid var(--line-2);border-radius:12px;padding:0 12px;font:inherit;font-size:.92rem;background:#fff;color:var(--ink);min-width:0;width:100%}
 .cmp-fine{font-size:.84rem}
-.cmp-new .btn{justify-self:start}
+.cmp-go{display:flex;flex-wrap:wrap;gap:8px}
 
 /* tours: steps in the sign-in aside */
 .steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
@@ -371,20 +371,21 @@ select.mini{padding:0 34px 0 14px;appearance:none;-webkit-appearance:none;backgr
           <label>Sales email<input name="email" type="email" maxlength="254" placeholder="sales@yourcompany.com"></label>
           <label>Sales phone or WhatsApp<input name="phone" maxlength="30" placeholder="+20 100 000 0000"></label>
         </div>
-        <p class="muted cmp-fine">Next you upload your masterplan and AI draws your buildings, villas and roads, or you send us your files and we build it for you. Buyers can call, WhatsApp or email you from any home. ${S.canPublishCompounds ? '' : 'Publishing needs Livinai Pro or a Team plan.'}</p>
-        <button class="btn btn-primary btn-sm" type="submit">Create compound</button>
+        <p class="muted cmp-fine">Send us your masterplan, floor plans and price list, and our team builds the whole compound for you. Or set it up yourself with AI. Either way, you update prices and sales any time. Buyers can call, WhatsApp or email you from any home. ${S.canPublishCompounds ? '' : 'Publishing needs Livinai Pro or a Team plan.'}</p>
+        <div class="cmp-go"><button class="btn btn-primary btn-sm" type="submit" value="build">Continue and send your files</button><button class="btn btn-secondary btn-sm" type="submit" value="self">Set it up myself</button></div>
       </form>`;
   }
   view.addEventListener('submit', async (e) => {
     if (e.target.id !== 'cmpNew') return;
     e.preventDefault();
-    const f = new FormData(e.target), btn = e.target.querySelector('button[type="submit"]');
+    const f = new FormData(e.target), btns = [...e.target.querySelectorAll('button[type="submit"]')];
+    const build = e.submitter?.value !== 'self';
     const phone = String(f.get('phone') || '').trim();
-    btn.disabled = true;
+    btns.forEach((b) => { b.disabled = true; });
     try {
       const r = await Biz.call('/compounds', { method: 'POST', body: { name: f.get('name'), city: f.get('city'), currency: f.get('currency'), contact: { email: f.get('email'), phone, whatsapp: phone } } });
-      location.href = `/business/compound/edit/?id=${encodeURIComponent(r.compound.id)}${apiQ}`;
-    } catch (err) { say(err.message); btn.disabled = false; }
+      location.href = `/business/compound/edit/?id=${encodeURIComponent(r.compound.id)}${apiQ}${build ? '#build' : ''}`;
+    } catch (err) { say(err.message); btns.forEach((b) => { b.disabled = false; }); }
   });
 
   view.addEventListener('click', async (e) => {

@@ -272,7 +272,12 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
 .price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:22px;border-top:1px solid var(--line)}
 .plan.hot .price{border-color:var(--line-dark)}
 .price b{font-family:var(--serif);font-size:clamp(2.8rem,4vw,3.4rem);font-weight:350;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.price .per{color:var(--muted);font-size:.9rem}
+.price .per,.price .from{color:var(--muted);font-size:.9rem}
+.price .from{align-self:center;margin-right:-2px}
+.plan.hot .from{color:var(--on-dark-3)}
+.plan-alt{display:block;text-align:center;margin-top:-10px;font-size:.86rem;color:var(--on-dark-2);text-decoration:underline;text-underline-offset:3px}
+.plan-alt:hover{color:#fff}
+.plan-alt[hidden]{display:none}
 .plan.hot .per{color:var(--on-dark-3)}
 .plan .sub{font-size:.84rem;color:var(--muted);margin-top:-14px;min-height:1.3em}
 .plan.hot .sub{color:var(--on-dark-3)}
@@ -561,7 +566,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
         <div class="t3-body">
           <span class="k">Compounds</span>
           <h3>Your whole project in 3D</h3>
-          <p>Buyers fly over the masterplan by day or evening, pick an apartment or villa, see size and price, then walk inside.</p>
+          <p>Buyers fly over the masterplan by day or evening, pick an apartment or villa, see size and price, then walk inside. Send us your plans and we build it for you. You update prices and sales yourself.</p>
           <div class="t3-acts"><a class="link" href="compound/"><span>Explore the compound</span><svg><use href="#i-arrow"/></svg></a><a class="plain" href="#demo" data-plan="Compound Explorer">Talk to us</a></div>
         </div>
       </article>
@@ -707,7 +712,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
       <div class="plan hot grain rv d1">
         <div class="plan-top"><h3>Team</h3></div>
         <p class="who">For agencies, studios and furniture stores.</p>
-        <div class="price"><b id="teamPrice">$79</b><span class="per">/ month</span></div>
+        <div class="price"><span class="from">From</span><b id="teamPrice">$79</b><span class="per">/ month</span></div>
         <div class="sub" id="teamBill">$948 billed yearly</div>
         <ul class="clean ticks">
           <li><svg><use href="#i-check"/></svg><span id="teamSeats">3 seats included · $300/year per extra seat</span></li>
@@ -715,7 +720,8 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
           <li><svg><use href="#i-check"/></svg>Shared catalogues, shopper previews and 3D tours</li>
           <li><svg><use href="#i-check"/></svg>Your logo, brand colour and white label</li>
         </ul>
-        <a class="btn btn-light" id="teamBuy" href="account/?plan=team&amp;cycle=year"><span id="teamBuyText">View Team plan</span> <svg class="arr"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-light" href="#demo" data-plan="Team">Talk to us <svg class="arr"><use href="#i-arrow"/></svg></a>
+        <a class="plan-alt" id="teamBuy" href="account/?plan=team&amp;cycle=year" hidden><span id="teamBuyText">Or start a free trial</span></a>
       </div>
       <div class="plan rv d2">
         <div class="plan-top"><h3>Enterprise</h3></div>
@@ -724,14 +730,14 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
         <div class="sub">For 20 seats or more, or a compound in 3D.</div>
         <ul class="clean ticks">
           <li><svg><use href="#i-check"/></svg>Everything in Team</li>
-          <li><svg><use href="#i-check"/></svg>3D Compound Explorer for your project</li>
+          <li><svg><use href="#i-check"/></svg>3D Compound Explorer, built for you by our team</li>
           <li><svg><use href="#i-check"/></svg>Volume pricing on seats</li>
           <li><svg><use href="#i-check"/></svg>Pay yearly by invoice</li>
         </ul>
         <a class="btn btn-secondary" href="#demo" data-plan="Enterprise">Contact us</a>
       </div>
     </div>
-    <p class="fine-c rv">Prices in USD, before tax. Team is billed by Creem, our reseller. Pro is billed in the app. Livinai is independent and not affiliated with any AI model provider.</p>
+    <p class="fine-c rv">Prices in USD, before tax. Final Team and Enterprise prices depend on your team size, and we agree them with you. Online Team trials are billed by Creem, our reseller. Pro is billed in the app. Livinai is independent and not affiliated with any AI model provider.</p>
   </div>
 </section>
 
@@ -748,7 +754,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
       <details><summary>What uses an image credit?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>One successful product upload, room scene, shopper preview or app design. Extra seats add 25 credits a month. Paid balances reset on the first of each month at midnight UTC, and unused credits expire then.</p></div></details>
       <details><summary>How do I pay, and can I cancel?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Creem, our reseller, shows payment methods and tax at checkout and sends the invoices. The owner can manage billing, add seats or cancel from Team account.</p></div></details>
       <details><summary>Can buyers see a 3D tour without the app?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Yes. With Pro or Team, turn any 3D plan into a public link in <a href="tours/">3D tours</a>. It opens in any browser and can be embedded on your listing page. Turn the link off any time.</p></div></details>
-      <details><summary>How do we put our compound in the Compound Explorer?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Send us your masterplan, building heights and floor plans. We set it up with you and give you a link and a line of code for your website. Prices and availability can be updated as you sell.</p></div></details>
+      <details><summary>How do we put our compound in the Compound Explorer?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Send us your masterplan, floor plans, renders and price list. Our team builds the whole compound in 3D and sends you a link and a line of code for your website. After that, you mark homes reserved or sold and change prices yourself in a simple editor. If you prefer, you can also set it up yourself with AI.</p></div></details>
       <details><summary>What happens to our photos?<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>Livinai processes your uploads only to create and deliver the images you request. See our <a href="/privacy/">privacy policy</a>.</p></div></details>
     </div>
   </div>
@@ -1024,9 +1030,9 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
     $('#teamBill').textContent = yearly ? `${money(p.team)} billed yearly` : 'Billed monthly';
     $('#teamSeats').textContent = `${plan.seatsIncluded} seats included · ${money(p.seat)} per extra seat/${yearly ? 'year' : 'month'}`;
     $('#teamCredits').textContent = `${plan.monthlyCredits} shared image credits each month`;
-    $('#teamBuy').href = checkoutReady ? `account/?plan=team&cycle=${billingCycle}` : '#demo';
-    $('#teamBuyText').textContent = checkoutReady ? `Start ${plan.trialDays}-day trial` : 'Talk to us about Team';
-    $('#teamBuy').dataset.plan = 'Team';
+    $('#teamBuy').href = `account/?plan=team&cycle=${billingCycle}`;
+    $('#teamBuy').hidden = !checkoutReady;
+    $('#teamBuyText').textContent = `Or start a ${plan.trialDays}-day free trial`;
   }
   $$('.toggle button').forEach(button => button.addEventListener('click', () => {
     $$('.toggle button').forEach(item => item.setAttribute('aria-pressed', item === button));
