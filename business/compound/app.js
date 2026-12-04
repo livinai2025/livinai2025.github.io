@@ -1068,8 +1068,22 @@ async function main() {
 
   const canvas = renderer.domElement;
   let down = null;
+  /* Bird view: drag in the middle of the screen to move, drag in the band round the edge to turn.
+     The band lights up softly (and the cursor changes) when the mouse is in it. */
+  const edgeHint = document.createElement('div');
+  edgeHint.id = 'edgeHint';
+  edgeHint.innerHTML = '<span class="l">⟲</span><span class="r">⟳</span>';
+  host.appendChild(edgeHint);
+  function inEdge(e) {
+    const r = canvas.getBoundingClientRect(), b = Math.max(70, Math.min(r.width, r.height) * 0.15);
+    edgeHint.style.setProperty('--band', b + 'px');
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    return x < b || y < b || x > r.width - b || y > r.height - b;
+  }
+  const showEdge = (on) => document.body.classList.toggle('edge-turn', on);
   canvas.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, lx: e.clientX, ly: e.clientY, btn: e.button, mouse: e.pointerType === 'mouse' };
+    down.turn = mode === 'aerial' && down.mouse && e.button === 0 && !viewing && inEdge(e);
     if (viewing || (mode === 'aerial' && down.mouse && e.button === 0)) canvas.setPointerCapture(e.pointerId);
     if (mode === 'street' && e.pointerType !== 'mouse' || (mode === 'street' && e.button === 0)) {
       canvas.setPointerCapture(e.pointerId);
@@ -1097,16 +1111,16 @@ async function main() {
       let dx = e.clientX - down.lx, dy = e.clientY - down.ly;
       down.lx = e.clientX; down.ly = e.clientY;
       showTip(e, null);
-      // Drag moves over the map in any direction (forward, back, sideways); it never turns.
-      // Shift-drag (or right-drag, or the compass) turns and tilts.
+      // Middle of the screen: drag moves over the map any way. Edge band (or Shift-drag): turn and tilt.
       if (tween || !(dx || dy)) return;
-      if (e.shiftKey || e.ctrlKey) {
+      if (down.turn || e.shiftKey || e.ctrlKey) {
         const h = canvas.clientHeight || 800;
         orbit((-dx / h) * Math.PI * 1.2, (-dy / h) * 2, 1);
         controls.dispatchEvent({ type: 'change' });
       } else dragMove(dx, dy, true);
       return;
     }
+    if (e.pointerType === 'mouse' && !down) showEdge(mode === 'aerial' && !viewing && inEdge(e));
     if (e.pointerType === 'mouse' && !down && !tween) {
       const p = pick(e);
       const near = mode === 'aerial' || p.dist < 140;
@@ -1120,7 +1134,7 @@ async function main() {
       }
     } else if (down) showTip(e, null);
   });
-  canvas.addEventListener('pointerleave', () => { tip.hidden = true; if (!down) { hovered = undefined; world.highlight('hover', null); world.highlight('uhover', null); hoverBuilding(null); } });
+  canvas.addEventListener('pointerleave', () => { if (!down) showEdge(false); tip.hidden = true; if (!down) { hovered = undefined; world.highlight('hover', null); world.highlight('uhover', null); hoverBuilding(null); } });
   const endPointer = (e) => {
     if (!down || down.id !== e.pointerId) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -1505,7 +1519,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to move any way · Shift-drag, right-drag or drag the compass to turn · Scroll to zoom · Double-click to fly there', 8000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag in the middle to move · Drag near the edge of the screen to turn · Scroll to zoom · Double-click to fly there', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();
