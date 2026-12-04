@@ -1094,10 +1094,22 @@ async function main() {
       return;
     }
     if (mode === 'aerial' && down && down.id === e.pointerId && down.mouse && down.btn === 0) {
-      const dx = e.clientX - down.lx, dy = e.clientY - down.ly;
+      let dx = e.clientX - down.lx, dy = e.clientY - down.ly;
       down.lx = e.clientX; down.ly = e.clientY;
       showTip(e, null);
-      if (!tween && (dx || dy)) dragMove(dx, dy, e.shiftKey || e.ctrlKey);
+      // Each drag does one thing: decided by its first few pixels, up/down moves, sideways turns
+      // (so a slightly slanted forward drag never turns the view). Shift-drag slides freely.
+      const slide = e.shiftKey || e.ctrlKey;
+      if (!slide) {
+        if (!down.axis) {
+          const tx = e.clientX - down.x, ty = e.clientY - down.y;
+          if (Math.hypot(tx, ty) < 10) return;
+          down.axis = Math.abs(ty) >= Math.abs(tx) * 0.7 ? 'move' : 'turn';
+          dx = tx; dy = ty;
+        }
+        if (down.axis === 'move') dx = 0; else dy = 0;
+      }
+      if (!tween && (dx || dy)) dragMove(dx, dy, slide);
       return;
     }
     if (e.pointerType === 'mouse' && !down && !tween) {
