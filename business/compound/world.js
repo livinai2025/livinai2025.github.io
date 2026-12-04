@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=20';
-import * as S from './site.js?v=20';
-import { VILLA_FLOORS } from './villa-plan.js?v=20';
+import * as T from './tex.js?v=22';
+import * as S from './site.js?v=22';
+import { VILLA_FLOORS } from './villa-plan.js?v=22';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -282,6 +282,10 @@ function makeGround(q, M, trees, detail, maskCanvas) {
     const pool = roundedRectShape(S.POOL.x, S.POOL.z, S.POOL.w, S.POOL.d, S.POOL.r);
     const kids = circleShape(S.KIDS_POOL.x, S.KIDS_POOL.z, S.KIDS_POOL.r);
     shape.holes.push(toPath(pool), toPath(kids));
+    // The golf green is its own, hilly piece of ground (below); leave a hole for it.
+    const GF = S.GOLF, gh = new THREE.Path();
+    gh.moveTo(GF.x0, -GF.z0); gh.lineTo(GF.x1, -GF.z0); gh.lineTo(GF.x1, -GF.z1); gh.lineTo(GF.x0, -GF.z1); gh.closePath();
+    shape.holes.push(gh);
   }
   const geo = new THREE.ShapeGeometry(shape, 12);
   geo.rotateX(-Math.PI / 2);
@@ -291,6 +295,32 @@ function makeGround(q, M, trees, detail, maskCanvas) {
   detailShader(mat, { mask: maskTex, detail });
   const ground = new THREE.Mesh(geo, mat);
   ground.receiveShadow = true;
+  if (!S.CUSTOM) {
+    // Golf: a fine grid lifted by golfHeight, painted with the same ground picture. Its edge is at
+    // height 0, so it meets the flat ground with no step. A pond of water sits in the dip.
+    const GF = S.GOLF, gw = GF.x1 - GF.x0, gd = GF.z1 - GF.z0;
+    const gg = new THREE.PlaneGeometry(gw, gd, Math.round(gw / 0.7), Math.round(gd / 0.7));
+    gg.rotateX(-Math.PI / 2);
+    gg.translate((GF.x0 + GF.x1) / 2, 0, (GF.z0 + GF.z1) / 2);
+    const gp = gg.attributes.position, gu = gg.attributes.uv;
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), z = gp.getZ(i);
+      gp.setY(i, S.golfHeight(x, z));
+      gu.setXY(i, (x - G.x0) / W, 1 - (z - G.z0) / H);
+    }
+    gg.computeVertexNormals();
+    const golf = new THREE.Mesh(gg, mat);
+    golf.receiveShadow = true; golf.castShadow = true;
+    ground.add(golf);
+    const pd = GF.pond, wg = new THREE.CircleGeometry(1, 48);
+    wg.rotateX(-Math.PI / 2);
+    wg.scale(pd.rx + 2, 1, pd.rz + 2);
+    const uvw = wg.attributes.uv; for (let i = 0; i < uvw.count; i++) uvw.setXY(i, uvw.getX(i) * (pd.rx + 2) * 2, uvw.getY(i) * (pd.rz + 2) * 2);
+    const water = new THREE.Mesh(wg, M.water);
+    water.position.set(pd.x, -0.7, pd.z);
+    water.renderOrder = 1;
+    ground.add(water);
+  }
 
   // Desert beyond, with a hole where the painted ground is.
   const outer = new THREE.Shape();
@@ -1153,9 +1183,10 @@ function planPlanting(maskCanvas, q, rand) {
   for (let x = D.x0; x <= D.x1; x += 7) { addPalm(x, D.z0 - 1.5); addPalm(x, D.z1 + 1.5); }
   for (let z = D.z0 + 5; z <= D.z1 - 5; z += 7) { addPalm(D.x0 - 1.5, z); addPalm(D.x1 + 1.5, z); }
   // Trees framing the golf holes (never on the fairways or greens).
-  for (const [x, z, palm] of [[-134, -252, 0], [-134, -280, 1], [-100, -284, 0], [-38, -284, 1], [-40, -250, 0], [-96, -249, 1],
-    [134, -252, 1], [134, -282, 0], [100, -252, 0], [40, -284, 0], [38, -250, 1], [96, -286, 1], [-14, -288, 1], [14, -288, 1], [0, -250, 0]]) {
-    if (free(x, z, 4)) (palm ? addPalm : addBroad)(x, z);
+  for (const [x, z, palm] of [[-88, -181, 0], [-84, -184, 1], [-30, -180, 0], [-26, -178, 1], [34, -219, 0], [30, -222, 1],
+    [88, -219, 0], [92, -222, 1], [-80, -221, 0], [-76, -224, 0], [82, -181, 1], [78, -178, 0], [-104, -214, 1], [104, -186, 1],
+    [-44, -224, 1], [-28, -223, 1]]) {
+    if (free(x, z, 3.5)) (palm ? addPalm : addBroad)(x, z);
   }
   // Palms along the promenade.
   for (let z = -18; z <= 18; z += 8.5) for (const s of [-1, 1]) addPalm(s * 5.6, z + 4, 0.85);
@@ -1361,6 +1392,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     S.setGroundPhoto(img);
   }
   const plan = planPlanting(maskOnly, q, rand);
+  // Trees and shrubs on the golf hills stand on the ground, not at 0.
+  for (const list of [plan.broad, plan.palms, plan.shrubs, plan.flowers]) for (const t of list || []) { const h = S.golfHeight(t.x, t.z); if (h) t.y = (t.y || 0) + h; }
   progress('Painting the ground…', 0.25);
   await tick();
   const { ground, desert, color: groundCanvas } = makeGround(q, M, [...plan.broad, ...plan.palms], detail, maskOnly);
@@ -1400,9 +1433,9 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   if (S.CLUBHOUSE && !clubModel) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
   addParkThings(P, rand);
   if (!S.CUSTOM) for (const g of S.GOLF.greens) {
-    const fx = g.x + 2, fz = g.z - 1;
-    P.box('white', fx, 1.15, fz, 0.05, 2.3, 0.05);
-    P.box('red', fx + 0.38, 2.05, fz, 0.72, 0.44, 0.02);
+    const fx = g.x + 2, fz = g.z - 1, fy = S.golfHeight(fx, fz);
+    P.box('white', fx, fy + 1.15, fz, 0.05, 2.3, 0.05);
+    P.box('red', fx + 0.38, fy + 2.05, fz, 0.72, 0.44, 0.02);
   }
   addGateAndWall(P, rand);
   const statics = new THREE.Group();

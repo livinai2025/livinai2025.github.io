@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
-import { rng } from './tex.js?v=20';
-import { FLOOR_H } from './site.js?v=20';
+import { rng } from './tex.js?v=22';
+import { FLOOR_H } from './site.js?v=22';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },
@@ -187,7 +187,7 @@ export function makeVillas(villas, facts, compound = null) {
     v.type = 'Villa · 3 floors';
     v.beds = facts.beds; v.baths = facts.baths; v.area = facts.builtUp; v.terraces = facts.terraces;
     v.extra = v.pool ? 'Private pool and garden' : 'Private garden';
-    v.view = v.row === 'A' ? 'Faces the park side' : v.row === 'D' ? 'Backs onto the golf green' : 'Garden street';
-    v.price = Math.round((540000 + v.plot * 120 + (v.pool ? 48000 : 0) + (v.row === 'A' ? 22000 : v.row === 'D' ? 30000 : 0)) / 1000) * 1000;
+    v.view = v.row === 'A' ? 'Faces the park side' : v.row === 'B' || v.row === 'C' ? 'Backs onto the golf green' : 'Quiet edge, backs the wall';
+    v.price = Math.round((540000 + v.plot * 120 + (v.pool ? 48000 : 0) + (v.row === 'A' ? 22000 : v.row === 'B' || v.row === 'C' ? 30000 : 0)) / 1000) * 1000;
   }
 }

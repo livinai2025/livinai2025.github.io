@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=20';
-import * as S from './site.js?v=20';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=20';
-import { planSVG, totalArea } from './plan.js?v=20';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=20';
+import { buildWorld } from './world.js?v=22';
+import * as S from './site.js?v=22';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=22';
+import { planSVG, totalArea } from './plan.js?v=22';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=22';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -843,7 +843,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Click a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=20');
+    const { openDollhouse } = await import('./dollhouse.js?v=22');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -1324,7 +1324,7 @@ async function main() {
       if (walker.goal) { walker.stuck = ok ? 0 : walker.stuck + dt; if (walker.stuck > 0.4) { walker.goal = null; marker.visible = false; } }
       walker.bob += Math.min(walker.vel.length(), 6) * dt;
     } else walker.vel.set(0, 0);
-    camera.position.set(walker.pos.x, EYE + Math.sin(walker.bob * 2.1) * 0.022, walker.pos.z);
+    camera.position.set(walker.pos.x, EYE + S.golfHeight(walker.pos.x, walker.pos.z) + Math.sin(walker.bob * 2.1) * 0.022, walker.pos.z);
     camera.quaternion.copy(poseQuat());
     world.setStreetFocus(walker.pos);
   }

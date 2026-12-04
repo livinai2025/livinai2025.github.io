@@ -60,20 +60,59 @@ export let WALL = { x0: -140, x1: 140, z0: -296, z1: 110, gate: [-13, 13], h: 2.
 export let GROUND = { x0: -160, x1: 160, z0: -316, z1: 215 };
 
 /*
- * The golf green behind the back row of villas (sample only): two short holes with striped
- * fairways, putting greens with flags, sand bunkers and a cart path along the villa gardens.
+ * The golf green in the middle of the villa quarter, between the back gardens of Palm Street (B) and
+ * Olive Street (C). Two short holes on rolling ground: mounds, raised greens, sunken bunkers, a pond.
+ * Heights come from golfHeight(); they fade to 0 at the edge so the rest of the ground stays flat.
  */
 export const GOLF = {
-  x0: -138, x1: 138, z0: -294, z1: -237,
-  fairways: [{ x: -66, z: -266, rx: 54, rz: 12.5, a: 0.06 }, { x: 66, z: -268, rx: 54, rz: 12.5, a: -0.05 }],
-  greens: [{ x: -10, z: -270, rx: 9, rz: 7 }, { x: 10, z: -264, rx: 9, rz: 7 }],
-  tees: [{ x: -126, z: -262 }, { x: 126, z: -272 }],
-  bunkers: [{ x: -2, z: -280, rx: 4.5, rz: 2.4, a: 0.3 }, { x: -24, z: -278, rx: 3.6, rz: 2, a: -0.2 },
-    { x: 2, z: -254, rx: 4.5, rz: 2.4, a: -0.3 }, { x: 24, z: -255, rx: 3.6, rz: 2, a: 0.2 },
-    { x: -70, z: -251, rx: 6, rz: 2.2, a: 0.05 }, { x: 72, z: -283, rx: 6, rz: 2.2, a: -0.05 }],
-  pond: { x: 0, z: -286, rx: 11, rz: 4.2 },
-  path: [[-134, -241], [-60, -242.5], [0, -244], [60, -242.5], [134, -241]],
+  x0: -111.5, x1: 111.5, z0: -229, z1: -171,
+  fairways: [{ x: -56, z: -199, rx: 44, rz: 10.5, a: 0.07 }, { x: 56, z: -201, rx: 44, rz: 10.5, a: -0.07 }],
+  greens: [{ x: -7, z: -205, rx: 8, rz: 6.5, h: 1.6 }, { x: 7, z: -195, rx: 8, rz: 6.5, h: 1.6 }],
+  tees: [{ x: -102, z: -194, h: 0.9 }, { x: 102, z: -206, h: 0.9 }],
+  bunkers: [{ x: 1, z: -214, rx: 4.2, rz: 2.3, a: 0.3 }, { x: -19, z: -212, rx: 3.4, rz: 1.9, a: -0.2 },
+    { x: -1, z: -186, rx: 4.2, rz: 2.3, a: -0.3 }, { x: 19, z: -188, rx: 3.4, rz: 1.9, a: 0.2 },
+    { x: -58, z: -186, rx: 5.5, rz: 2.1, a: 0.07 }, { x: 58, z: -214, rx: 5.5, rz: 2.1, a: -0.07 }],
+  pond: { x: -36, z: -219, rx: 10, rz: 4 },
+  mounds: [{ x: -88, z: -181, r: 8, h: 2.4 }, { x: -30, z: -180, r: 9, h: 1.8 }, { x: 34, z: -219, r: 9, h: 2.0 },
+    { x: 88, z: -219, r: 8, h: 2.4 }, { x: -80, z: -220, r: 9, h: 2.2 }, { x: 82, z: -180, r: 9, h: 2.1 },
+    { x: 0, z: -200, r: 4.5, h: 0.6 }, { x: -104, z: -213, r: 6, h: 1.6 }, { x: 104, z: -186, r: 6, h: 1.6 }],
+  path: [[-108, -175.5], [-50, -176.5], [0, -176], [50, -176.5], [108, -175.5]],
 };
+
+const smooth01 = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** How far (x, z) is into an oval: under 1 inside it. */
+export function ovalDist(o, x, z) {
+  const c = Math.cos(-(o.a || 0)), s = Math.sin(-(o.a || 0));
+  const dx = x - o.x, dz = z - o.z;
+  const u = dx * c - dz * s, v = dx * s + dz * c;
+  return Math.hypot(u / o.rx, v / o.rz);
+}
+function golfBase(x, z) {
+  let h = 0.9 + 0.9 * Math.sin(x * 0.05 + 0.7) * Math.sin(z * 0.13 + 1.3) + 0.4 * Math.sin(x * 0.11 - z * 0.07);
+  for (const m of GOLF.mounds) h += 2.1 * m.h * Math.exp(-(((x - m.x) / m.r) ** 2 + ((z - m.z) / m.r) ** 2));
+  return h;
+}
+/** Height of the ground (metres) at (x, z): rolling on the golf green, flat everywhere else. */
+export function golfHeight(x, z) {
+  if (CUSTOM) return 0;
+  const G = GOLF;
+  if (x <= G.x0 || x >= G.x1 || z <= G.z0 || z >= G.z1) return 0;
+  const edge = Math.min(x - G.x0, G.x1 - x, z - G.z0, G.z1 - z);
+  let h = golfBase(x, z);
+  // Fairways are mown smoother: halfway to a gentle average.
+  for (const f of G.fairways) { const w = 0.5 * (1 - smooth01(0.8, 1.25, ovalDist(f, x, z))); h += (golfBase(f.x, f.z) * 0.6 + h * 0.4 - h) * w; }
+  // Raised, flat greens and tees.
+  for (const g of G.greens) { const w = 1 - smooth01(0.85, 1.9, ovalDist(g, x, z)); h += (golfBase(g.x, g.z) + g.h - h) * w; }
+  for (const t of G.tees) { const w = 1 - smooth01(4.5, 7.5, Math.max(Math.abs(x - t.x), Math.abs(z - t.z) * 1.33)); h += (golfBase(t.x, t.z) + t.h - h) * w; }
+  // Bunkers sunk in, with a little raised lip.
+  for (const b of G.bunkers) {
+    const e = ovalDist(b, x, z);
+    h += -0.9 * (1 - smooth01(0.55, 1.1, e)) + 0.45 * smooth01(0.95, 1.2, e) * (1 - smooth01(1.2, 1.9, e));
+  }
+  const pe = ovalDist(G.pond, x, z);
+  h += (-1.8 - h) * (1 - smooth01(0.7, 1.45, pe));
+  return h * smooth01(0, 12, edge);
+}
 
 export const ROAD_W = 8;
 export const SIDEWALK = 2.4;
@@ -93,15 +132,15 @@ export let ROADS = [
   { id: 'highway', pts: [[-170, 200], [170, 200]], w: 18, outside: true },
   // The villa quarter, north of the apartments: two streets in a loop, joined to the ring.
   { id: 'palm', pts: [[-118, -140], [118, -140]], w: VILLA_ROAD_W, villa: true, loop: true },
-  { id: 'olive', pts: [[-118, -200], [118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
-  { id: 'loopW', pts: [[-118, -140], [-118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
-  { id: 'loopE', pts: [[118, -140], [118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'olive', pts: [[-118, -260], [118, -260]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'loopW', pts: [[-118, -140], [-118, -260]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'loopE', pts: [[118, -140], [118, -260]], w: VILLA_ROAD_W, villa: true, loop: true },
   { id: 'vlinkW', pts: [[-50, -90], [-50, -140]], w: VILLA_ROAD_W, villa: true },
   { id: 'vlinkE', pts: [[50, -90], [50, -140]], w: VILLA_ROAD_W, villa: true },
 ];
 export let ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
 // The villa loop is painted as one street with round corners (radius of its centre line).
-const VILLA_LOOP = { x0: -118, x1: 118, z0: -200, z1: -140, r: 13 };
+const VILLA_LOOP = { x0: -118, x1: 118, z0: -260, z1: -140, r: 13 };
 /*
  * Round kerbs where one street meets another: [x, z of the crossing, side (sx, sz), half width of the
  * street along x (a), half width of the street along z (b)]. Each corner gets a quarter-circle fillet.
@@ -131,7 +170,7 @@ export let JUNCTIONS = [
   [-50, -90], [50, -90], [-50, 90], [50, 90], [-50, 0], [50, 0], [-120, 0], [120, 0],
   [-50, 36], [50, 36], [0, 90], [0, 36], [0, 110], [0, 200],
   [-120, -90], [120, -90], [-120, 90], [120, 90],
-  [-50, -140], [50, -140], [-118, -140], [118, -140], [-118, -200], [118, -200],
+  [-50, -140], [50, -140], [-118, -140], [118, -140], [-118, -260], [118, -260],
 ];
 
 /** Residential buildings. `entry` is the side with the lobby door. */
@@ -165,8 +204,8 @@ export const VILLA_STOREY = 3.2;
 export let VILLA_ROWS = [
   { id: 'A', street: 'Palm Street', face: 'N', front: -134.1, back: -96.9, spans: [[-110, -55.9], [-44.1, 44.1], [55.9, 110]], setback: 6, pool: true },
   { id: 'B', street: 'Palm Street', face: 'S', front: -145.9, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
-  { id: 'C', street: 'Olive Street', face: 'N', front: -194.1, back: -170, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
-  { id: 'D', street: 'Olive Street', face: 'S', front: -205.9, back: -236, spans: [[-112.1, 112.1]], setback: 5.5, pool: true },
+  { id: 'C', street: 'Olive Street', face: 'N', front: -254.1, back: -230, spans: [[-112.1, 112.1]], setback: 5.5, pool: false },
+  { id: 'D', street: 'Olive Street', face: 'S', front: -265.9, back: -296, spans: [[-112.1, 112.1]], setback: 5.5, pool: true },
 ];
 
 export let VILLAS = [];
@@ -614,14 +653,14 @@ function drawGolf(ctx, P) {
   for (const b of G.bunkers) { ctx.fillStyle = P('bunkerEdge'); oval(b, 0.35); ctx.fill(); ctx.fillStyle = P('bunker'); oval(b); ctx.fill(); }
   ctx.fillStyle = P('bunkerEdge'); oval(G.pond, 0.8); ctx.fill();
   ctx.fillStyle = P('pond'); oval(G.pond); ctx.fill();
-  // Cart path behind the villa gardens, with spurs to the tees and the greens.
+  // Cart path behind the Palm Street gardens, with spurs to the tees and between the greens.
   ctx.save();
   ctx.strokeStyle = P('paving'); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4;
   ctx.beginPath();
   G.path.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-  ctx.moveTo(-126, -241.3); ctx.quadraticCurveTo(-128, -252, -126, -258);
-  ctx.moveTo(126, -241.3); ctx.quadraticCurveTo(130, -258, 126, -268);
-  ctx.moveTo(0, -244); ctx.lineTo(0, -258);
+  ctx.moveTo(-102, -175.7); ctx.lineTo(-102, -190);
+  ctx.moveTo(102, -175.7); ctx.quadraticCurveTo(108, -192, 102, -202);
+  ctx.moveTo(0, -176); ctx.lineTo(0, -193);
   ctx.stroke();
   ctx.restore();
 }
