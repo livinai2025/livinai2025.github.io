@@ -54,10 +54,26 @@ export let COMPOUND = {
 };
 
 // Perimeter wall and the gate in its south side.
-export let WALL = { x0: -140, x1: 140, z0: -236, z1: 110, gate: [-13, 13], h: 2.6 };
+export let WALL = { x0: -140, x1: 140, z0: -296, z1: 110, gate: [-13, 13], h: 2.6 };
 
 // The painted ground covers this area; beyond it is open desert.
-export let GROUND = { x0: -160, x1: 160, z0: -256, z1: 215 };
+export let GROUND = { x0: -160, x1: 160, z0: -316, z1: 215 };
+
+/*
+ * The golf green behind the back row of villas (sample only): two short holes with striped
+ * fairways, putting greens with flags, sand bunkers and a cart path along the villa gardens.
+ */
+export const GOLF = {
+  x0: -138, x1: 138, z0: -294, z1: -237,
+  fairways: [{ x: -66, z: -266, rx: 54, rz: 12.5, a: 0.06 }, { x: 66, z: -268, rx: 54, rz: 12.5, a: -0.05 }],
+  greens: [{ x: -10, z: -270, rx: 9, rz: 7 }, { x: 10, z: -264, rx: 9, rz: 7 }],
+  tees: [{ x: -126, z: -262 }, { x: 126, z: -272 }],
+  bunkers: [{ x: -2, z: -280, rx: 4.5, rz: 2.4, a: 0.3 }, { x: -24, z: -278, rx: 3.6, rz: 2, a: -0.2 },
+    { x: 2, z: -254, rx: 4.5, rz: 2.4, a: -0.3 }, { x: 24, z: -255, rx: 3.6, rz: 2, a: 0.2 },
+    { x: -70, z: -251, rx: 6, rz: 2.2, a: 0.05 }, { x: 72, z: -283, rx: 6, rz: 2.2, a: -0.05 }],
+  pond: { x: 0, z: -286, rx: 11, rz: 4.2 },
+  path: [[-134, -241], [-60, -242.5], [0, -244], [60, -242.5], [134, -241]],
+};
 
 export const ROAD_W = 8;
 export const SIDEWALK = 2.4;
@@ -76,14 +92,39 @@ export let ROADS = [
   { id: 'linkE', pts: [[11, 36], [50, 36]], w: ROAD_W },
   { id: 'highway', pts: [[-170, 200], [170, 200]], w: 18, outside: true },
   // The villa quarter, north of the apartments: two streets in a loop, joined to the ring.
-  { id: 'palm', pts: [[-118, -140], [118, -140]], w: VILLA_ROAD_W, villa: true },
-  { id: 'olive', pts: [[-118, -200], [118, -200]], w: VILLA_ROAD_W, villa: true },
-  { id: 'loopW', pts: [[-118, -140], [-118, -200]], w: VILLA_ROAD_W, villa: true },
-  { id: 'loopE', pts: [[118, -140], [118, -200]], w: VILLA_ROAD_W, villa: true },
+  { id: 'palm', pts: [[-118, -140], [118, -140]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'olive', pts: [[-118, -200], [118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'loopW', pts: [[-118, -140], [-118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
+  { id: 'loopE', pts: [[118, -140], [118, -200]], w: VILLA_ROAD_W, villa: true, loop: true },
   { id: 'vlinkW', pts: [[-50, -90], [-50, -140]], w: VILLA_ROAD_W, villa: true },
   { id: 'vlinkE', pts: [[50, -90], [50, -140]], w: VILLA_ROAD_W, villa: true },
 ];
 export let ROUNDABOUT = { x: 0, z: 36, r: 11, w: 8, island: 7 };
+// The villa loop is painted as one street with round corners (radius of its centre line).
+const VILLA_LOOP = { x0: -118, x1: 118, z0: -200, z1: -140, r: 13 };
+/*
+ * Round kerbs where one street meets another: [x, z of the crossing, side (sx, sz), half width of the
+ * street along x (a), half width of the street along z (b)]. Each corner gets a quarter-circle fillet.
+ */
+const FILLETS = [];
+for (const sx of [-1, 1]) for (const x of [-50, 50]) {
+  FILLETS.push([x, -140, sx, 1, VILLA_ROAD_W / 2, VILLA_ROAD_W / 2]);   // villa link into the loop
+  FILLETS.push([x, -90, sx, -1, 4.5, VILLA_ROAD_W / 2]);                // villa link out of the ring
+  FILLETS.push([x, -90, sx, 1, 4.5, ROAD_W / 2]);                       // ring into the main street
+}
+const FILLET_R = 7;
+function fillets(ctx, off) {
+  for (const [x, z, sx, sz, a, b] of FILLETS) {
+    const cx = x + sx * (b + off), cz = z + sz * (a + off), rr = FILLET_R - off;
+    if (rr <= 0.2) continue;
+    ctx.beginPath();
+    ctx.moveTo(cx + sx * rr, cz);
+    ctx.arcTo(cx, cz, cx, cz + sz * rr, rr);
+    ctx.lineTo(cx, cz);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
 
 // Junctions (no parked cars or trees right at them).
 export let JUNCTIONS = [
@@ -360,6 +401,7 @@ export function drawLayout(ctx, paint) {
   ctx.fillRect(GROUND.x0, GROUND.z0, GROUND.x1 - GROUND.x0, GROUND.z1 - GROUND.z0);
   ctx.fillStyle = P('grass');
   ctx.fillRect(WALL.x0, WALL.z0, WALL.x1 - WALL.x0, WALL.z1 - WALL.z0);
+  drawGolf(ctx, P);
   // A paved strip along the inside of the wall, and outside the gate.
   ctx.strokeStyle = P('gravel');
   ctx.lineWidth = 2.2;
@@ -423,6 +465,10 @@ export function drawLayout(ctx, paint) {
     ctx.beginPath();
     if (r.ring) {
       roundRect(ctx, -r.ring.x, -r.ring.z, r.ring.x * 2, r.ring.z * 2, r.ring.r);
+    } else if (r.loop) {
+      if (r.id !== 'palm') return;
+      const L = VILLA_LOOP;
+      roundRect(ctx, L.x0, L.z0, L.x1 - L.x0, L.z1 - L.z0, L.r);
     } else {
       ctx.moveTo(...r.pts[0]);
       for (const p of r.pts.slice(1)) ctx.lineTo(...p);
@@ -438,13 +484,16 @@ export function drawLayout(ctx, paint) {
   ctx.strokeStyle = P('paving');
   for (const r of ROADS) if (!r.outside) roadPath(r, SIDEWALK * 2);
   roundabout(SIDEWALK * 2);
+  ctx.fillStyle = P('paving'); fillets(ctx, SIDEWALK);
   // Boulevard median is planted; draw both carriageways' sidewalks only on the outer sides.
   ctx.strokeStyle = P('curb');
   for (const r of ROADS) roadPath(r, 0.5);
   roundabout(0.5);
+  ctx.fillStyle = P('curb'); fillets(ctx, 0.25);
   ctx.strokeStyle = P('asphalt');
   for (const r of ROADS) roadPath(r, 0);
   roundabout(0);
+  ctx.fillStyle = P('asphalt'); fillets(ctx, 0);
   // Median between the boulevard carriageways, and the roundabout island.
   ctx.fillStyle = P('curb');
   ctx.fillRect(-2.5, 47, 5, 160);
@@ -543,6 +592,40 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 export { roundRect };
 
+/** The golf green: striped fairways, greens, bunkers, a pond and the cart path. */
+function drawGolf(ctx, P) {
+  const G = GOLF;
+  const oval = (o, grow = 0) => { ctx.beginPath(); ctx.ellipse(o.x, o.z, o.rx + grow, o.rz + grow, o.a || 0, 0, Math.PI * 2); };
+  // Lighter, mown rough round each fairway, then the fairway with mowing stripes.
+  for (const f of G.fairways) { ctx.fillStyle = P('rough'); oval(f, 4); ctx.fill(); }
+  for (const g of G.greens) { ctx.fillStyle = P('rough'); oval(g, 4); ctx.fill(); }
+  for (const f of G.fairways) {
+    ctx.fillStyle = P('fairway'); oval(f); ctx.fill();
+    ctx.save(); oval(f); ctx.clip();
+    ctx.fillStyle = P('fairway2');
+    for (let x = f.x - f.rx; x < f.x + f.rx; x += 9) ctx.fillRect(x, f.z - f.rz - 2, 4.5, f.rz * 2 + 4);
+    ctx.restore();
+  }
+  for (const t of G.tees) { ctx.fillStyle = P('green'); roundRect(ctx, t.x - 4, t.z - 3, 8, 6, 1.2); ctx.fill(); }
+  for (const g of G.greens) {
+    ctx.fillStyle = P('fringe'); oval(g, 1.4); ctx.fill();
+    ctx.fillStyle = P('green'); oval(g); ctx.fill();
+  }
+  for (const b of G.bunkers) { ctx.fillStyle = P('bunkerEdge'); oval(b, 0.35); ctx.fill(); ctx.fillStyle = P('bunker'); oval(b); ctx.fill(); }
+  ctx.fillStyle = P('bunkerEdge'); oval(G.pond, 0.8); ctx.fill();
+  ctx.fillStyle = P('pond'); oval(G.pond); ctx.fill();
+  // Cart path behind the villa gardens, with spurs to the tees and the greens.
+  ctx.save();
+  ctx.strokeStyle = P('paving'); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  G.path.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
+  ctx.moveTo(-126, -241.3); ctx.quadraticCurveTo(-128, -252, -126, -258);
+  ctx.moveTo(126, -241.3); ctx.quadraticCurveTo(130, -258, 126, -268);
+  ctx.moveTo(0, -244); ctx.lineTo(0, -258);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Road markings, crossings and parking lines, drawn on the colour map only. */
 export function drawMarkings(ctx) {
   if (CUSTOM) {
@@ -568,8 +651,11 @@ export function drawMarkings(ctx) {
     roundRect(ctx, -ring.x, -ring.z, ring.x * 2, ring.z * 2, ring.r);
     ctx.stroke();
   }
+  ctx.beginPath();
+  roundRect(ctx, VILLA_LOOP.x0, VILLA_LOOP.z0, VILLA_LOOP.x1 - VILLA_LOOP.x0, VILLA_LOOP.z1 - VILLA_LOOP.z0, VILLA_LOOP.r);
+  ctx.stroke();
   for (const r of ROADS) {
-    if (r.ring || r.oneWay) continue;
+    if (r.ring || r.oneWay || r.loop) continue;
     ctx.beginPath(); ctx.moveTo(...r.pts[0]); for (const p of r.pts.slice(1)) ctx.lineTo(...p); ctx.stroke();
   }
   ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.r, 0, Math.PI * 2); ctx.stroke();

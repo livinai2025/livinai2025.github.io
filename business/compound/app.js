@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=19';
-import * as S from './site.js?v=19';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=19';
-import { planSVG, totalArea } from './plan.js?v=19';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=19';
+import { buildWorld } from './world.js?v=20';
+import * as S from './site.js?v=20';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=20';
+import { planSVG, totalArea } from './plan.js?v=20';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=20';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,20 +156,20 @@ async function main() {
   controls.rotateSpeed = 0.5;
   controls.panSpeed = 1;
   controls.zoomSpeed = 1.2;
-  // One mouse button does it all: drag turns the view any way and tilts it, the wheel zooms towards
-  // where the mouse points (so it also travels), double-click flies there. Right-drag, or Shift/Ctrl
-  // with a drag, still slides the map. On touch: one finger moves, two pinch and turn.
-  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+  // One mouse button does it all (handled below, in dragMove): drag left/right turns, drag up/down
+  // moves forward and back, Shift-drag slides. The wheel zooms towards the mouse, double-click flies
+  // there, the compass tilts. Right-drag still slides the map. On touch: one finger moves, two pinch and turn.
+  controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   // Where the compound is and how big: the sample's numbers, or the drawn wall.
   const WL = S.WALL, size = Math.max(WL.x1 - WL.x0, WL.z1 - WL.z0);
-  const CENTER = S.CUSTOM ? new THREE.Vector3((WL.x0 + WL.x1) / 2, 0, (WL.z0 + WL.z1) / 2) : new THREE.Vector3(0, 0, -45);
+  const CENTER = S.CUSTOM ? new THREE.Vector3((WL.x0 + WL.x1) / 2, 0, (WL.z0 + WL.z1) / 2) : new THREE.Vector3(0, 0, -70);
   const SCALE = S.CUSTOM ? Math.max(0.45, size / 346) : 1;
   controls.maxDistance = 560 * Math.max(1, SCALE);
   controls.target.copy(CENTER);
   if (S.CUSTOM) camera.position.set(CENTER.x + 520 * SCALE, 420 * SCALE, CENTER.z + 760 * SCALE);
   // Keep the view over the compound; never under the ground.
-  const BOUND = S.CUSTOM ? { x0: WL.x0 - 15, x1: WL.x1 + 15, z0: WL.z0 - 15, z1: WL.z1 + 60 } : { x0: -150, x1: 150, z0: -245, z1: 210 };
+  const BOUND = S.CUSTOM ? { x0: WL.x0 - 15, x1: WL.x1 + 15, z0: WL.z0 - 15, z1: WL.z1 + 60 } : { x0: -150, x1: 150, z0: -305, z1: 210 };
   function keepInside() {
     const t = controls.target;
     const cx = THREE.MathUtils.clamp(t.x, BOUND.x0, BOUND.x1), cz = THREE.MathUtils.clamp(t.z, BOUND.z0, BOUND.z1), cy = THREE.MathUtils.clamp(t.y, 0, 40);
@@ -312,7 +312,7 @@ async function main() {
     flyTo(pos, target, 1.4);
   }
   // The whole compound: further back on tall (phone) screens so it still fits.
-  const HOME_T = S.CUSTOM ? CENTER.clone() : new THREE.Vector3(0, 0, -50);
+  const HOME_T = S.CUSTOM ? CENTER.clone() : new THREE.Vector3(0, 0, -80);
   const homePos = () => new THREE.Vector3(200, 250, 240).multiplyScalar((camera.aspect < 1 ? 1.35 : 1) * SCALE).add(HOME_T);
   const homeView = () => flyTo(homePos(), HOME_T, 1.8);
 
@@ -843,7 +843,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Click a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=19');
+    const { openDollhouse } = await import('./dollhouse.js?v=20');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -1069,8 +1069,8 @@ async function main() {
   const canvas = renderer.domElement;
   let down = null;
   canvas.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, lx: e.clientX, ly: e.clientY };
-    if (viewing) canvas.setPointerCapture(e.pointerId);
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, lx: e.clientX, ly: e.clientY, btn: e.button, mouse: e.pointerType === 'mouse' };
+    if (viewing || (mode === 'aerial' && down.mouse && e.button === 0)) canvas.setPointerCapture(e.pointerId);
     if (mode === 'street' && e.pointerType !== 'mouse' || (mode === 'street' && e.button === 0)) {
       canvas.setPointerCapture(e.pointerId);
     }
@@ -1091,6 +1091,13 @@ async function main() {
       walker.yaw -= (e.clientX - down.lx) * 0.0042;
       walker.pitch = THREE.MathUtils.clamp(walker.pitch - (e.clientY - down.ly) * 0.0035, -1.15, 1.15);
       down.lx = e.clientX; down.ly = e.clientY;
+      return;
+    }
+    if (mode === 'aerial' && down && down.id === e.pointerId && down.mouse && down.btn === 0) {
+      const dx = e.clientX - down.lx, dy = e.clientY - down.ly;
+      down.lx = e.clientX; down.ly = e.clientY;
+      showTip(e, null);
+      if (!tween && (dx || dy)) dragMove(dx, dy, e.shiftKey || e.ctrlKey);
       return;
     }
     if (e.pointerType === 'mouse' && !down && !tween) {
@@ -1343,6 +1350,20 @@ async function main() {
     sph.radius = THREE.MathUtils.clamp(sph.radius * zoom, controls.minDistance, controls.maxDistance);
     camera.position.copy(controls.target).add(offset.setFromSpherical(sph));
   }
+  /* Left-drag in bird view: sideways turns round the point in the middle, up/down moves forward and
+     back over the ground (drag down = go forward, like pulling the map towards you). Shift: slide. */
+  function dragMove(dx, dy, slide) {
+    const h = canvas.clientHeight || 800;
+    const dist = camera.position.distanceTo(controls.target);
+    const fwd = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0).normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const k = (dist * 1.5) / h;
+    const move = fwd.multiplyScalar(dy * k);
+    if (slide) move.add(right.multiplyScalar(-dx * k));
+    else orbit((-dx / h) * Math.PI * 1.2, 0, 1);
+    camera.position.add(move); controls.target.add(move);
+    controls.dispatchEvent({ type: 'change' });
+  }
   function stepAerialKeys(dt) {
     const k = aerialKeys;
     if (!k.size) return;
@@ -1477,7 +1498,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to turn and tilt · Scroll to zoom where you point · Double-click to fly there · Right-drag or Shift-drag to slide', 8000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag left or right to turn · Drag up or down to go forward and back · Scroll to zoom · Double-click to fly there · Shift-drag to slide', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();

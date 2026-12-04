@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=19';
-import * as S from './site.js?v=19';
-import { VILLA_FLOORS } from './villa-plan.js?v=19';
+import * as T from './tex.js?v=20';
+import * as S from './site.js?v=20';
+import { VILLA_FLOORS } from './villa-plan.js?v=20';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -151,10 +151,13 @@ function makeMaterials(q) {
 const SURFACE = {
   sand: '#d6c19c', grass: '#64824a', gravel: '#c7baa2', paving: '#cdbea2', curb: '#d6d3cb',
   asphalt: '#46484b', poolTile: '#3f8fa0', rubber: '#b0553c', rubber2: '#3d7a66', court: '#2c6a9c', courtOut: '#37794c',
+  rough: '#6c8c4c', fairway: '#7fa452', fairway2: '#769b4c', green: '#8cbb5c', fringe: '#7aa653', bunker: '#e4d6b2', bunkerEdge: '#c9bd99', pond: '#3d7f86',
 };
 const MASK = {
   sand: '#000000', grass: '#0000ff', gravel: '#ff0000', paving: '#ff0000', curb: '#ff0000',
   asphalt: '#00ff00', poolTile: '#000000', rubber: '#000000', rubber2: '#000000', court: '#000000', courtOut: '#000000',
+  // Golf: fine grass grain, but no scattered trees (blue under 200 is not "lawn" for planting).
+  rough: '#0000c8', fairway: '#0000a0', fairway2: '#0000a0', green: '#000060', fringe: '#000080', bunker: '#000000', bunkerEdge: '#000000', pond: '#000000',
 };
 
 function paintGround(q, trees, mask) {
@@ -1149,6 +1152,11 @@ function planPlanting(maskCanvas, q, rand) {
   const D = S.POOL_DECK;
   for (let x = D.x0; x <= D.x1; x += 7) { addPalm(x, D.z0 - 1.5); addPalm(x, D.z1 + 1.5); }
   for (let z = D.z0 + 5; z <= D.z1 - 5; z += 7) { addPalm(D.x0 - 1.5, z); addPalm(D.x1 + 1.5, z); }
+  // Trees framing the golf holes (never on the fairways or greens).
+  for (const [x, z, palm] of [[-134, -252, 0], [-134, -280, 1], [-100, -284, 0], [-38, -284, 1], [-40, -250, 0], [-96, -249, 1],
+    [134, -252, 1], [134, -282, 0], [100, -252, 0], [40, -284, 0], [38, -250, 1], [96, -286, 1], [-14, -288, 1], [14, -288, 1], [0, -250, 0]]) {
+    if (free(x, z, 4)) (palm ? addPalm : addBroad)(x, z);
+  }
   // Palms along the promenade.
   for (let z = -18; z <= 18; z += 8.5) for (const s of [-1, 1]) addPalm(s * 5.6, z + 4, 0.85);
   // Scattered trees on lawns (park and building gardens).
@@ -1391,6 +1399,11 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const clubModel = S.CLUBHOUSE && modelOf(S.CLUBHOUSE.model);
   if (S.CLUBHOUSE && !clubModel) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
   addParkThings(P, rand);
+  if (!S.CUSTOM) for (const g of S.GOLF.greens) {
+    const fx = g.x + 2, fz = g.z - 1;
+    P.box('white', fx, 1.15, fz, 0.05, 2.3, 0.05);
+    P.box('red', fx + 0.38, 2.05, fz, 0.72, 0.44, 0.02);
+  }
   addGateAndWall(P, rand);
   const statics = new THREE.Group();
   P.build(M, statics);
@@ -1528,7 +1541,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const W0 = S.WALL;
   const overview = S.CUSTOM
     ? { focus: new THREE.Vector3((W0.x0 + W0.x1) / 2, 0, (W0.z0 + W0.z1) / 2), span: Math.max(W0.x1 - W0.x0, W0.z1 - W0.z0) * 0.62 + 20 }
-    : { focus: new THREE.Vector3(0, 0, -45), span: 235 };
+    : { focus: new THREE.Vector3(0, 0, -75), span: 265 };
   let shadowAt = null;
   function fitShadow(force = true) {
     const focus = streetFocus || overview.focus;
