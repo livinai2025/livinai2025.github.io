@@ -194,6 +194,36 @@ body[data-mode="street"] .pin{transform-origin:50% 100%}
 #availKey span{display:inline-flex;align-items:center;gap:6px}
 #availKey i{width:10px;height:10px;border-radius:3px}
 body[data-mode="street"] #availKey{display:none}
+/* "See the view": the bar while looking out from a home */
+#viewBar{position:fixed;left:calc((100% - var(--panel) - 24px) / 2);top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 20px;border-radius:999px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float);z-index:25;animation:vbIn .5s var(--ease) both}
+@keyframes vbIn{from{opacity:0}}
+#viewBar b{display:block;font-size:.92rem;font-weight:600}
+#viewBar small{display:block;color:var(--muted);font-size:.76rem}
+#viewBar button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--green);color:#fff;font-weight:600;font-size:.86rem}
+body.viewing .bar,body.viewing .vctl,body.viewing #pins,body.viewing #hint{visibility:hidden}
+/* "Find a home" */
+.cta-find{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 14px;margin-bottom:6px;border:1px solid var(--line-2);border-radius:18px;background:var(--surface);text-align:left;box-shadow:var(--sh-1);transition:transform .3s var(--ease),border-color .2s}
+.cta-find:hover{transform:translateY(-2px);border-color:var(--line-3)}
+.cta-find svg{flex:none;width:40px;height:40px;padding:10px;border-radius:13px;background:var(--sage);color:var(--green)}
+.cta-find b{display:block;font-weight:600;font-size:.95rem}
+.cta-find small{display:block;color:var(--muted);font-size:.8rem}
+.fgrp{margin-top:16px}
+.fgrp > span{display:flex;justify-content:space-between;margin:0 2px 8px;color:var(--muted);font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.fgrp > span b{color:var(--ink);letter-spacing:0;text-transform:none;font-size:.84rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);font-size:.84rem;font-weight:500;transition:background .2s,border-color .2s,color .2s}
+.chips button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.fgrp input[type=range]{width:100%;accent-color:var(--green)}
+.fcheck{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:.88rem}
+.fcheck input{width:18px;height:18px;accent-color:var(--green)}
+.fcount{margin:18px 2px 8px;font-family:var(--serif);font-size:1.15rem}
+.flist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flist button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:left;transition:border-color .2s,transform .2s var(--ease)}
+.flist button:hover{border-color:var(--line-3);transform:translateY(-1px)}
+.flist .fl{flex:1;min-width:0}
+.flist .fl b{display:block;font-size:.9rem;font-weight:600}
+.flist .fl small{display:block;color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flist .fp{font-weight:600;font-size:.86rem;white-space:nowrap}
 #hint{position:fixed;left:calc((100% - var(--panel) - 24px) / 2);bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(calc(100% - var(--panel) - 160px),520px);padding:9px 18px;border-radius:18px;background:rgba(14,22,18,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 24px -14px rgba(0,0,0,.6);color:#fff;font-size:.8rem;line-height:1.45;text-align:center;text-wrap:balance;z-index:15;transition:opacity .5s var(--ease),transform .5s var(--ease);pointer-events:none}
 #hint.off{opacity:0;transform:translate(-50%,6px)}
 /* street mode on wide screens: the hint sits beside the mini map, not over it */
@@ -289,6 +319,10 @@ body[data-mode="street"] .vctl{display:none}
 
 /* narrow screens: the panel becomes a bottom sheet */
 @media (max-width: 860px){
+  #viewBar{left:12px;right:12px;transform:none;padding-left:16px}
+  #viewBar span{flex:1;min-width:0}
+  #viewBar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #viewBar b{font-size:.84rem}
   :root{--panel:0px}
   .bar{right:max(12px,env(safe-area-inset-right));gap:6px}
   .brand{padding:0 14px}
@@ -373,8 +407,9 @@ body[data-mode="street"] .vctl{display:none}
 </div>
 <button id="runBtn" type="button" aria-pressed="false">Run</button>
 <div id="hint" class="off" role="status"></div>
+<div id="viewBar" hidden><span><b id="viewTitle">The view</b><small>Drag to look around</small></span><button type="button" id="viewBack">Back</button></div>
 <div id="tip" hidden></div>
-<div id="availKey" hidden><span><i style="background:#2fae74"></i>Available</span><span><i style="background:#e2a33c"></i>Reserved</span><span><i style="background:#6b716d"></i>Sold</span></div>
+<div id="availKey" hidden><span><i style="background:#3f9a72"></i>Available</span><span><i style="background:#d9a24a"></i>Reserved</span><span><i style="background:#8a8f8b"></i>Sold</span></div>
 <div id="stick" aria-label="Walk"><div id="stickKnob"></div></div>
 <canvas id="mini" aria-label="Map. Click to jump there."></canvas>
 
@@ -395,6 +430,6 @@ body[data-mode="street"] .vctl{display:none}
   </div>
 </div>
 
-<script type="module" src="./app.js?v=26"></script>
+<script type="module" src="./app.js?v=27"></script>
 </body>
 </html>

@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=16';
-import * as S from './site.js?v=16';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=16';
-import { planSVG, totalArea } from './plan.js?v=16';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=16';
+import { buildWorld } from './world.js?v=17';
+import * as S from './site.js?v=17';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=17';
+import { planSVG, totalArea } from './plan.js?v=17';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=17';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,7 +69,9 @@ async function main() {
   if (!probe.getContext('webgl2')) return fail('3D is not available here', 'Open this page in an up-to-date Chrome, Safari, Edge or Firefox.');
 
   const host = $('#stage');
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  // A logarithmic depth buffer keeps surfaces centimetres apart (trims, frames, road paint) from
+  // flickering at any distance, at eye level as well as from the air.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Q.dpr);
   renderer.setSize(host.clientWidth, host.clientHeight);
   renderer.shadowMap.enabled = true;
@@ -125,6 +127,7 @@ async function main() {
   /** "Ask about this home": the developer's own email, phone or WhatsApp. */
   function enquiry(what) {
     const ct = C?.contact;
+    if (!ct && SAMPLE) return `<div class="ask"><b>Ask about ${esc(what)}</b><small>In your compound, buyers reach your sales team from here by WhatsApp, phone or email, and you see every enquiry in your stats.</small><div class="ask-acts"><a class="btn" href="/business/#demo">Get this for your compound</a></div></div>`;
     if (!ct) return '';
     const msg = `Hello, I'm interested in ${what} at ${C.name}.`;
     const links = [];
@@ -313,7 +316,8 @@ async function main() {
   const homeView = () => flyTo(homePos(), HOME_T, 1.8);
 
   /* ── selection state and highlights ─────────────────────────────────── */
-  const state = { building: null, floor: null, unit: null, row: null, villa: null, vfloor: 0 };
+  let viewing = null; // looking out from a home ("See the view")
+  const state = { building: null, floor: null, unit: null, row: null, villa: null, vfloor: 0, find: null };
   const villaBox = (v, f = null) => {
     const r = S.villaRect(v, -0.4, -1.8, S.VILLA_W + 0.4, S.VILLA_D + 0.4);
     const y0 = f == null ? 0 : S.VILLA_LEVELS[f] - 0.1, y1 = f == null ? v.H + 0.6 : S.VILLA_LEVELS[f] + (f === 2 ? 3.0 : 2.95);
@@ -321,6 +325,7 @@ async function main() {
     return { x, y: (y0 + y1) / 2, z, a: v.rot || 0, sx: r.x1 - r.x0 + (f == null ? 0.4 : 1.2), sy: y1 - y0, sz: r.z1 - r.z0 + (f == null ? 0.4 : 1.2) };
   };
   function updateHighlights() {
+    state.find = null;
     paintStatus();
     const v = state.villa && villaById.get(state.villa);
     if (v || state.row) {
@@ -370,6 +375,10 @@ async function main() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 3 2v4M10 15l1-6 4 3h3M11 9l-3 2-1 3"/></svg>
         <span><b>Walk the streets</b><small>See the compound at eye level</small></span>
       </button>
+      <button class="cta-find" type="button" data-act="find">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span><b>Find a home</b><small>By budget, view and size. Matches light up on the map.</small></span>
+      </button>
       ${world.villas.length ? `<h2 class="p-h2 sec-h">Villas <small>${world.villas.length} villas${SAMPLE ? ' · 3 floors each' : ''}</small></h2>
       <ul class="blist">${S.VILLA_ROWS.filter((r) => rowVillas(r.id).length).map((r) => {
         const list = rowVillas(r.id), a = countAvail(list), pct = Math.round((a / list.length) * 100);
@@ -401,6 +410,72 @@ async function main() {
       el.addEventListener('mouseleave', () => hoverVillas(null));
     });
     body.querySelector('[data-act="street"]').addEventListener('click', () => enterStreet());
+    body.querySelector('[data-act="find"]').addEventListener('click', () => renderFind());
+  }
+
+  /* ── find a home ───────────────────────────────────────────────────── */
+  const finder = { type: 'all', max: null, view: 'any', beds: 'any', avail: true };
+  function renderFind() {
+    const homes = [
+      ...world.buildings.flatMap((b) => b.units.map((u) => ({ home: u, b }))),
+      ...world.villas.map((v) => ({ home: v, v })),
+    ];
+    const priced = homes.map((h) => h.home.price).filter((p) => p != null && Number.isFinite(Number(p)));
+    const lo = priced.length ? Math.min(...priced) : 0, hi = priced.length ? Math.max(...priced) : 0;
+    const stepP = Math.max(500, Math.pow(10, Math.floor(Math.log10(Math.max(1, (hi - lo) / 40)))));
+    if (finder.max == null || finder.max > hi || finder.max < lo) finder.max = hi;
+    const views = [...new Set(homes.map((h) => h.home.view).filter(Boolean))];
+    const beds = [...new Set(homes.map((h) => h.home.beds).filter((x) => x != null))].sort((a, b) => a - b);
+    const chips = (key, list) => list.map(([v, label]) => `<button type="button" data-f="${key}" data-v="${esc(v)}" aria-pressed="${String(finder[key]) === String(v)}">${esc(label)}</button>`).join('');
+    const match = (h) => (finder.type === 'all' || (finder.type === 'flat') === !!h.b)
+      && (!finder.avail || h.home.status === 'available')
+      && (h.home.price == null || h.home.price <= finder.max)
+      && (finder.view === 'any' || h.home.view === finder.view)
+      && (finder.beds === 'any' || String(h.home.beds) === String(finder.beds));
+    const draw = () => {
+      const found = homes.filter(match).sort((a, b) => (a.home.price ?? Infinity) - (b.home.price ?? Infinity));
+      state.find = new Set(found.map((h) => h.home));
+      paintStatus();
+      const list = found.slice(0, 40).map((h, i) => {
+        const x = h.home;
+        const name = h.b ? `Home ${x.num}` : `Villa ${x.id}`;
+        const where = h.b ? [h.b.label, floorName(x.floor), x.view].filter(Boolean).join(' · ') : [x.street, x.beds != null ? `${x.beds} bedrooms` : '', x.view].filter(Boolean).join(' · ');
+        return `<li><button type="button" data-i="${i}"><span class="fl"><b>${esc(name)}</b><small>${esc(where)}</small></span><span class="fp">${esc(priceOf(x))}</span></button></li>`;
+      }).join('');
+      body.querySelector('.fcount').textContent = found.length ? `${found.length} home${found.length === 1 ? '' : 's'} match` : 'No homes match. Try a higher budget.';
+      body.querySelector('.flist').innerHTML = list + (found.length > 40 ? '<li class="note">Showing the 40 lowest prices.</li>' : '');
+      body.querySelectorAll('.flist [data-i]').forEach((el) => el.addEventListener('click', () => {
+        const h = found[Number(el.dataset.i)];
+        if (h.b) selectUnit(h.b, h.home.id); else selectVilla(h.home.id);
+      }));
+      const mv = body.querySelector('#fMaxV');
+      if (mv) mv.textContent = finder.max >= hi ? 'Any' : `Up to ${money(finder.max)}`;
+    };
+    body.innerHTML = `
+      <header class="p-head">
+        ${backBtn('home', 'Compound')}
+        <h1>Find a home</h1>
+        <p class="p-sub">Matching homes light up green on the map.</p>
+      </header>
+      ${world.villas.length && world.buildings.length ? `<div class="fgrp"><span>Type</span><div class="chips">${chips('type', [['all', 'All'], ['flat', 'Apartments'], ['villa', 'Villas']])}</div></div>` : ''}
+      ${hi > lo ? `<div class="fgrp"><span>Budget <b id="fMaxV"></b></span><input type="range" id="fMax" min="${lo}" max="${hi}" step="${stepP}" value="${finder.max}" aria-label="Highest price"></div>` : ''}
+      ${views.length > 1 ? `<div class="fgrp"><span>View</span><div class="chips">${chips('view', [['any', 'Any'], ...views.map((v) => [v, v])])}</div></div>` : ''}
+      ${beds.length > 1 ? `<div class="fgrp"><span>Bedrooms</span><div class="chips">${chips('beds', [['any', 'Any'], ...beds.map((n) => [n, String(n)])])}</div></div>` : ''}
+      <label class="fcheck"><input type="checkbox" id="fAvail"${finder.avail ? ' checked' : ''}> Available homes only</label>
+      <p class="fcount" aria-live="polite"></p>
+      <ul class="flist"></ul>`;
+    body.querySelector('[data-act="home"]').addEventListener('click', () => goHome());
+    body.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('click', () => {
+      finder[el.dataset.f] = el.dataset.v;
+      body.querySelectorAll(`[data-f="${el.dataset.f}"]`).forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+      draw();
+    }));
+    body.querySelector('#fMax')?.addEventListener('input', (e) => { finder.max = Number(e.target.value); draw(); });
+    body.querySelector('#fAvail').addEventListener('change', (e) => { finder.avail = e.target.checked; draw(); });
+    draw();
+    showPanel();
+    body.scrollTop = 0;
+    if (mode === 'aerial' && !tween) homeView();
   }
 
   /* ── villas: a row, and one villa ──────────────────────────────────── */
@@ -487,6 +562,7 @@ async function main() {
       <div class="u-actions">
         <button class="btn primary" type="button" data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>See every floor in 3D</button>
       </div>
+      ${enquiry(`villa ${v.id}`)}
       <p class="note">Sample data. Every villa here uses the same three-floor plan; some are built mirrored.</p>`;
     body.querySelector('[data-act="row"]').addEventListener('click', () => selectRow(v.row, { fly: false }));
     body.querySelectorAll('[data-vf]').forEach((el) => el.addEventListener('click', () => { state.vfloor = Number(el.dataset.vf); updateHighlights(); renderVilla(v); body.querySelector(`[data-vf="${state.vfloor}"]`)?.focus(); }));
@@ -557,12 +633,14 @@ async function main() {
       ])}</div>
       ${t?.image ? `<button class="plan" type="button" data-act="plan" aria-label="Open the floor plan larger">${planImg(t, `Floor plan of home ${u.num}`)}<span class="plan-zoom">Tap to enlarge</span></button>` : '<p class="hint-row">The floor plan is coming soon.</p>'}
       <div class="u-actions">
+        <button class="btn" type="button" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>See the view from this home</button>
         ${t?.tour ? `<button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>` : ''}
       </div>
       ${enquiry(`home ${u.num} in ${b.label}`)}`;
     body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
     body.querySelector('[data-act="plan"]')?.addEventListener('click', () => openImagePlan(`Home ${u.num}`, [b.label, floorName(u.floor), m2(u.area)].filter(Boolean).join(' · '), t));
     body.querySelector('[data-act="tour"]')?.addEventListener('click', () => openTourSheet(`Home ${u.num} · 3D walkthrough`, `${b.label} · ${floorName(u.floor)}`, tourUrl(t.tour)));
+    body.querySelector('[data-act="view"]').addEventListener('click', () => viewFromHome(b, u));
   }
   function renderUnit(b, u) {
     if (!SAMPLE) return renderRealUnit(b, u);
@@ -583,12 +661,15 @@ async function main() {
       </div>
       <button class="plan" type="button" data-act="plan" aria-label="Open the floor plan larger">${plan}<span class="plan-zoom">Tap to enlarge</span></button>
       <div class="u-actions">
+        <button class="btn" type="button" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>See the view from this home</button>
         <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>
       </div>
+      ${enquiry(`home ${u.num} in Building ${b.id}`)}
       <p class="note">Sample data. In this demo every home uses the same sample plan.</p>`;
     body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
     body.querySelector('[data-act="tour"]').addEventListener('click', () => openTour(b, u));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openPlan(b, u, plan));
+    body.querySelector('[data-act="view"]').addEventListener('click', () => viewFromHome(b, u));
   }
 
   function showPanel() { panel.classList.add('open'); }
@@ -624,6 +705,49 @@ async function main() {
     body.scrollTop = 0;
     if (fly && mode === 'aerial') viewUnit(b, u);
   }
+
+  /* ── the view from a home ──────────────────────────────────────────── */
+  const viewBar = $('#viewBar');
+  function viewFromHome(b, u) {
+    if (mode === 'street') return exitStreet(() => viewFromHome(b, u));
+    const box = unitBox(b, u);
+    // The home's outward side, turned with its building.
+    const c = Math.cos(b.a || 0), s = Math.sin(b.a || 0);
+    const lx = u.nx || 0, lz = u.nz || 0;
+    const n = new THREE.Vector3(lx * c - lz * s, 0, lx * s + lz * c);
+    if (n.lengthSq() < 1e-6) n.set(0, 0, 1);
+    n.normalize();
+    // From the home's middle to its outside face along n (corner homes look out diagonally).
+    const ln = new THREE.Vector2(lx, lz).normalize();
+    const half = Math.min(Math.abs(ln.x) > 1e-3 ? box.sx / 2 / Math.abs(ln.x) : Infinity, Math.abs(ln.y) > 1e-3 ? box.sz / 2 / Math.abs(ln.y) : Infinity);
+    const eye = new THREE.Vector3(box.x, box.y - box.sy / 2 + 1.65, box.z).addScaledVector(n, (Number.isFinite(half) ? half : 6) + 1.8);
+    const look = new THREE.PerspectiveCamera(); // a camera's lookAt faces -Z, like the real one
+    look.position.copy(eye);
+    look.lookAt(eye.clone().addScaledVector(n, 20).add(new THREE.Vector3(0, -2.2, 0)));
+    const back = { pos: camera.position.clone(), target: controls.target.clone() };
+    tip.hidden = true;
+    ['unit', 'floor', 'building', 'uhover', 'hover'].forEach((k) => world.highlight(k, null));
+    flyToPose(eye, look.quaternion, 2.2, () => {
+      viewing = { b, u, back, euler: new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ') };
+      viewing.yaw0 = viewing.euler.y;
+      $('#viewTitle').textContent = `The view from Home ${u.num} · ${floorName(u.floor)}`;
+      viewBar.hidden = false;
+      document.body.classList.add('viewing');
+      if (innerWidth <= 860) panel.classList.remove('open');
+      $('#viewBack').focus();
+    });
+  }
+  function leaveView() {
+    if (!viewing) return;
+    const { back, b, u } = viewing;
+    viewing = null;
+    viewBar.hidden = true;
+    document.body.classList.remove('viewing');
+    updateHighlights();
+    flyTo(back.pos, back.target, 1.8);
+    if (state.unit !== u.id) selectUnit(b, u.id, { fly: false });
+  }
+  $('#viewBack').addEventListener('click', leaveView);
 
   /* ── floor plan and 3D tour overlays ────────────────────────────────── */
   const sheet = $('#sheet'), sheetBody = $('#sheetBody');
@@ -778,7 +902,7 @@ async function main() {
       v3.set(b.x, b.y, b.z);
       const dist = camera.position.distanceTo(v3);
       v3.project(camera);
-      const show = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 && (mode === 'aerial' || dist < 130) && !(tween && tween.kind === 'pose');
+      const show = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 && (mode === 'aerial' || dist < 130) && !(tween && tween.kind === 'pose') && !viewing;
       el.style.visibility = show ? 'visible' : 'hidden';
       if (show) {
         el.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -100%)`;
@@ -791,10 +915,10 @@ async function main() {
      Every home as a coloured block on its building: green available, gold reserved, grey sold.
      Shown for the building or villa street being looked at, or for the whole compound with the
      "Availability" button. */
-  const SCOL = { available: 0x2fae74, reserved: 0xe2a33c, sold: 0x6b716d };
+  const SCOL = { available: 0x3f9a72, reserved: 0xd9a24a, sold: 0x8a8f8b };
   const homesAll = [...world.buildings.flatMap((b) => b.units.map((u) => ({ b, u }))), ...world.villas.map((v) => ({ v }))];
   const stMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), Math.max(1, homesAll.length));
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false }), Math.max(1, homesAll.length));
   stMesh.renderOrder = 4; stMesh.frustumCulled = false;
   scene.add(stMesh);
   let showAll = false;
@@ -803,7 +927,7 @@ async function main() {
     homesAll.forEach((h, i) => {
       const home = h.u || h.v;
       stMesh.setColorAt(i, stC.setHex(SCOL[home.status] || SCOL.available));
-      const on = showAll || (h.b ? h.b.id === state.building : h.v.row === state.row && !state.building);
+      const on = state.find ? state.find.has(home) : showAll || (h.b ? h.b.id === state.building : h.v.row === state.row && !state.building);
       if (!on) { stMesh.setMatrixAt(i, stM.makeScale(0, 0, 0)); return; }
       const box = h.b ? unitBox(h.b, h.u) : villaBox(h.v);
       // A little smaller than the home, so the hover and selection outlines stay readable.
@@ -911,12 +1035,23 @@ async function main() {
   let down = null;
   canvas.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, lx: e.clientX, ly: e.clientY };
+    if (viewing) canvas.setPointerCapture(e.pointerId);
     if (mode === 'street' && e.pointerType !== 'mouse' || (mode === 'street' && e.button === 0)) {
       canvas.setPointerCapture(e.pointerId);
     }
     stopAutoRotate();
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (viewing) {
+      if (down && down.id === e.pointerId) {
+        const eu = viewing.euler;
+        eu.y = THREE.MathUtils.clamp(eu.y + (e.clientX - down.lx) * 0.0035, viewing.yaw0 - 1.7, viewing.yaw0 + 1.7);
+        eu.x = THREE.MathUtils.clamp(eu.x + (e.clientY - down.ly) * 0.003, -0.8, 0.45);
+        camera.quaternion.setFromEuler(eu);
+        down.lx = e.clientX; down.ly = e.clientY;
+      }
+      return;
+    }
     if (mode === 'street' && down && down.id === e.pointerId) {
       walker.yaw -= (e.clientX - down.lx) * 0.0042;
       walker.pitch = THREE.MathUtils.clamp(walker.pitch - (e.clientY - down.ly) * 0.0035, -1.15, 1.15);
@@ -942,7 +1077,7 @@ async function main() {
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     const quick = performance.now() - down.t < 450;
     down = null;
-    if (moved > 7 || !quick || e.type === 'pointercancel') return;
+    if (viewing || moved > 7 || !quick || e.type === 'pointercancel') return;
     const p = pick(e);
     tip.hidden = true;
     const home = homeUnder(p);
@@ -1039,6 +1174,7 @@ async function main() {
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!sheet.hidden) return closeSheet();
+      if (viewing) return leaveView();
       if (state.villa) return selectRow(state.row, { fly: false });
       if (state.row) return goHome();
       if (state.unit) return selectBuilding(state.building, { keepFloor: true });
@@ -1276,9 +1412,15 @@ async function main() {
     time += dt;
     stepTween(dt);
     if (mode === 'street' && !tween) { stepWalker(dt); drawMini(); }
-    else if (!tween) { stepAerialKeys(dt); stepViewAnim(dt); controls.update(dt); }
+    else if (!tween && !viewing) { stepAerialKeys(dt); stepViewAnim(dt); controls.update(dt); }
     if (marker.visible) { marker.userData.t += dt; marker.material.opacity = 0.55 + Math.sin(marker.userData.t * 5) * 0.35; }
-    stMesh.visible = mode === 'aerial' || showAll;
+    stMesh.visible = (mode === 'aerial' || showAll) && !viewing;
+    // Depth precision: keep the near plane as far out as the view allows. From the air nothing is
+    // within metres of the camera, and a near plane of 0.3 m there makes trims, frames and road
+    // markings a few centimetres apart flicker. At eye level (street, a home's view) it stays close.
+    const close = mode === 'street' || viewing || (tween && tween.kind === 'pose');
+    const wantNear = close ? 0.3 : THREE.MathUtils.clamp(Math.min(camera.position.y, camera.position.distanceTo(controls.target)) * 0.06, 0.3, 8);
+    if (Math.abs(camera.near - wantNear) > camera.near * 0.12) { camera.near = wantNear; camera.updateProjectionMatrix(); }
     world.update(dt, time);
     composer.render(dt);
     placePins();

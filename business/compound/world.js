@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=16';
-import * as S from './site.js?v=16';
-import { VILLA_FLOORS } from './villa-plan.js?v=16';
+import * as T from './tex.js?v=17';
+import * as S from './site.js?v=17';
+import { VILLA_FLOORS } from './villa-plan.js?v=17';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -149,7 +149,7 @@ function makeMaterials(q) {
 /* ── the ground ───────────────────────────────────────────────────────── */
 
 const SURFACE = {
-  sand: '#d6c19c', grass: '#6b8a45', gravel: '#c7baa2', paving: '#cdbea2', curb: '#d6d3cb',
+  sand: '#d6c19c', grass: '#64824a', gravel: '#c7baa2', paving: '#cdbea2', curb: '#d6d3cb',
   asphalt: '#46484b', poolTile: '#3f8fa0', rubber: '#b0553c', rubber2: '#3d7a66', court: '#2c6a9c', courtOut: '#37794c',
 };
 const MASK = {
@@ -302,7 +302,7 @@ function makeGround(q, M, trees, detail, maskCanvas) {
   const desert = new THREE.Mesh(og, omat);
   desert.receiveShadow = true;
   // The highway carries on past the painted ground.
-  const hmat = new THREE.MeshStandardMaterial({ color: SURFACE.asphalt, roughness: 0.9 });
+  const hmat = new THREE.MeshStandardMaterial({ color: SURFACE.asphalt, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   detailShader(hmat, { detail, ground: false });
   for (const s of S.CUSTOM ? [] : [-1, 1]) {
     const hg = new THREE.PlaneGeometry(2000, 18.5); hg.rotateX(-Math.PI / 2);
@@ -1298,6 +1298,167 @@ function customLanes() {
   return lanes;
 }
 
+/* ── the district round the compound ──────────────────────────────────
+   A new-city district so the compound sits in a place, not an empty desert: a grid of roads,
+   neighbouring compounds of mid-rise blocks and villas with their gardens, empty plots, and a far
+   skyline that the haze softens. Cheap: a few instanced meshes, no shadows; the windows are drawn
+   by the shader from the world position, so every block gets floors and windows at its own size. */
+function addSurroundings(scene, M, detail) {
+  const rand = T.rng(4242);
+  const G = S.GROUND;
+  const cx = (G.x0 + G.x1) / 2, cz = (G.z0 + G.z1) / 2;
+  const KEEP = { x0: G.x0 - 2, x1: G.x1 + 2, z0: G.z0 - 2, z1: G.z1 + 2 };
+  // The sample's highway (z = 200) is one of the grid's roads.
+  const HWY = S.CUSTOM ? null : 200;
+  const BLOCK = 230, ROAD = 22, REACH = 1500;
+  const step = BLOCK + ROAD;
+  const near = (x0, x1, z0, z1, pad = 0) => x1 > KEEP.x0 - pad && x0 < KEEP.x1 + pad && z1 > KEEP.z0 - pad && z0 < KEEP.z1 + pad;
+  const grp = new THREE.Group();
+  grp.name = 'district';
+
+  // Roads: grid lines, cut where the compound is.
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x4d4f51, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  detailShader(roadMat, { detail, ground: false });
+  const strips = [];
+  const ox = KEEP.x1 + ROAD / 2 + 2, oz = HWY != null ? HWY : KEEP.z1 + ROAD / 2 + 2;
+  const lines = (o, lo, hi) => { const a = []; for (let v = o - Math.ceil((o - lo) / step) * step; v <= hi; v += step) a.push(v); return a; };
+  for (const x of lines(ox, cx - REACH, cx + REACH)) {
+    if (x > KEEP.x0 - ROAD && x < KEEP.x1 + ROAD) { strips.push([x, cz - REACH, x, KEEP.z0 - 4], [x, KEEP.z1 + 4, x, cz + REACH]); }
+    else strips.push([x, cz - REACH, x, cz + REACH]);
+  }
+  for (const z of lines(oz, cz - REACH, cz + REACH)) {
+    if (HWY != null && Math.abs(z - HWY) < 1) continue; // the highway is drawn already
+    if (z > KEEP.z0 - ROAD && z < KEEP.z1 + ROAD) { strips.push([cx - REACH, z, KEEP.x0 - 4, z], [KEEP.x1 + 4, z, cx + REACH, z]); }
+    else strips.push([cx - REACH, z, cx + REACH, z]);
+  }
+  for (const [x0, z0, x1, z1] of strips) {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 5) continue;
+    const g = new THREE.PlaneGeometry(x0 === x1 ? ROAD : len, x0 === x1 ? len : ROAD);
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, roadMat);
+    m.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2);
+    m.receiveShadow = true;
+    grp.add(m);
+  }
+
+  // Blocks between the roads.
+  const blocks = [];
+  for (const x of lines(ox, cx - REACH, cx + REACH)) {
+    for (const z of lines(oz, cz - REACH, cz + REACH)) {
+      const bx0 = x + ROAD / 2 + 6, bx1 = x + step - ROAD / 2 - 6, bz0 = z + ROAD / 2 + 6, bz1 = z + step - ROAD / 2 - 6;
+      if (near(bx0, bx1, bz0, bz1)) continue;
+      const d = Math.hypot((bx0 + bx1) / 2 - cx, (bz0 + bz1) / 2 - cz);
+      if (d > REACH) continue;
+      const r = rand();
+      blocks.push({ x0: bx0, x1: bx1, z0: bz0, z1: bz1, kind: r < 0.5 ? 'flats' : r < 0.8 ? 'villas' : 'empty' });
+    }
+  }
+
+  const boxes = [], trees = [], lawns = [];
+  const beige = [0xe9dcc4, 0xe2d3b8, 0xd9c7a8, 0xefe6d6, 0xd4c3a6, 0xc9b79a];
+  for (const b of blocks) {
+    const w = b.x1 - b.x0, d = b.z1 - b.z0;
+    if (b.kind === 'empty') continue;
+    lawns.push(b);
+    if (b.kind === 'flats') {
+      // Rows of mid-rise blocks round a green middle.
+      const n = 3 + Math.floor(rand() * 2), floors = 5 + Math.floor(rand() * 6), col = beige[Math.floor(rand() * beige.length)];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (rand() < 0.12) continue;
+          const bw = 26 + rand() * 16, bd = 15 + rand() * 6;
+          const px = b.x0 + (w * (i + 0.5)) / n + (rand() - 0.5) * 10, pz = b.z0 + (d * (j + 0.5)) / n + (rand() - 0.5) * 10;
+          boxes.push({ x: px, z: pz, w: bw, d: bd, h: (floors + Math.floor(rand() * 3) - 1) * 3.2 + 1.2, c: col, rot: rand() < 0.5 ? 0 : Math.PI / 2 });
+        }
+      }
+      for (let k = 0; k < 40; k++) trees.push({ x: b.x0 + 8 + rand() * (w - 16), z: b.z0 + 8 + rand() * (d - 16), s: 3 + rand() * 3 });
+    } else {
+      // Streets of two-storey villas.
+      const rows = 4, per = 9, col = beige[Math.floor(rand() * beige.length)];
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < per; j++) {
+          const px = b.x0 + (w * (j + 0.5)) / per, pz = b.z0 + (d * (i + 0.5)) / rows + (i % 2 ? -6 : 6);
+          boxes.push({ x: px, z: pz, w: 13 + rand() * 3, d: 12 + rand() * 3, h: 7.6 + (rand() < 0.4 ? 3 : 0), c: rand() < 0.2 ? 0xf2eee6 : col, rot: 0, villa: true });
+          if (rand() < 0.7) trees.push({ x: px + (rand() - 0.5) * 12, z: pz + (i % 2 ? 9 : -9), s: 2.5 + rand() * 2 });
+        }
+      }
+    }
+  }
+
+  // Far skyline: towers and blocks well beyond the district, softened by the haze.
+  for (let i = 0; i < 160; i++) {
+    const a = rand() * Math.PI * 2, d = REACH + 250 + rand() * 900;
+    const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const tall = rand() < 0.25;
+    boxes.push({ x, z, w: 24 + rand() * 30, d: 20 + rand() * 26, h: tall ? 45 + rand() * 90 : 12 + rand() * 24, c: beige[Math.floor(rand() * beige.length)], rot: rand() * Math.PI });
+  }
+
+  // Green or paved plot ground for the built blocks.
+  const lawnMat = new THREE.MeshStandardMaterial({ color: 0x7d8a5a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  detailShader(lawnMat, { detail, ground: false });
+  const lawnMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lawnMat, Math.max(1, lawns.length));
+  const mm = new THREE.Matrix4(), mq = new THREE.Quaternion(), mp = new THREE.Vector3(), ms = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+  lawns.forEach((b, i) => {
+    lawnMesh.setMatrixAt(i, mm.compose(mp.set((b.x0 + b.x1) / 2, 0.02, (b.z0 + b.z1) / 2), mq.identity(), ms.set(b.x1 - b.x0, 1, b.z1 - b.z0)));
+    lawnMesh.setColorAt(i, col.set(b.kind === 'villas' ? 0x9c9a78 : 0x86926a));
+  });
+  lawnMesh.receiveShadow = true;
+  grp.add(lawnMesh);
+
+  // Buildings: one instanced box; floors, windows and roofs come from the shader.
+  const night = { value: 0 };
+  const bmat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  bmat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = night;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp4 = modelMatrix * instanceMatrix * vec4(transformed, 1.0); vWP = wp4.xyz;\nvWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying vec3 vWP;\nvarying vec3 vWN;\nfloat hh(vec2 p){return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);}')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float side = 1.0 - step(0.6, abs(vWN.y));
+        float u = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x;
+        vec2 g = vec2(u / 3.4, (vWP.y - 1.0) / 3.2);
+        vec2 cell = floor(g), f = fract(g);
+        // Soft edges a pixel wide, and an even average once a window is smaller than a few pixels:
+        // hard window edges shimmer as the camera moves.
+        vec2 w = max(fwidth(g), vec2(1e-4));
+        vec2 inX = smoothstep(vec2(0.22, 0.28) - w, vec2(0.22, 0.28) + w, vec2(f.x, f.y)) - smoothstep(vec2(0.78, 0.82) - w, vec2(0.78, 0.82) + w, vec2(f.x, f.y));
+        float far = smoothstep(0.12, 0.35, max(w.x, w.y));
+        float win = side * step(1.0, vWP.y) * mix(inX.x * inX.y, 0.3, far);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.23, 0.26), win * 0.85);
+        diffuseColor.rgb *= mix(1.0, 0.86, side * (1.0 - far) * (1.0 - smoothstep(0.06 - w.y, 0.06 + w.y, f.y)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.82, 1.0 - side);
+        diffuseColor.rgb *= mix(1.0, 0.5, uNight);
+        float lit = win * step(0.74, hh(cell + floor(vWP.xz / 40.0))) * uNight;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * lit * 0.9;');
+  };
+  const bmesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), bmat, boxes.length);
+  boxes.forEach((b, i) => {
+    mq.setFromAxisAngle(up, b.rot);
+    bmesh.setMatrixAt(i, mm.compose(mp.set(b.x, 0, b.z), mq, ms.set(b.w, b.h, b.d)));
+    bmesh.setColorAt(i, col.setHex(b.c));
+  });
+  bmesh.receiveShadow = true;
+  grp.add(bmesh);
+
+  // Tree crowns: low round blobs.
+  const tgeo = new THREE.IcosahedronGeometry(1, 1);
+  tgeo.scale(1, 0.85, 1).translate(0, 1.35, 0);
+  const tmat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
+  const tmesh = new THREE.InstancedMesh(tgeo, tmat, Math.max(1, trees.length));
+  const greens = [0x4f6b38, 0x5a7640, 0x46603a, 0x637b46];
+  trees.forEach((t, i) => {
+    tmesh.setMatrixAt(i, mm.compose(mp.set(t.x, 0, t.z), mq.identity(), ms.setScalar(t.s)));
+    tmesh.setColorAt(i, col.setHex(greens[i % greens.length]));
+  });
+  grp.add(tmesh);
+
+  scene.add(grp);
+  return { setNight: (n) => { night.value = n; } };
+}
+
 export async function buildWorld(renderer, q, progress = () => {}) {
   // A big compound gets fewer ground pixels per metre so the ground picture stays within memory.
   {
@@ -1332,6 +1493,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   await tick();
   const { ground, desert, color: groundCanvas } = makeGround(q, M, [...plan.broad, ...plan.palms], detail, maskOnly);
   scene.add(ground, desert);
+  const district = addSurroundings(scene, M, detail);
 
   progress('Raising the buildings…', 0.45);
   await tick();
@@ -1542,6 +1704,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     for (const [k, m] of Object.entries(M)) if (k.endsWith('glassLit')) m.emissiveIntensity = p.night * 1.5;
     M.lampHead.emissiveIntensity = p.night > 0.5 ? 6 : p.night * 6;
     M.water.emissiveIntensity = p.night * 1.2;
+    district.setNight(p.night);
     glows.visible = p.night > 0.3;
     M.glow.opacity = p.night > 0.5 ? 0.55 : 0.25;
     fitShadow();
