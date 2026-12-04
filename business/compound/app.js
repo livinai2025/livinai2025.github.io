@@ -156,10 +156,10 @@ async function main() {
   controls.rotateSpeed = 0.5;
   controls.panSpeed = 1;
   controls.zoomSpeed = 1.2;
-  // One mouse button does it all (handled below, in dragMove): drag left/right turns, drag up/down
-  // moves forward and back, Shift-drag slides. The wheel zooms towards the mouse, double-click flies
+  // Left-drag moves over the map any way (handled below, in dragMove); Shift-drag or right-drag
+  // turns and tilts. The wheel zooms towards the mouse, double-click flies
   // there, the compass tilts. Right-drag still slides the map. On touch: one finger moves, two pinch and turn.
-  controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+  controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   // Where the compound is and how big: the sample's numbers, or the drawn wall.
   const WL = S.WALL, size = Math.max(WL.x1 - WL.x0, WL.z1 - WL.z0);
@@ -1097,19 +1097,14 @@ async function main() {
       let dx = e.clientX - down.lx, dy = e.clientY - down.ly;
       down.lx = e.clientX; down.ly = e.clientY;
       showTip(e, null);
-      // Each drag does one thing: decided by its first few pixels, up/down moves, sideways turns
-      // (so a slightly slanted forward drag never turns the view). Shift-drag slides freely.
-      const slide = e.shiftKey || e.ctrlKey;
-      if (!slide) {
-        if (!down.axis) {
-          const tx = e.clientX - down.x, ty = e.clientY - down.y;
-          if (Math.hypot(tx, ty) < 10) return;
-          down.axis = Math.abs(ty) >= Math.abs(tx) * 0.7 ? 'move' : 'turn';
-          dx = tx; dy = ty;
-        }
-        if (down.axis === 'move') dx = 0; else dy = 0;
-      }
-      if (!tween && (dx || dy)) dragMove(dx, dy, slide);
+      // Drag moves over the map in any direction (forward, back, sideways); it never turns.
+      // Shift-drag (or right-drag, or the compass) turns and tilts.
+      if (tween || !(dx || dy)) return;
+      if (e.shiftKey || e.ctrlKey) {
+        const h = canvas.clientHeight || 800;
+        orbit((-dx / h) * Math.PI * 1.2, (-dy / h) * 2, 1);
+        controls.dispatchEvent({ type: 'change' });
+      } else dragMove(dx, dy, true);
       return;
     }
     if (e.pointerType === 'mouse' && !down && !tween) {
@@ -1510,7 +1505,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag left or right to turn · Drag up or down to go forward and back · Scroll to zoom · Double-click to fly there · Shift-drag to slide', 8000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to move any way · Shift-drag, right-drag or drag the compass to turn · Scroll to zoom · Double-click to fly there', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();
