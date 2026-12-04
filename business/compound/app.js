@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=18';
-import * as S from './site.js?v=18';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=18';
-import { planSVG, totalArea } from './plan.js?v=18';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=18';
+import { buildWorld } from './world.js?v=19';
+import * as S from './site.js?v=19';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=19';
+import { planSVG, totalArea } from './plan.js?v=19';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=19';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,12 +153,13 @@ async function main() {
   controls.minPolarAngle = THREE.MathUtils.degToRad(4);
   controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
   controls.zoomToCursor = true;
-  controls.rotateSpeed = 0.6;
+  controls.rotateSpeed = 0.5;
   controls.panSpeed = 1;
   controls.zoomSpeed = 1.2;
-  // Like a map: drag moves over the ground (grab it and pull), right-drag or Ctrl/Shift-drag turns
-  // and tilts, the wheel zooms where the mouse points. On touch: one finger moves, two pinch and turn.
-  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
+  // One mouse button does it all: drag turns the view any way and tilts it, the wheel zooms towards
+  // where the mouse points (so it also travels), double-click flies there. Right-drag, or Shift/Ctrl
+  // with a drag, still slides the map. On touch: one finger moves, two pinch and turn.
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   // Where the compound is and how big: the sample's numbers, or the drawn wall.
   const WL = S.WALL, size = Math.max(WL.x1 - WL.x0, WL.z1 - WL.z0);
@@ -1476,7 +1477,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to move · Right-drag or drag the compass to turn · Scroll to zoom · Double-click to zoom in there', 8000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to turn and tilt · Scroll to zoom where you point · Double-click to fly there · Right-drag or Shift-drag to slide', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();
