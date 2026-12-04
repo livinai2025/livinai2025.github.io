@@ -5,11 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=17';
-import * as S from './site.js?v=17';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=17';
-import { planSVG, totalArea } from './plan.js?v=17';
-import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=17';
+import { buildWorld } from './world.js?v=18';
+import * as S from './site.js?v=18';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=18';
+import { planSVG, totalArea } from './plan.js?v=18';
+import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=18';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -895,20 +895,54 @@ async function main() {
     pins.set(it.key, el);
   }
   const v3 = new THREE.Vector3();
+  /*
+   * Labels never sit on top of each other: they used to overlap and swap in front of one another
+   * every frame as the camera moved, which flickered. Now the chosen and nearest labels go first;
+   * a label that would overlap one already placed shows only its number, and if even that would
+   * overlap it fades out. A little slack (hysteresis) keeps a label from blinking at the edge, and
+   * the stacking order only follows that ranking, so nothing swaps while the camera moves.
+   */
+  const pinState = new Map(); // key -> 'full' | 'compact' | 'hid'
+  const pinW = new Map();
+  const placed = [];
+  const overlaps = (r, slack) => placed.some((q) => r.x0 < q.x1 + slack && r.x1 > q.x0 - slack && r.y0 < q.y1 + slack && r.y1 > q.y0 - slack);
   function placePins() {
     const w = host.clientWidth, h = host.clientHeight;
+    const list = [];
     for (const b of pinItems) {
       const el = pins.get(b.key);
       v3.set(b.x, b.y, b.z);
       const dist = camera.position.distanceTo(v3);
       v3.project(camera);
       const show = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 && (mode === 'aerial' || dist < 130) && !(tween && tween.kind === 'pose') && !viewing;
-      el.style.visibility = show ? 'visible' : 'hidden';
-      if (show) {
-        el.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -100%)`;
-        el.style.zIndex = String(1000 - Math.round(dist));
-      }
+      if (!show) { el.style.visibility = 'hidden'; continue; }
+      const on = el.classList.contains('on') || el.classList.contains('hover');
+      list.push({ b, el, dist, on, x: Math.round(((v3.x + 1) / 2) * w), y: Math.round(((1 - v3.y) / 2) * h) });
     }
+    list.sort((a, b) => (b.on - a.on) || (a.dist - b.dist));
+    placed.length = 0;
+    list.forEach((p, i) => {
+      const { el } = p;
+      if (!pinW.has(p.b.key)) { el.classList.remove('compact'); pinW.set(p.b.key, el.offsetWidth || 120); }
+      const was = pinState.get(p.b.key) || 'full';
+      const rect = (wd) => ({ x0: p.x - wd / 2, x1: p.x + wd / 2, y0: p.y - 38, y1: p.y });
+      const full = rect(pinW.get(p.b.key)), small = rect(32);
+      // Staying as it is needs less room than changing (no blinking at the edge).
+      const slack = (state) => (was === state ? 2 : 10);
+      let next;
+      if (p.on || !overlaps(full, slack('full'))) next = 'full';
+      else if (!overlaps(small, slack('compact'))) next = 'compact';
+      else next = 'hid';
+      if (next !== 'hid') placed.push(next === 'full' ? full : small);
+      if (next !== was) {
+        pinState.set(p.b.key, next);
+        el.classList.toggle('compact', next === 'compact');
+        el.classList.toggle('hid', next === 'hid');
+      }
+      el.style.visibility = 'visible';
+      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+      el.style.zIndex = String(100 - i);
+    });
   }
 
   /* ── availability in 3D ──────────────────────────────────────────────
@@ -1358,6 +1392,48 @@ async function main() {
     } else if (act === 'home') { stopAutoRotate(); goHome(); homeView(); }
   }));
   renderer.domElement.addEventListener('wheel', () => stopAutoRotate(), { passive: true });
+
+  /* Compass: shows where north is; click to face north, drag it to turn (left/right) and tilt (up/down). */
+  const compass = $('#compass'), needle = compass.querySelector('svg');
+  let cDrag = null;
+  compass.addEventListener('pointerdown', (e) => {
+    if (mode !== 'aerial' || viewing) return;
+    cDrag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY };
+    compass.setPointerCapture(e.pointerId);
+    stopAutoRotate(); takeOver();
+  });
+  compass.addEventListener('pointermove', (e) => {
+    if (!cDrag) return;
+    orbit(-(e.clientX - cDrag.lx) * 0.012, -(e.clientY - cDrag.ly) * 0.008, 1);
+    controls.dispatchEvent({ type: 'change' });
+    cDrag.lx = e.clientX; cDrag.ly = e.clientY;
+  });
+  compass.addEventListener('pointerup', (e) => {
+    if (!cDrag) return;
+    const moved = Math.hypot(e.clientX - cDrag.x, e.clientY - cDrag.y);
+    cDrag = null;
+    if (moved > 4) return;
+    sph.setFromVector3(offset.copy(camera.position).sub(controls.target));
+    let d = -sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+    animateOrbit(d, 0, 1, 0.7);
+  });
+  compass.addEventListener('pointercancel', () => { cDrag = null; });
+  function turnNeedle() {
+    sph.setFromVector3(offset.copy(camera.position).sub(controls.target));
+    needle.style.transform = `rotate(${(sph.theta * 180) / Math.PI}deg)`;
+  }
+
+  /* Double-click (or double-tap) the ground to fly in closer there. */
+  renderer.domElement.addEventListener('dblclick', (e) => {
+    if (mode !== 'aerial' || viewing || tween) return;
+    const p = pick(e);
+    if (p.building || p.villa || !p.ground) return;
+    stopAutoRotate();
+    const t = new THREE.Vector3(THREE.MathUtils.clamp(p.ground.x, BOUND.x0, BOUND.x1), 0, THREE.MathUtils.clamp(p.ground.z, BOUND.z0, BOUND.z1));
+    const off = camera.position.clone().sub(controls.target);
+    const dist = Math.max(controls.minDistance * 1.6, off.length() * 0.45);
+    flyTo(t.clone().add(off.setLength(dist)), t, 0.9);
+  });
   function showHint(text, ms = 6500) {
     const h = $('#hint');
     h.textContent = text;
@@ -1400,7 +1476,7 @@ async function main() {
   };
   camera.lookAt(controls.target);
   if (!fromHash()) intro();
-  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers to turn · Tap a building or villa' : 'Drag to move · Right-drag to turn and tilt · Scroll to zoom and fly forward · W A S D to move, Q E to turn', 8000); }, 3600);
+  setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag to move · Right-drag or drag the compass to turn · Scroll to zoom · Double-click to zoom in there', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
   const clock = new THREE.Clock();
@@ -1424,6 +1500,7 @@ async function main() {
     world.update(dt, time);
     composer.render(dt);
     placePins();
+    if (mode === 'aerial') turnNeedle();
   }
   frame();
 

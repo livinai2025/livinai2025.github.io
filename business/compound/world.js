@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import * as T from './tex.js?v=17';
-import * as S from './site.js?v=17';
-import { VILLA_FLOORS } from './villa-plan.js?v=17';
+import * as T from './tex.js?v=18';
+import * as S from './site.js?v=18';
+import { VILLA_FLOORS } from './villa-plan.js?v=18';
 
 const FH = S.FLOOR_H;
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -1820,6 +1820,14 @@ export async function buildWorld(renderer, q, progress = () => {}) {
 
   setTime('day');
   progress('Ready', 1);
+
+  // See-through things (water, glass rails, nets, lamp glows) get a fixed drawing order. Sorted by
+  // distance instead, these big merged meshes swap places as the camera moves and flicker.
+  scene.traverse((o) => {
+    const m = o.material;
+    if (!o.isMesh || !m || Array.isArray(m) || !m.transparent || o.renderOrder) return;
+    o.renderOrder = m === M.water ? 1 : m === M.glow ? 3 : 2;
+  });
 
   const dummy = new THREE.Object3D();
   function update(dt, time) {

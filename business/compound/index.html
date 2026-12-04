@@ -172,7 +172,10 @@ i.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green
 
 /* pins */
 #pins{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden}
-.pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 3px;border:0;border-radius:999px;background:rgba(250,248,243,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 8px 20px -10px rgba(0,0,0,.6);pointer-events:auto;white-space:nowrap;font-size:.74rem;font-weight:600;letter-spacing:.005em;color:var(--ink-2);will-change:transform;transition:background .2s,color .2s,box-shadow .2s}
+.pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 3px;border:0;border-radius:999px;background:rgba(250,248,243,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 8px 20px -10px rgba(0,0,0,.6);pointer-events:auto;white-space:nowrap;font-size:.74rem;font-weight:600;letter-spacing:.005em;color:var(--ink-2);will-change:transform;transition:background .2s,color .2s,box-shadow .2s,opacity .25s,padding .2s}
+.pin.compact{padding:0 3px;gap:0}
+.pin.compact span{display:none}
+.pin.hid{opacity:0;pointer-events:none}
 .pin::after{content:"";position:absolute;left:50%;bottom:-4px;width:9px;height:9px;margin-left:-4.5px;background:inherit;transform:rotate(45deg);border-radius:0 0 2px 0}
 .pin b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;font:500 .86rem/1 var(--serif);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:background .2s}
 .pin.hover,.pin.on{background:var(--deep);color:#fff}
@@ -281,6 +284,11 @@ iframe.tour{flex:1;width:100%;border:0;background:#c9d5d8}
 .vctl button:hover{background:rgba(22,74,55,.09);color:var(--green)}
 .vctl button:active{background:rgba(22,74,55,.16)}
 .vctl button svg{width:19px;height:19px}
+#compass{cursor:grab;touch-action:none}
+#compass:active{cursor:grabbing}
+#compass svg{width:24px;height:24px;transition:none}
+#compass .n{fill:#b4874a}
+#compass .s{fill:var(--ink-2);opacity:.35}
 body[data-mode="street"] .vctl{display:none}
 #runBtn{display:none;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));height:56px;min-width:84px;padding:0 22px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(14,22,18,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 30px -14px rgba(0,0,0,.6);color:#fff;font-weight:600;letter-spacing:.01em;z-index:25;transition:background .2s,border-color .2s}
 #runBtn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold-2);color:var(--deep)}
@@ -395,6 +403,9 @@ body[data-mode="street"] .vctl{display:none}
 
 <div class="vctl" role="group" aria-label="Bird view controls">
   <div class="grp">
+    <button type="button" id="compass" aria-label="Face north. Drag to turn and tilt" title="Click: face north · Drag: turn and tilt"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2.5 15 12H9Z"/><path class="s" d="M12 21.5 9 12h6Z"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></button>
+  </div>
+  <div class="grp">
     <button type="button" data-view="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-view="out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   </div>
@@ -430,6 +441,6 @@ body[data-mode="street"] .vctl{display:none}
   </div>
 </div>
 
-<script type="module" src="./app.js?v=27"></script>
+<script type="module" src="./app.js?v=28"></script>
 </body>
 </html>
