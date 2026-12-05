@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=26';
+import { buildWorld } from './world.js?v=27';
 import * as S from './site.js?v=22';
 import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=22';
 import { planSVG, totalArea } from './plan.js?v=22';

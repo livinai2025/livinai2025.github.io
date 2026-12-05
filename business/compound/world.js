@@ -1574,11 +1574,22 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const M = makeMaterials(q);
   addLookMaterials(M, S.LOOKS, q);
   let sampleVisuals, assets;
+  const foliage = {};
   if (q.sample) {
     progress('Loading the architectural materials…', 0.06);
     sampleVisuals = await import('./sample-visuals.js?v=1');
     assets = await sampleVisuals.loadSampleVisuals(q.anisotropy);
+    // Keep the crisp drawn foliage for the bird view: from far away the photo leaves blur into soft
+    // grey-green blobs. The photo leaves are only for walking at street level.
+    for (const k of ['leaves', 'shrub']) {
+      const m = M[k];
+      foliage[k] = { air: { map: m.map, color: m.color.getHex(), alphaTest: m.alphaTest, emissive: m.emissive.getHex(), emissiveMap: m.emissiveMap, alphaToCoverage: m.alphaToCoverage } };
+    }
     sampleVisuals.applySampleMaterials(M, assets, q.samples > 0);
+    for (const k of ['leaves', 'shrub']) {
+      const m = M[k];
+      foliage[k].street = { map: m.map, color: m.color.getHex(), alphaTest: m.alphaTest, emissive: m.emissive.getHex(), emissiveMap: m.emissiveMap, alphaToCoverage: m.alphaToCoverage };
+    }
   }
   const detail = T.groundDetail(512);
   progress('Laying out streets and gardens…', 0.1);
@@ -2031,9 +2042,21 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     });
     for (const mesh of moverMesh) mesh.instanceMatrix.needsUpdate = true;
   }
+  /** Photo leaves at street level, crisp drawn leaves from the air. */
+  function setFoliage(street) {
+    for (const [k, f] of Object.entries(foliage)) {
+      const m = M[k], v = street ? f.street : f.air;
+      const recompile = !!m.emissiveMap !== !!v.emissiveMap || m.alphaToCoverage !== v.alphaToCoverage;
+      m.map = v.map; m.color.setHex(v.color); m.alphaTest = v.alphaTest; m.emissive.setHex(v.emissive);
+      m.emissiveMap = v.emissiveMap; m.alphaToCoverage = v.alphaToCoverage;
+      if (recompile) m.needsUpdate = true;
+    }
+  }
+  setFoliage(false);
   function setStreetFocus(v) {
     const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null;
-    // Going down to the street or back up to the air switches between the two daylights.
+    // Going down to the street or back up to the air switches between the two daylights and leaves.
+    if (!was !== !streetFocus) setFoliage(!!streetFocus);
     if (!was !== !streetFocus && currentName === 'day') setTime('day');
     fitShadow(!was !== !streetFocus);
   }
