@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=22';
 import { wallSegments } from './plan.js?v=22';
+import { VILLA_FURNITURE, BUILDER_CEILING } from './villa-furniture.js?v=2';
 
 const STOREY = 3.2, WALL_H = 2.75, SLAB = 0.22, GAP = 3.4;
 const KIND = (n) => (/bath|wc|en-suite|laundry|shower/i.test(n) ? 'wet' : /kitchen/i.test(n) ? 'kitchen' : /hall|stair|landing/i.test(n) ? 'hall' : /balcon|terrace/i.test(n) ? 'out' : 'wood');
@@ -60,6 +61,51 @@ export function loadFurniture(onProgress) {
   library.catch(() => { library = null; });
   return library;
 }
+
+/*
+ * Each floor furnished by the Livinai walkthrough builder, with the same placement rules as the
+ * app's 3D walkthroughs (clearances, bed walls, kitchen triangle, bath fixtures, lighting). The
+ * models are cut from the builder's output and stay in plan metres, so they drop straight in.
+ */
+const villaFurniture = [];
+export function loadVillaFurniture(i) {
+  const spec = VILLA_FURNITURE[i];
+  if (!spec) return Promise.resolve(null);
+  if (!villaFurniture[i]) {
+    villaFurniture[i] = Promise.all(spec.files.map((file) => new GLTFLoader().loadAsync(new URL(`./${file}`, import.meta.url).href)))
+      .then((list) => {
+        const group = new THREE.Group();
+        for (const gltf of list) {
+          gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          group.add(gltf.scene);
+        }
+        group.userData.shared = true;
+        return group;
+      });
+    villaFurniture[i].catch(() => { villaFurniture[i] = null; });
+  }
+  return villaFurniture[i];
+}
+/** A copy of floor `i`'s builder furniture (shared geometry), pendants lifted to `ceiling` or hidden. */
+function villaFurnitureCopy(src, ceiling) {
+  const copy = src.clone();
+  copy.userData.shared = true;
+  copy.traverse((o) => {
+    if (!/^overhead_/.test(o.name)) return;
+    if (ceiling == null) o.visible = false;
+    else o.position.y += ceiling - BUILDER_CEILING;
+  });
+  return copy;
+}
+/*
+ * Rooms the builder leaves bare keep their hand-placed set: the roof terrace (pergola, outdoor
+ * dining, loungers, planters), the laundry (washer, dryer), the dressing room and the entrance hall.
+ */
+function keptRooms(i) {
+  const polys = VILLA_FLOORS[i].rooms.filter((r) => /terrace|laundry|dressing|entrance/i.test(r.name)).map((r) => r.poly);
+  return polys.length ? (fu) => polys.some((p) => insidePoly(p, fu.pivot[0], fu.pivot[2])) : null;
+}
+const sharedMesh = (o) => { for (let p = o; p; p = p.parent) if (p.userData.shared) return true; return false; };
 
 function realPiece(fu, pieces) {
   const l = fu.label.toLowerCase();
@@ -269,9 +315,10 @@ function buildFloor(i, mats, walkable = false) {
 }
 
 /** Puts the furniture in: the real models where there is one, simple shapes for the rest. */
-function furnishFloor(i, g, mats, pieces) {
+function furnishFloor(i, g, mats, pieces, only = null) {
   const f = VILLA_FLOORS[i];
   for (const fu of f.furniture) {
+    if (only && !only(fu)) continue;
     const grp = new THREE.Group();
     grp.position.set(fu.pivot[0], 0, fu.pivot[2]);
     grp.rotation.y = fu.yaw || 0;
@@ -373,16 +420,26 @@ export function buildWalkableVilla(materials) {
     lights.push(fill);
     floor.add(fill, fill.target);
   }
-  for (const { label, pivot, width, depth, yaw } of VILLA_FLOORS[0].furniture) {
-    if (!/sofa|chair|table|wardrobe|sideboard|kitchen|bed|fridge|vanity|toilet/i.test(label)) continue;
-    const rotated = Math.abs(Math.sin(yaw)) > 0.7;
-    const w = rotated ? depth : width, d = rotated ? width : depth;
-    floor.userData.obstacles.push([pivot[0] - w / 2, pivot[2] - d / 2, pivot[0] + w / 2, pivot[2] + d / 2]);
-  }
-  const furnitureReady = loadFurniture().catch((error) => {
-    console.warn('Show villa furniture could not load.', error);
-    return null;
-  }).then((pieces) => furnishFloor(0, floor, mats, pieces));
+  const oldObstacles = () => {
+    for (const { label, pivot, width, depth, yaw } of VILLA_FLOORS[0].furniture) {
+      if (!/sofa|chair|table|wardrobe|sideboard|kitchen|bed|fridge|vanity|toilet/i.test(label)) continue;
+      const rotated = Math.abs(Math.sin(yaw)) > 0.7;
+      const w = rotated ? depth : width, d = rotated ? width : depth;
+      floor.userData.obstacles.push([pivot[0] - w / 2, pivot[2] - d / 2, pivot[0] + w / 2, pivot[2] + d / 2]);
+    }
+  };
+  // The builder's furnished ground floor; the old hand-placed pieces only if it cannot load.
+  const furnitureReady = loadVillaFurniture(0).then((src) => {
+    if (!src) throw new Error('no builder furniture');
+    floor.add(villaFurnitureCopy(src, 2.94));
+    floor.userData.obstacles.push(...VILLA_FURNITURE[0].blocks);
+    const only = keptRooms(0);
+    return only ? loadFurniture().catch(() => null).then((pieces) => furnishFloor(0, floor, mats, pieces, only)) : floor;
+  }).catch((error) => {
+    console.warn('Builder furniture could not load; using the simple set.', error);
+    oldObstacles();
+    return loadFurniture().catch(() => null).then((pieces) => furnishFloor(0, floor, mats, pieces));
+  });
   // Less bounce at dusk and none at night, when the downlights take over.
   const setNight = (n) => {
     paint.emissiveIntensity = BOUNCE * (1 - n);
@@ -437,13 +494,23 @@ export function openDollhouse(host, { mirror = false, onReady, onStatus, onPick 
   // The rooms show at once; the real furniture follows as soon as it has loaded.
   let disposed = false;
   onStatus?.('Loading the furniture…');
-  loadFurniture((p) => onStatus?.(`Loading the furniture… ${Math.round(p * 100)}%`))
-    .catch((e) => { console.warn('Furniture models could not load; using simple shapes.', e); return null; })
-    .then((pieces) => {
-      if (disposed) return;
-      floors.forEach((g, i) => furnishFloor(i, g, mats, pieces));
-      onStatus?.(null);
-    });
+  let left = floors.length;
+  floors.forEach((g, i) => {
+    loadVillaFurniture(i)
+      .then((src) => {
+        if (!src) throw new Error('no builder furniture');
+        if (disposed) return null;
+        g.add(villaFurnitureCopy(src, null));
+        const only = keptRooms(i);
+        if (!only) return null;
+        return loadFurniture().catch(() => null).then((pieces) => { if (!disposed) furnishFloor(i, g, mats, pieces, only); });
+      })
+      .catch((e) => {
+        console.warn(`Builder furniture for floor ${i} could not load; using simple shapes.`, e);
+        return loadFurniture().catch(() => null).then((pieces) => { if (!disposed) furnishFloor(i, g, mats, pieces); });
+      })
+      .finally(() => { if (--left === 0 && !disposed) onStatus?.(null); });
+  });
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 64), std({ color: 0x9fb07f, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -SLAB - 0.01; ground.receiveShadow = true;
@@ -519,7 +586,7 @@ export function openDollhouse(host, { mirror = false, onReady, onStatus, onPick 
       cancelAnimationFrame(raf);
       ro.disconnect();
       controls.dispose();
-      scene.traverse((o) => { if (o.isMesh && !o.parent?.parent?.userData.furniture) o.geometry.dispose(); });
+      scene.traverse((o) => { if (o.isMesh && !o.parent?.parent?.userData.furniture && !sharedMesh(o)) o.geometry.dispose(); });
       Object.values(mats.floor).forEach((m) => m.dispose());
       cache.forEach((m) => m.dispose());
       renderer.dispose();

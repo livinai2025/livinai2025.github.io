@@ -1664,7 +1664,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const showVilla = villas.find((villa) => villa.walkable);
   let showHome;
   if (showVilla) {
-    const { buildWalkableVilla } = await import('./dollhouse.js?v=26');
+    const { buildWalkableVilla } = await import('./dollhouse.js?v=28');
     showHome = buildWalkableVilla(M);
     const toWorld = (px, pz) => {
       const [x, z] = S.villaToWorld(showVilla, px, pz);
