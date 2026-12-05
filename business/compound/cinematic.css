@@ -1,0 +1,232 @@
+html[data-compound-view="explorer"] #cinematic,
+html:not([data-compound-view="explorer"]) #explorer { display: none }
+
+#cinematic {
+  --ivory: #fbf8ed;
+  --sand: #ebd5ad;
+  --aerial: url("./film/aerial.webp");
+  --street: url("./film/street.webp");
+  --villa: url("./film/villa.webp");
+  --apartment: url("./film/apartment.webp");
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100dvh;
+  overflow: auto;
+  background: #17241d;
+  color: var(--ivory);
+}
+
+.film-views, .film-frame, .film-frame::before, .film-views::after {
+  position: absolute;
+  inset: 0;
+}
+
+.film-views { position: fixed; z-index: -1; overflow: hidden }
+.film-frame { opacity: 0; transition: opacity .85s ease }
+.film-frame.is-current { opacity: 1; z-index: 1 }
+.film-frame::before {
+  content: "";
+  background-position: var(--shot-position, center);
+  background-size: cover;
+  transform: translate3d(calc(var(--shot-progress, 0) * -1.3%), calc(var(--shot-progress, 0) * -.55%), 0)
+    scale(calc(1.015 + var(--shot-progress, 0) * .065));
+}
+.film-frame.is-loaded::before { background-image: var(--shot-image) }
+.film-aerial  { --shot-image: var(--aerial); --shot-position: 50% 53% }
+.film-aerial::before { background-image: var(--aerial) }
+.film-street { --shot-image: var(--street); --shot-position: 58% 51% }
+.film-villa { --shot-image: var(--villa); --shot-position: 62% 53% }
+.film-apartment { --shot-image: var(--apartment); --shot-position: 64% 48% }
+.film-views::after {
+  content: "";
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(12, 20, 16, .53), transparent 22%),
+    linear-gradient(0deg, #101914 0%, rgba(13, 22, 17, .87) 9%, rgba(13, 22, 17, .36) 36%, transparent 68%),
+    linear-gradient(90deg, rgba(13, 22, 17, .65), rgba(13, 22, 17, .28) 41%, transparent 72%);
+}
+
+.film-header, .film-footer {
+  width: min(100%, 1760px);
+  margin-inline: auto;
+  padding-inline: max(clamp(22px, 5vw, 86px), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.film-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-top: max(23px, env(safe-area-inset-top));
+}
+.film-brand, .film-map, .film-explore, .film-play {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.film-brand { gap: 17px; color: var(--ivory) }
+.film-brand img { display: block; width: auto; height: 25px; filter: brightness(0) invert(1) }
+.film-brand span {
+  padding-left: 17px;
+  border-left: 1px solid #fff6;
+  font-size: .68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  white-space: nowrap;
+}
+.film-map {
+  min-height: 44px;
+  padding: 0 15px;
+  gap: 8px;
+  color: var(--ivory);
+  background: #16241d6b;
+  border: 1px solid #fff6;
+  border-radius: 8px;
+  backdrop-filter: blur(12px);
+  font-size: .77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background .2s ease, border-color .2s ease;
+}
+.film-map:hover { background: #16241dd9; border-color: #fffa }
+.film-map svg, .film-explore svg { width: 19px; height: 19px; flex: none }
+.film-footer {
+  padding-top: clamp(30px, 19vh, 168px);
+  padding-bottom: max(19px, env(safe-area-inset-bottom));
+}
+.film-copy { max-width: 730px; margin-bottom: clamp(23px, 4.6vh, 45px) }
+.film-story { text-shadow: 0 3px 25px #111a1270 }
+.film-location {
+  margin: 0 0 10px;
+  color: var(--sand);
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.film-location::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  margin: 0 10px 3px 0;
+  background: currentColor;
+}
+#filmTitle {
+  margin: 0;
+  font: 400 clamp(70px, 9.7vw, 151px)/.82 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.032em;
+  text-wrap: balance;
+}
+#filmTitle em { color: var(--sand); font-weight: 400; padding-right: .06em }
+.film-description { max-width: 430px; margin: 20px 0 0; font-size: .91rem; line-height: 1.55; color: #f5f2e7 }
+.film-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px }
+.film-play, .film-explore { min-height: 46px; gap: 9px; font-size: .82rem; font-weight: 600 }
+.film-play {
+  min-width: 126px;
+  justify-content: center;
+  padding: 0 15px;
+  background: var(--ivory);
+  border: 1px solid var(--ivory);
+  border-radius: 8px;
+  color: #17241d;
+  transition: background .2s ease;
+}
+.film-play:hover { background: var(--sand) }
+.film-play svg { width: 18px; height: 18px }
+.film-pause-icon, [data-playing="true"] .film-play-icon { display: none }
+[data-playing="true"] .film-pause-icon { display: inline }
+.film-explore { color: var(--ivory) }
+.film-explore:hover { color: var(--sand) }
+.film-explore svg { transition: transform .25s ease }
+.film-explore:hover svg { transform: translateX(3px) }
+
+.film-chapters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 16px);
+  max-width: 780px;
+}
+.film-chapter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 5px 10px 5px 5px;
+  overflow: hidden;
+  border: 1px solid #f7eddb40;
+  border-radius: 8px;
+  background: #202c25a8;
+  color: #f7f2e5;
+  text-align: left;
+  transition: background .2s ease, border-color .2s ease;
+}
+.film-chapter:hover, .film-chapter[aria-current="true"] { background: #f2e7cd26; border-color: #ebd5adab }
+.film-thumb {
+  width: min(38%, 59px);
+  flex: none;
+  align-self: stretch;
+  border-radius: 4px;
+  background: #44513e center/cover;
+}
+.film-chapter[data-chapter="aerial"] .film-thumb { background-image: url("./film/aerial-thumb.webp") }
+.film-chapter[data-chapter="street"] .film-thumb { background-image: url("./film/street-thumb.webp") }
+.film-chapter[data-chapter="villa"] .film-thumb { background-image: url("./film/villa-thumb.webp") }
+.film-chapter[data-chapter="apartment"] .film-thumb { background-image: url("./film/apartment-thumb.webp") }
+.film-chapter-name { font-size: .73rem; font-weight: 600; line-height: 1.18 }
+.film-chapter[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--sand);
+  transform: scaleX(var(--shot-progress, 0));
+  transform-origin: left;
+}
+.film-caption { margin: 10px 0 0; font-size: .67rem; color: #e6dfcea8 }
+
+@media (max-width: 760px) {
+  #cinematic {
+    --aerial: url("./film/aerial-mobile.webp");
+    --street: url("./film/street-mobile.webp");
+    --villa: url("./film/villa-mobile.webp");
+    --apartment: url("./film/apartment-mobile.webp");
+  }
+  .film-brand { gap: 9px }
+  .film-brand img { height: 20px }
+  .film-brand span { padding-left: 9px; font-size: .51rem; letter-spacing: .09em }
+  .film-views::after {
+    background:
+      linear-gradient(180deg, #0d161167, transparent 23%),
+      linear-gradient(0deg, #101914 0%, #0d1611eb 13%, #0d1611ac 38%, #0d16112b 64%, transparent 77%);
+  }
+  #filmTitle { font-size: clamp(61px, 12.4vw, 95px); line-height: .87 }
+  .film-description { margin-top: 14px; font-size: .84rem }
+  .film-actions { margin-top: 16px; gap: 5px 16px }
+  .film-chapter { min-height: 59px; flex-direction: column; align-items: stretch; gap: 5px; padding: 4px 4px 6px }
+  .film-thumb { width: 100%; height: 29px }
+  .film-chapter-name { margin-inline: 3px; font-size: .65rem }
+}
+
+@media (max-width: 380px) {
+  .film-header, .film-footer { padding-inline: 14px }
+  .film-brand span { display: none }
+  .film-chapters { gap: 5px }
+  .film-chapter-name { margin-inline: 1px }
+}
+
+@media (max-height: 620px) {
+  .film-footer { padding-top: 24px }
+  .film-copy { margin-bottom: 18px }
+  #filmTitle { font-size: clamp(56px, 10vw, 94px) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-frame::before { transform: none }
+}

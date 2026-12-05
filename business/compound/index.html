@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Compound Explorer · Livinai for Business</title>
-<meta name="description" content="Show buyers your whole compound in 3D: fly over it, walk its streets, pick an apartment or a villa, see every floor plan and look inside.">
+<meta name="description" content="Explore Livinai Gardens in live 3D. Walk Palm Street, step inside the furnished show villa and see apartments and floor plans.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e2b21">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./cinematic.css?v=1">
+<script>
+  const compoundQuery = new URLSearchParams(location.search);
+  document.documentElement.dataset.compoundView = compoundQuery.get('view') === 'film'
+    && !compoundQuery.get('id') && !location.hash ? 'cinematic' : 'explorer';
+</script>
 <style>
 :root{
   --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
@@ -44,6 +50,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
+body.street-wide #panel,body.street-wide #pins{display:none}
+.street-homes{min-height:calc(var(--ctl) + 8px);padding:0 15px;border:0;font-size:.78rem;font-weight:600}
+.show-home{width:100%;min-height:42px;margin-bottom:6px;text-decoration:none;font-size:.83rem;color:var(--green)}
 
 /* One glass surface for every floating control */
 .brand,.seg,.vctl .grp,#panel{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float)}
@@ -243,6 +252,9 @@ body[data-mode="street"] #mini{display:block;animation:fade .5s var(--ease) both
 #stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#ece8df);box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 -2px 0 rgba(17,26,21,.08);transition:transform .05s;pointer-events:none}
 #mini{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:200px;height:auto;border-radius:18px;box-shadow:0 0 0 3px rgba(250,248,243,.9),0 18px 36px -16px rgba(0,0,0,.65);z-index:24;cursor:crosshair}
 @media (pointer: coarse){ #mini{left:auto;right:12px;bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 68px);width:128px;border-radius:14px} }
+@media (pointer: fine){ body.street-wide #mini{width:142px} }
+@media (min-width:861px) and (pointer:fine){ body.street-wide[data-mode="street"] #hint{left:166px;max-width:min(520px,calc(100vw - 184px))} }
+@media (pointer: coarse){ body.street-wide #mini{width:94px;top:calc(max(12px,env(safe-area-inset-top)) + 112px)} }
 
 /* overlay sheet (plan / 3D tour) */
 #sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:clamp(8px,3vw,32px);background:rgba(10,16,13,.58);backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1);animation:fade .35s var(--ease) both}
@@ -385,6 +397,48 @@ body[data-mode="street"] .vctl{display:none}
 </script>
 </head>
 <body data-mode="aerial" data-time="day">
+<main id="cinematic" aria-label="Livinai Gardens cinematic tour">
+  <div class="film-views" aria-hidden="true">
+    <div class="film-frame film-aerial is-current" data-frame="aerial"></div>
+    <div class="film-frame film-street" data-frame="street"></div>
+    <div class="film-frame film-villa" data-frame="villa"></div>
+    <div class="film-frame film-apartment" data-frame="apartment"></div>
+  </div>
+  <header class="film-header">
+    <a class="film-brand" href="/business/" aria-label="Livinai for Business"><img src="/assets/img/wordmark.png" alt="Livinai"><span>Compound Explorer</span></a>
+    <a class="film-map" href="?view=3d">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>
+      <span>Open 3D map</span>
+    </a>
+  </header>
+
+  <div class="film-footer">
+    <div class="film-copy">
+      <div class="film-story" aria-live="polite" aria-atomic="true">
+        <p class="film-location" id="filmLocation">New Cairo, Egypt</p>
+        <h1 id="filmTitle">Livinai <em>Gardens</em></h1>
+        <p class="film-description" id="filmDescription">Palm-lined streets, private villas and apartments around a landscaped green.</p>
+      </div>
+      <div class="film-actions">
+        <button class="film-play" type="button" id="filmPlay" hidden>
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="film-play-icon" d="M6 3.7a.8.8 0 0 0-1 .7v11.2a.8.8 0 0 0 1.2.7l9-5.6a.8.8 0 0 0 0-1.4Z"/><path class="film-pause-icon" d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>
+          <span>Play tour</span>
+        </button>
+        <a class="film-explore" id="filmExplore" href="?view=3d">Explore the compound <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5"/></svg></a>
+      </div>
+    </div>
+
+    <div class="film-chapters" id="filmChapters" role="group" aria-label="Tour viewpoints" hidden>
+      <button class="film-chapter" type="button" data-chapter="aerial" aria-current="true"><span class="film-thumb"></span><span class="film-chapter-name">Aerial</span></button>
+      <button class="film-chapter" type="button" data-chapter="street"><span class="film-thumb"></span><span class="film-chapter-name">Palm Street</span></button>
+      <button class="film-chapter" type="button" data-chapter="villa"><span class="film-thumb"></span><span class="film-chapter-name">The villa</span></button>
+      <button class="film-chapter" type="button" data-chapter="apartment"><span class="film-thumb"></span><span class="film-chapter-name">The apartment</span></button>
+    </div>
+    <p class="film-caption">Illustrative renders of the sample development <span id="filmStatus" role="status"></span></p>
+  </div>
+</main>
+
+<div id="explorer">
 <div id="stage" aria-label="3D view of the compound"></div>
 <div id="pins"></div>
 
@@ -402,6 +456,7 @@ body[data-mode="street"] .vctl{display:none}
     <button type="button" data-time="sunset" aria-pressed="false" aria-label="Sunset" title="Sunset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 9V2M4.2 10.2l1.4 1.4M2 18h2M20 18h2M18.4 11.6l1.4-1.4M22 22H2M16 5l-4 4-4-4"/></svg></button>
     <button type="button" data-time="night" aria-pressed="false" aria-label="Evening" title="Evening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
   </div>
+  <button class="brand street-homes" id="streetHomes" type="button" aria-controls="panel" aria-expanded="false" hidden>Homes</button>
 </div>
 
 <aside id="panel" aria-label="Buildings and homes">
@@ -448,7 +503,16 @@ body[data-mode="street"] .vctl{display:none}
     <div id="loaderText">Getting ready…</div>
   </div>
 </div>
+</div>
 
-<script type="module" src="./app.js?v=35"></script>
+<script type="module">
+  if (document.documentElement.dataset.compoundView === 'explorer') {
+    import('./app.js?v=38').catch(() => {
+      document.querySelector('#loaderText').textContent = 'The 3D view could not load. Reload to try again.';
+    });
+  } else {
+    import('./cinematic.js?v=1');
+  }
+</script>
 </body>
 </html>

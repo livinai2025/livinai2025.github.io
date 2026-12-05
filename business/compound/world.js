@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as T from './tex.js?v=22';
 import * as S from './site.js?v=22';
 import { VILLA_FLOORS } from './villa-plan.js?v=22';
 
 const FH = S.FLOOR_H;
+const SHOW_VILLA_ID = 'A4';
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /* ── geometry helpers ─────────────────────────────────────────────────── */
@@ -143,6 +145,21 @@ function makeMaterials(q) {
     carGlass: std({ color: 0x1a2228, metalness: 0.9, roughness: 0.06 }),
     tyre: std({ color: 0x1c1c1c, roughness: 0.85 }),
   };
+  if (q.sample) {
+    // Slightly weathered glazing and warm frames read as an exterior at street level.
+    for (const glass of [M.glass, M.glassLit]) {
+      glass.color.setHex(0x6e877f);
+      glass.metalness = 0.6;
+      glass.roughness = 0.19;
+      glass.envMapIntensity = 1.65;
+    }
+    M.frame.color.setHex(0x3b3228);
+    M.water.color.setHex(0x439aa3);
+    M.water.roughness = 0.09;
+    M.water.normalScale.set(0.25, 0.25);
+    M.windowShade = std({ color: 0x615c4e, roughness: 0.92 });
+    M.windowLinen = std({ color: 0xb8a995, roughness: 0.96, emissive: 0xffbf88, emissiveIntensity: 0 });
+  }
   return M;
 }
 
@@ -198,6 +215,13 @@ function paintGround(q, trees, mask) {
       if (b.poly) { ctx.beginPath(); b.poly.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z))); ctx.closePath(); ctx.fill(); }
       else S.turned(ctx, b.x, b.z, b.a, () => ctx.fillRect(b.x - b.w / 2 - 0.3, b.z - b.d / 2 - 0.3, b.w + 0.6, b.d + 0.6));
     }
+    if (q.sample) {
+      ctx.shadowBlur = 1.6 * ppm;
+      for (const v of S.VILLAS) {
+        const r = S.villaRect(v, 0, 0, S.VILLA_W, S.VILLA_D);
+        S.turned(ctx, v.pivot.x, v.pivot.z, v.rot, () => ctx.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0));
+      }
+    }
     const cl = S.CLUBHOUSE;
     if (cl) S.turned(ctx, cl.x, cl.z, cl.a, () => ctx.fillRect(cl.x - cl.w / 2, cl.z - cl.d / 2, cl.w, cl.d));
     ctx.shadowBlur = 1.2 * ppm;
@@ -225,10 +249,11 @@ function paintGround(q, trees, mask) {
   return { color, mask };
 }
 
-function detailShader(mat, { mask, detail, ground = true }) {
+function detailShader(mat, { mask, detail, grain, ground = true }) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = { value: detail };
     if (mask) sh.uniforms.uMask = { value: mask };
+    if (grain) sh.uniforms.uGrain = { value: grain };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
@@ -245,6 +270,14 @@ function detailShader(mat, { mask, detail, ground = true }) {
       diffuseColor.rgb *= mix(0.86, 1.14, macro);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.08, 0.78), gm.b * smoothstep(0.52, 0.68, macro2));
       diffuseColor.rgb *= mix(1.0, mix(0.86, 1.1, macro2), gm.g);
+      ${grain ? `
+        float pavers = texture2D(uGrain, vWXZ / 3.0).r - 0.5;
+        float asphalt = texture2D(uGrain, vWXZ / 5.2).g - 0.5;
+        float lawn = texture2D(uGrain, vWXZ / 3.4).b - 0.5;
+        float groundGrain = dot(vec3(pavers, asphalt, lawn), gm);
+        float closeDetail = 1.0 - smoothstep(38.0, 170.0, length(vViewPosition));
+        diffuseColor.rgb *= 1.0 + groundGrain * closeDetail * 1.2;
+      ` : ''}
     ` : `
       float dGen = mix(texture2D(uDetail, vWXZ / 5.0).a, 0.5, smoothstep(60.0, 320.0, length(vViewPosition)));
       float macro = texture2D(uDetail, vWXZ / 41.0).a;
@@ -252,7 +285,7 @@ function detailShader(mat, { mask, detail, ground = true }) {
       diffuseColor.rgb *= dGen * 2.0 * mix(0.86, 1.14, macro) * mix(0.9, 1.1, macro3);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uDetail;\n${mask ? 'uniform sampler2D uMask;' : ''}\nvarying vec2 vWXZ;`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uDetail;\n${mask ? 'uniform sampler2D uMask;' : ''}\n${grain ? 'uniform sampler2D uGrain;' : ''}\nvarying vec2 vWXZ;`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${body}`);
   };
 }
@@ -266,7 +299,7 @@ function poolShape(p, grow = 0) {
   return new THREE.Shape(base.getPoints(12).map((v) => { const [x, z] = S.rotXZ(v.x, -v.y, p.x, p.z, p.a); return new THREE.Vector2(x, -z); }));
 }
 
-function makeGround(q, M, trees, detail, maskCanvas) {
+function makeGround(q, M, trees, detail, maskCanvas, grain) {
   const G = S.GROUND, W = G.x1 - G.x0, H = G.z1 - G.z0;
   const { color, mask } = paintGround(q, trees, maskCanvas);
   const colorTex = T.colorTexture(color, { repeat: false, anisotropy: q.anisotropy });
@@ -286,13 +319,19 @@ function makeGround(q, M, trees, detail, maskCanvas) {
     const GF = S.GOLF, gh = new THREE.Path();
     gh.moveTo(GF.x0, -GF.z0); gh.lineTo(GF.x1, -GF.z0); gh.lineTo(GF.x1, -GF.z1); gh.lineTo(GF.x0, -GF.z1); gh.closePath();
     shape.holes.push(gh);
+    const showVilla = q.sample && S.VILLAS.find((v) => v.id === SHOW_VILLA_ID);
+    if (showVilla) {
+      const p = S.villaLot(showVilla).pool;
+      const r = S.villaRect(showVilla, p.px0, p.pz0, p.px1, p.pz1);
+      shape.holes.push(toPath(roundedRectShape((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, 0.01)));
+    }
   }
   const geo = new THREE.ShapeGeometry(shape, 12);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - G.x0) / W, 1 - (pos.getZ(i) - G.z0) / H);
   const mat = new THREE.MeshStandardMaterial({ map: colorTex, roughness: 0.93 });
-  detailShader(mat, { mask: maskTex, detail });
+  detailShader(mat, { mask: maskTex, detail, grain });
   const ground = new THREE.Mesh(geo, mat);
   ground.receiveShadow = true;
   if (!S.CUSTOM) {
@@ -629,7 +668,65 @@ function vbox(P, key, v, px0, pz0, px1, pz1, y0, y1, uv = 0) {
   return P.box(key, (r.x0 + r.x1) / 2, (y0 + y1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, y1 - y0, r.z1 - r.z0, uv);
 }
 
-function addVilla(P, v, rand) {
+/** Exterior wall strips around the plan's openings, with a sill and a shadowed room behind the glass. */
+function addSampleVillaWalls(P, v, floor, walls, accent, random) {
+  const W = S.VILLA_W, D = S.VILLA_D, LV = S.VILLA_LEVELS;
+  const base = LV[floor], top = LV[floor + 1] - 0.25;
+  for (const { alongX, fixed, end, out } of [
+    { alongX: true, fixed: 0, end: W, out: -1 }, { alongX: true, fixed: D, end: W, out: 1 },
+    { alongX: false, fixed: 0, end: D, out: -1 }, { alongX: false, fixed: W, end: D, out: 1 },
+  ]) {
+    const openings = [];
+    for (const opening of VILLA_FLOORS[floor].openings) {
+      const axis = alongX ? 1 : 0, run = 1 - axis;
+      const [a, b] = opening.points;
+      if (opening.type === 'opening' || Math.abs(a[axis] - fixed) > 0.01 || Math.abs(b[axis] - fixed) > 0.01) continue;
+      openings.push({ opening, start: Math.min(a[run], b[run]), end: Math.max(a[run], b[run]) });
+    }
+    openings.sort((a, b) => a.start - b.start);
+    const strip = (key, a, b, y0, y1, setback = 0, depth = 0.30, uv = 0) => {
+      if (b - a < 0.008 || y1 - y0 < 0.008) return;
+      const mid = fixed - out * setback;
+      if (alongX) vbox(P, key, v, a, mid - depth / 2, b, mid + depth / 2, y0, y1, uv);
+      else vbox(P, key, v, mid - depth / 2, a, mid + depth / 2, b, y0, y1, uv);
+    };
+    const wall = (a, b, y0, y1) => strip(alongX && fixed === D && (a + b) / 2 < 3.6 ? accent : walls, a, b, y0, y1, 0.15, 0.3, 2.4);
+    let at = 0;
+    for (const { opening, start, end: endOpening } of openings) {
+      const tall = opening.type === 'door' || opening.type === 'slide' || opening.tall;
+      const low = base + (tall ? 0.025 : opening.small ? 1.44 : 0.81);
+      const high = base + (tall ? 2.68 : 2.38);
+      wall(at, start, base, top);
+      wall(start, endOpening, base, low);
+      wall(start, endOpening, high, top);
+      strip('frame', start, start + 0.053, low, high, 0.18, 0.08);
+      strip('frame', endOpening - 0.053, endOpening, low, high, 0.18, 0.08);
+      strip('frame', start, endOpening, low, low + 0.043, 0.18, 0.08);
+      strip('frame', start, endOpening, high - 0.047, high, 0.18, 0.08);
+      if (opening.entrance) {
+        strip('wood', start + 0.045, endOpening - 0.045, low, high - 0.038, 0.21, 0.072, 2);
+        strip('bronze', endOpening - 0.16, endOpening - 0.135, base + 0.90, base + 1.63, 0.148, 0.036);
+      } else {
+        // The recessed window reads as glass, with a mid-tone or shadowed room beyond it.
+        strip('interiorGlass', start + 0.046, endOpening - 0.046, low + 0.044, high - 0.044, 0.225, 0.024);
+        const lit = random() > 0.62;
+        strip(lit ? 'windowLinen' : 'windowShade', start - 0.10, endOpening + 0.10, low - 0.08, high + 0.08, 0.62, 0.04);
+        const panes = Math.ceil((endOpening - start) / 1.52);
+        for (let pane = 1; pane < panes; pane++) {
+          const x = start + (endOpening - start) * pane / panes;
+          strip('frame', x - 0.022, x + 0.022, low, high, 0.17, 0.07);
+        }
+        if (!tall && !opening.small) strip('stone', start - 0.11, endOpening + 0.11, low - 0.075, low, -0.007, 0.32, 2.4);
+      }
+      at = endOpening;
+    }
+    wall(at, end, base, top);
+  }
+  // The floor bands close the shells, and a slab keeps views through upper windows from seeing the roof.
+  vbox(P, 'trim', v, 0.15, 0.15, W - 0.15, D - 0.15, base, base + 0.06);
+}
+
+function addVilla(P, v, rand, sample) {
   const W = S.VILLA_W, D = S.VILLA_D, LV = S.VILLA_LEVELS;
   const K = keysFor('villas', v.look, v.row === 'A' || v.row === 'C' ? 'plasterA' : 'plasterB'), lk = K.lk;
   const walls = K.wall, wUV = K.wallUV, where = lk.accentWhere, pitched = lk.roof === 'pitched';
@@ -639,8 +736,13 @@ function addVilla(P, v, rand) {
   const lowerUV = where === 'ground' ? K.accentUV : wUV, upperUV = wUV, crownUV = where === 'top' ? K.accentUV : wUV;
   // Plinth, the two closed storeys and the floor bands between them.
   vbox(P, where === 'none' ? K.trim : K.accent, v, -0.15, -0.15, W + 0.15, D + 0.15, 0, LV[0], K.accentUV);
-  vbox(P, lower, v, 0, 0, W, D, LV[0], LV[1] - 0.25, lowerUV);
-  vbox(P, upper, v, 0, 0, W, D, LV[1], LV[2] - 0.25, upperUV);
+  if (sample) {
+    if (!v.walkable) addSampleVillaWalls(P, v, 0, lower, accent, rand);
+    addSampleVillaWalls(P, v, 1, upper, accent, rand);
+  } else {
+    vbox(P, lower, v, 0, 0, W, D, LV[0], LV[1] - 0.25, lowerUV);
+    vbox(P, upper, v, 0, 0, W, D, LV[1], LV[2] - 0.25, upperUV);
+  }
   if (lk.bands) {
     vbox(P, K.trim, v, -0.25, -0.25, W + 0.25, D + 0.25, LV[1] - 0.25, LV[1], 0);
     vbox(P, K.trim, v, -0.25, -0.25, W + 0.25, D + 0.25, LV[2] - 0.25, LV[2], 0);
@@ -649,7 +751,23 @@ function addVilla(P, v, rand) {
     vbox(P, upper, v, 0, 0, W, D, LV[2] - 0.25, LV[2], upperUV);
   }
   // Feature wall (stone in the sample) on the guest-room side of the front.
-  vbox(P, accent, v, -0.12, D - 0.02, 3.7, D + 0.14, LV[0], LV[1] - 0.25, aUV);
+  if (!sample) vbox(P, accent, v, -0.12, D - 0.02, 3.7, D + 0.14, LV[0], LV[1] - 0.25, aUV);
+  if (sample) {
+    // Shadow reveals, stone fascia and timber fins add depth to the entry at eye level.
+    vbox(P, 'stone', v, -0.18, D - 0.22, W + 0.18, D + 0.8, LV[1] - 0.38, LV[1] + 0.03, 2.4);
+    vbox(P, 'wood', v, -0.10, D + 0.05, W + 0.10, D + 0.74, LV[1] - 0.402, LV[1] - 0.38, 1.7);
+    for (const x of [5.45, 7.55]) vbox(P, 'stone', v, x, D - 0.02, x + 0.25, D + 0.64, LV[0], LV[1] - 0.38, 2.4);
+    for (let x = 3.25; x <= 3.93; x += 0.12) {
+      vbox(P, 'wood', v, x, D + 0.15, x + 0.046, D + 0.29, LV[0], LV[1] - 0.39, 2);
+    }
+    for (let x = 6.25; x <= 7.4; x += 0.15) {
+      vbox(P, 'wood', v, x, D + 0.025, x + 0.055, D + 0.20, LV[1] + 0.04, LV[2] - 0.26, 2);
+    }
+    for (let i = 0; i < 3; i++) {
+      const end = D + (3 - i) * 0.29;
+      vbox(P, 'stone', v, 5.52, D, 7.61, end, 0, (i + 1) * LV[0] / 3, 2.4);
+    }
+  }
   // Balcony off the main bedroom.
   vbox(P, K.trim, v, 0, -1.6, 5.6, 0, LV[1] - 0.22, LV[1], 0);
   const rail = lk.railing === 'solid' ? walls : lk.railing === 'metal' ? K.bars : K.rail;
@@ -677,6 +795,7 @@ function addVilla(P, v, rand) {
   }
   // Windows and doors, straight from the floor plans so the outside matches the inside.
   VILLA_FLOORS.forEach((f, li) => {
+    if (sample && li < 2) return;
     const y = LV[li];
     for (const o of f.openings) {
       if (o.type === 'opening') continue;
@@ -713,7 +832,11 @@ function addVilla(P, v, rand) {
   });
   // Low front wall with gaps for the drive and the path.
   const L = S.villaLot(v), fd = D + L.frontDepth - 0.3, sd = L.side;
-  for (const [a, b] of [[-sd + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, W + sd - 0.2]]) if (b - a > 0.3) vbox(P, accent, v, a, fd - 0.15, b, fd + 0.15, 0, 0.75, aUV);
+  for (const [a, b] of [[-sd + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, W + sd - 0.2]]) {
+    if (b - a <= 0.3) continue;
+    vbox(P, accent, v, a, fd - 0.15, b, fd + 0.15, 0, 0.75, aUV);
+    if (sample) vbox(P, 'stone', v, a - 0.045, fd - 0.21, b + 0.045, fd + 0.21, 0.73, 0.82, 2.4);
+  }
   // Carport canopy over the drive.
   vbox(P, K.trim, v, L.drive.px0 - 0.2, D, L.drive.px1 + 0.2, D + 4.6, 2.7, 2.9);
   vbox(P, 'wood', v, L.drive.px0 - 0.1, D + 0.05, L.drive.px1 + 0.1, D + 4.5, 2.66, 2.7, 2);
@@ -725,7 +848,35 @@ function addVilla(P, v, rand) {
     vbox(P, 'white', v, pl.px0 - 0.4, pl.pz1, pl.px1 + 0.4, pl.pz1 + 0.4, 0, 0.06);
     vbox(P, 'white', v, pl.px0 - 0.4, pl.pz0, pl.px0, pl.pz1, 0, 0.06);
     vbox(P, 'white', v, pl.px1, pl.pz0, pl.px1 + 0.4, pl.pz1, 0, 0.06);
-    for (const px of [3.2, 4.4]) vbox(P, 'white', v, px, -2.9, px + 0.7, -1.2, 0.1, 0.35);
+    for (const px of [3.2, 4.4]) {
+      if (!v.walkable) { vbox(P, 'white', v, px, -2.9, px + 0.7, -1.2, 0.1, 0.35); continue; }
+      vbox(P, 'wood', v, px, -3.04, px + 0.77, -1.09, 0.25, 0.34, 2);
+      for (const x of [px + 0.07, px + 0.65]) for (const z of [-2.94, -1.23]) {
+        vbox(P, 'wood', v, x, z, x + 0.06, z + 0.07, 0.06, 0.26, 2);
+      }
+      // Soft cushions with rounded edges, not hard slabs.
+      const [sx, sz] = S.villaToWorld(v, px + 0.385, -2.3975);
+      const seat = new RoundedBoxGeometry(0.72, 0.09, 1.235, 3, 0.035);
+      seat.translate(sx, 0.385, sz);
+      P.add('fabric', seat);
+      const [x, z] = S.villaToWorld(v, px + 0.385, -1.47);
+      const back = new RoundedBoxGeometry(0.72, 0.09, 0.71, 3, 0.035);
+      back.rotateX(-S.sideNormal[v.face][1] * 0.51);
+      back.translate(x, 0.565, z);
+      P.add('fabric', back);
+    }
+    if (v.walkable) {
+      vbox(P, 'poolTile', v, pl.px0, pl.pz0, pl.px1, pl.pz1, -1.25, -1.19, 0.9);
+      vbox(P, 'poolTile', v, pl.px0 - 0.07, pl.pz0, pl.px0, pl.pz1, -1.22, 0, 0.9);
+      vbox(P, 'poolTile', v, pl.px1, pl.pz0, pl.px1 + 0.07, pl.pz1, -1.22, 0, 0.9);
+      vbox(P, 'poolTile', v, pl.px0, pl.pz0 - 0.07, pl.px1, pl.pz0, -1.22, 0, 0.9);
+      vbox(P, 'poolTile', v, pl.px0, pl.pz1, pl.px1, pl.pz1 + 0.07, -1.22, 0, 0.9);
+      vbox(P, 'stone', v, -0.4, -3.2, W + 0.4, 0, -0.03, 0.06, 2.4);
+      vbox(P, 'stone', v, -sd + 0.34, -L.backDepth + 0.34, W + sd - 0.34, -L.backDepth + 0.56, 0, 1.28, 2.4);
+      vbox(P, 'wood', v, -0.1, -2.05, 7.55, -0.04, 2.72, 2.88, 1.8);
+      vbox(P, 'stone', v, -0.23, -2.24, 7.77, 0.25, 2.88, 3.05, 2.4);
+      for (const x of [-0.13, 7.48]) vbox(P, 'frame', v, x, -2.13, x + 0.1, -2.03, 0.06, 2.89);
+    }
   }
   // Outdoor sofa on the back terrace.
   vbox(P, 'fabric', v, 8.6, -2.6, 11.4, -1.8, 0.05, 0.5);
@@ -992,7 +1143,7 @@ function shrubGeometry(seed) {
   return g;
 }
 
-function palmGeometry(seed, h = 9) {
+function palmGeometry(seed, h = 9, makeCrown) {
   const rand = T.rng(seed);
   const bend = 0.5 + rand() * 0.6;
   const trunk = new THREE.CylinderGeometry(0.19, 0.3, h, 9, 14);
@@ -1003,6 +1154,7 @@ function palmGeometry(seed, h = 9) {
   const top = new THREE.Vector3(bend, h, 0);
   const boot = new THREE.CylinderGeometry(0.42, 0.25, 0.9, 9); boot.translate(top.x, h - 0.1, 0);
   const trunkAll = mergeGeometries([trunk, boot]);
+  if (makeCrown) return { trunk: trunkAll, crown: makeCrown(seed, h) };
   const fronds = [];
   const N = 17;
   for (let k = 0; k < N; k++) {
@@ -1055,6 +1207,25 @@ function instanced(geo, mat, list, { colors, cast = true } = {}) {
   return m;
 }
 
+function plantVillaBorders(villas, density) {
+  const random = T.rng(95);
+  const patches = [];
+  for (const villa of villas) {
+    const L = S.villaLot(villa);
+    for (const [left, right] of [[0.25, 4.9], [7.9, 9.1]]) {
+      const count = Math.ceil((right - left) * 2.1 * density);
+      for (let i = 0; i < count; i++) {
+        const px = THREE.MathUtils.lerp(left, right, (i + 0.2 + random() * 0.6) / count);
+        const pz = S.VILLA_D + L.frontDepth - (1.32 + random() * 0.9);
+        const [x, z] = S.villaToWorld(villa, px, pz);
+        const [wx, wz] = S.rotXZ(x, z, villa.pivot.x, villa.pivot.z, villa.rot);
+        patches.push({ x: wx, z: wz, rot: random() * Math.PI * 2, s: 0.65 + random() * 0.75 });
+      }
+    }
+  }
+  return patches;
+}
+
 /** Decide where every tree, shrub, lamp and parked car goes. */
 function planPlanting(maskCanvas, q, rand) {
   const G = S.GROUND, ppm = q.maskPPM;
@@ -1100,8 +1271,9 @@ function planPlanting(maskCanvas, q, rand) {
       }
     }
     // Street lamps near the curb, every 26 m.
-    for (const p of S.along(seg, 26, 2)) {
-      for (const side of seg.outside ? [-1, 1] : [1, -1]) {
+    for (const [i, p] of S.along(seg, q.sample && seg.villa ? 23 : 26, 2).entries()) {
+      const sides = q.sample && seg.villa ? [i % 2 ? -1 : 1] : seg.outside ? [-1, 1] : [1, -1];
+      for (const side of sides) {
         if (seg.oneWay && ((seg.id === 'blvdW' && side === 1) || (seg.id === 'blvdE' && side === -1))) continue;
         const nx = -p.dz * side, nz = p.dx * side;
         const x = p.x + nx * (off + 0.6), z = p.z + nz * (off + 0.6);
@@ -1133,7 +1305,8 @@ function planPlanting(maskCanvas, q, rand) {
     }
     for (let x = v.lot.x0 + 1; x < v.lot.x1 - 1; x += 1.1) shrubs.push({ x, z: zb - dz * 0.6, rot: rand() * 6.28, s: 1.2 + rand() * 0.3, sy: 1.5 });
     const [fx, fz] = S.villaToWorld(v, 2.2, S.VILLA_D + L.frontDepth * 0.5);
-    (rand() < 0.5 ? addPalm : addBroad)(fx, fz);
+    const palm = rand() < (q.sample ? 0.67 : 0.5);
+    (palm || (q.sample && v.id === SHOW_VILLA_ID) ? addPalm : addBroad)(fx, fz);
     const [bx, bz] = S.villaToWorld(v, v.pool ? 12.2 : 1.6, -L.backDepth + 2.4);
     if (L.backDepth > 6) (rand() < 0.5 ? addPalm : addBroad)(bx, bz);
     for (let px = 0.4; px < 5.6; px += 0.9) { const [x, z] = S.villaToWorld(v, px, S.VILLA_D + 0.7); flowers.push({ x, z, rot: rand() * 6.28, s: 0.8 }); }
@@ -1362,6 +1535,33 @@ function customLanes() {
   return lanes;
 }
 
+/** Low-rise context outside the sample boundary. Use a few merged meshes for the whole district. */
+function addCityContext(scene, M) {
+  const random = T.rng(52);
+  const P = new Parts();
+  const facade = M.distant.clone();
+  const shade = new THREE.MeshStandardMaterial({ color: 0x8b8779, roughness: 0.95 });
+  const masonry = new THREE.MeshStandardMaterial({ color: 0xc9b89d, roughness: 1 });
+  for (let z = -760; z <= 105; z += 47) for (let x = -580; x <= 580; x += 47) {
+    if ((Math.abs(x) < 215 && z > -370) || random() < 0.43) continue;
+    const px = x + (random() - 0.5) * 17, pz = z + (random() - 0.5) * 15;
+    const w = 15 + random() * 22, d = 10 + random() * 18;
+    const floors = 2 + Math.floor(random() ** 1.5 * 5), h = floors * 2.94;
+    P.box('site', px, 0.035, pz, w + 10, 0.08, d + 8);
+    P.box('wall', px, h / 2, pz, w, h, d);
+    for (let f = 1; f <= floors; f++) {
+      const y = f * 2.94 - 1.0;
+      for (const direction of [-1, 1]) {
+        P.box('window', px, y, pz + direction * d / 2, w - 3.1, 0.9, 0.065);
+        P.box('window', px + direction * w / 2, y, pz, 0.065, 0.9, d - 3.1);
+      }
+    }
+    P.box('wall', px, h + 0.2, pz, w + 0.36, 0.45, d + 0.36);
+    P.box('site', px + 1.4, h + 0.85, pz + 0.7, w * 0.27, 1.1, d * 0.31);
+  }
+  P.build({ wall: facade, window: shade, site: masonry }, scene, { cast: false });
+}
+
 export async function buildWorld(renderer, q, progress = () => {}) {
   // A big compound gets fewer ground pixels per metre so the ground picture stays within memory.
   {
@@ -1373,6 +1573,13 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const rand = T.rng(2026);
   const M = makeMaterials(q);
   addLookMaterials(M, S.LOOKS, q);
+  let sampleVisuals, assets;
+  if (q.sample) {
+    progress('Loading the architectural materials…', 0.06);
+    sampleVisuals = await import('./sample-visuals.js?v=1');
+    assets = await sampleVisuals.loadSampleVisuals(q.anisotropy);
+    sampleVisuals.applySampleMaterials(M, assets, q.samples > 0);
+  }
   const detail = T.groundDetail(512);
   progress('Laying out streets and gardens…', 0.1);
   await tick();
@@ -1396,7 +1603,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   for (const list of [plan.broad, plan.palms, plan.shrubs, plan.flowers]) for (const t of list || []) { const h = S.golfHeight(t.x, t.z); if (h) t.y = (t.y || 0) + h; }
   progress('Painting the ground…', 0.25);
   await tick();
-  const { ground, desert, color: groundCanvas } = makeGround(q, M, [...plan.broad, ...plan.palms], detail, maskOnly);
+  const { ground, desert, color: groundCanvas } = makeGround(q, M, [...plan.broad, ...plan.palms], detail, maskOnly, assets?.['ground-grain']);
   scene.add(ground, desert);
 
   progress('Raising the buildings…', 0.45);
@@ -1427,7 +1634,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   for (const v of villas) {
     const mdl = modelOf(v.modelId);
     if (mdl) { v.mdl = mdl; v.mdlH = mdl.size.h * fitScale(mdl, S.VILLA_W, S.VILLA_D).y; continue; }
-    P.turned(v.pivot.x, v.pivot.z, v.rot, () => addVilla(P, v, rand));
+    v.walkable = q.sample && v.id === SHOW_VILLA_ID;
+    P.turned(v.pivot.x, v.pivot.z, v.rot, () => addVilla(P, v, rand, q.sample));
   }
   const clubModel = S.CLUBHOUSE && modelOf(S.CLUBHOUSE.model);
   if (S.CLUBHOUSE && !clubModel) P.turned(S.CLUBHOUSE.x, S.CLUBHOUSE.z, S.CLUBHOUSE.a, () => addClubhouse(P));
@@ -1441,6 +1649,28 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const statics = new THREE.Group();
   P.build(M, statics);
   scene.add(statics);
+  if (q.sample) addCityContext(scene, M);
+  const showVilla = villas.find((villa) => villa.walkable);
+  let showHome;
+  if (showVilla) {
+    const { buildWalkableVilla } = await import('./dollhouse.js?v=26');
+    showHome = buildWalkableVilla(M);
+    const toWorld = (px, pz) => {
+      const [x, z] = S.villaToWorld(showVilla, px, pz);
+      return S.villaPoint(showVilla, x, z);
+    };
+    const [x, z] = toWorld(0, 0), [xx, xz] = toWorld(1, 0), [zx, zz] = toWorld(0, 1);
+    showHome.floor.matrixAutoUpdate = false;
+    showHome.floor.matrix.set(xx - x, 0, zx - x, x, 0, 1, 0, S.VILLA_LEVELS[0], xz - z, 0, zz - z, z, 0, 0, 0, 1);
+    scene.add(showHome.floor);
+    showHome.furnitureReady.then(() => { renderer.shadowMap.needsUpdate = true; });
+    showHome.villa = showVilla;
+    showHome.toWorld = toWorld;
+    showHome.toPlan = (wx, wz) => {
+      const dx = wx - x, dz = wz - z;
+      return [dx * (xx - x) + dz * (xz - z), dx * (zx - x) + dz * (zz - z)];
+    };
+  }
   addPools(scene, M);
   // Villa pools: a water surface over the painted pool floor.
   for (const v of villas) {
@@ -1450,7 +1680,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     const g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2);
     const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r.x1 - r.x0), uv.getY(i) * (r.z1 - r.z0));
     const [wx, wz] = S.villaPoint(v, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
-    const w = new THREE.Mesh(g, M.water); w.position.set(wx, 0.035, wz); w.rotation.y = -(v.rot || 0); w.renderOrder = 2;
+    const w = new THREE.Mesh(g, M.water); w.position.set(wx, v.walkable ? -0.065 : 0.035, wz); w.rotation.y = -(v.rot || 0); w.renderOrder = 2;
+    if (q.sample) w.receiveShadow = true;
     scene.add(w);
   }
 
@@ -1480,17 +1711,25 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   const tint = () => { const k = 0.82 + rand() * 0.36; return new THREE.Color(k * (0.92 + rand() * 0.16), k, k * (0.8 + rand() * 0.25)); };
   scene.add(instanced(bl.trunk, M.trunk, plan.broad));
   scene.add(instanced(bl.leaves, M.leaves, plan.broad, { colors: tint }));
-  const shortPalm = palmGeometry(52, 7.5), tallPalm = palmGeometry(53, 11.5);
+  const shortPalm = palmGeometry(52, 7.5, sampleVisuals?.datePalmCrown), tallPalm = palmGeometry(53, 11.5, sampleVisuals?.datePalmCrown);
   const tallList = plan.palms.filter((p) => p.tall), shortList = plan.palms.filter((p) => !p.tall);
   const palmTint = () => { const k = 0.85 + rand() * 0.3; return new THREE.Color(k * (0.95 + rand() * 0.15), k, k * 0.9); };
   scene.add(instanced(shortPalm.trunk, M.bark, shortList));
-  scene.add(instanced(shortPalm.crown, M.frond, shortList, { colors: palmTint }));
+  scene.add(instanced(shortPalm.crown, M.palmLeaf || M.frond, shortList, { colors: palmTint }));
   scene.add(instanced(tallPalm.trunk, M.bark, tallList));
-  scene.add(instanced(tallPalm.crown, M.frond, tallList, { colors: palmTint }));
+  scene.add(instanced(tallPalm.crown, M.palmLeaf || M.frond, tallList, { colors: palmTint }));
   const sg = shrubGeometry(61);
   const balconyPlants = buildings.flatMap((b) => (b.balconyPlants || []).map((p) => ({ ...p, s: 0.7, rot: rand() * 6.28 })));
   scene.add(instanced(sg, M.shrub, [...plan.shrubs, ...balconyPlants], { cast: q.shadow >= 4096 }));
   scene.add(instanced(sg, M.flowers, plan.flowers, { cast: false }));
+  if (M.ornamental) {
+    const patches = plantVillaBorders(villas, q.trees);
+    const cards = [0, Math.PI / 3, Math.PI * 2 / 3].map((az) =>
+      new THREE.PlaneGeometry(0.95, 0.65).rotateY(az).translate(0, 0.31, 0));
+    const tuft = mergeGeometries(cards);
+    cards.forEach((card) => card.dispose());
+    scene.add(instanced(tuft, M.ornamental, patches, { colors: tint }));
+  }
   const dry = () => { const k = 0.8 + rand() * 0.3; return new THREE.Color(k * 2.3, k * 1.95, k * 1.2); };
   scene.add(instanced(sg, M.shrub, plan.scrub, { colors: dry, cast: false }));
 
@@ -1540,6 +1779,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   await tick();
 
   // Sky, sun and reflections.
+  const daySky = await assets?.sky;
   const sky = new Sky();
   sky.scale.setScalar(4000);
   scene.add(sky);
@@ -1556,7 +1796,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(q.shadow, q.shadow);
   sun.shadow.bias = -0.00025;
-  sun.shadow.normalBias = 0.045;
+  sun.shadow.normalBias = q.sample ? 0.024 : 0.045;
   const sc = sun.shadow.camera;
   sc.near = 10; sc.far = 900;
   scene.add(sun, sun.target);
@@ -1569,6 +1809,12 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     sunset: { elev: 5, az: -112, turb: 8, ray: 2.4, mie: 0.006, g: 0.85, exposure: 0.42, sun: 0xffa868, sunI: 3.0, hemiSky: 0x9fb2d6, hemiGnd: 0x7f6244, hemiI: 0.45, env: 0.6, fog: 0xc9a487, fogD: 0.0012, night: 0.35, bloom: 0.25, envGround: 0x6a5238 },
     night: { elev: -3.2, az: -100, turb: 2, ray: 3, mie: 0.005, g: 0.8, exposure: 1.1, sun: 0x9db4ff, sunI: 0.35, hemiSky: 0x33456e, hemiGnd: 0x1a1712, hemiI: 0.3, env: 1.0, fog: 0x1b2235, fogD: 0.0014, night: 1, bloom: 0.5, envGround: 0x15130f, moon: true },
   };
+  if (q.sample) {
+    // Keep daylight neutral, lengthen the sunset shadows, and retain a blue sky at dusk.
+    Object.assign(PRESETS.day, { elev: 37.9, az: 83, exposure: 0.72, sun: 0xffecd1, sunI: 2.78, hemiI: 0.70, env: 0.60, fog: 0xcbd2cf, fogD: 0.0009 });
+    Object.assign(PRESETS.sunset, { elev: 12, az: -33, turb: 4.4, exposure: 0.59, sun: 0xffcf9f, sunI: 2.5, hemiSky: 0xc5d0e0, hemiGnd: 0x9a896c, hemiI: 0.74, env: 0.75, fog: 0xcabbad, fogD: 0.0011, bloom: 0.18 });
+    Object.assign(PRESETS.night, { elev: -2.4, exposure: 1.2, hemiSky: 0x465c91, fog: 0x272e46, bloom: 0.33 });
+  }
   const sunDir = new THREE.Vector3();
   let current = 'day', streetFocus = null;
   const W0 = S.WALL;
@@ -1582,7 +1828,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     if (!force && shadowAt && shadowAt.distanceTo(focus) < 12) return;
     shadowAt = focus.clone();
     renderer.shadowMap.needsUpdate = true;
-    const span = streetFocus ? 70 : overview.span;
+    const span = streetFocus ? (q.sample ? 54 : 70) : overview.span;
     sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
     sc.updateProjectionMatrix();
     sun.target.position.copy(focus);
@@ -1591,6 +1837,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
   }
   function setTime(name) {
     const p = PRESETS[name] || PRESETS.day;
+    if (scene.environment && name === current) return p;
     current = name;
     const phi = THREE.MathUtils.degToRad(90 - p.elev), theta = THREE.MathUtils.degToRad(p.az);
     const skyDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
@@ -1606,10 +1853,26 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     renderer.toneMappingExposure = p.exposure;
     scene.fog.color.set(p.fog); scene.fog.density = p.fogD;
     envGround.material.color.set(p.envGround);
-    if (envRT) envRT.dispose();
-    envRT = pmrem.fromScene(envScene, 0, 0.1, 2000);
-    scene.environment = envRT.texture;
+    const photoSky = name === 'day' && daySky;
+    sky.visible = !photoSky;
+    scene.background = photoSky || null;
+    scene.backgroundIntensity = 1.35;
+    scene.backgroundRotation.y = photoSky ? theta - THREE.MathUtils.degToRad(54.1) : 0;
+    scene.environmentRotation.copy(scene.backgroundRotation);
+    if (envRT) { envRT.dispose(); envRT = null; }
+    if (photoSky) scene.environment = daySky;
+    else {
+      envRT = pmrem.fromScene(envScene, 0, 0.1, 2000);
+      scene.environment = envRT.texture;
+    }
     scene.environmentIntensity = p.env;
+    if (q.sample) {
+      M.palmLeaf.emissiveIntensity = p.night > 0.5 ? 0.015 : 0.16;
+      M.leaves.emissiveIntensity = M.shrub.emissiveIntensity = p.night > 0.5 ? 0.028 : 0.16;
+      M.windowLinen.emissiveIntensity = p.night * 0.65;
+      if (M.ornamental) M.ornamental.emissiveIntensity = p.night > 0.5 ? 0.018 : 0.18;
+      if (showHome) { for (const light of showHome.lights) light.intensity = 8 + p.night * 25; showHome.setNight?.(p.night); }
+    }
     for (const [k, m] of Object.entries(M)) if (k.endsWith('glassLit')) m.emissiveIntensity = p.night * 1.5;
     M.lampHead.emissiveIntensity = p.night > 0.5 ? 6 : p.night * 6;
     M.water.emissiveIntensity = p.night * 1.2;
@@ -1677,9 +1940,20 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     turnedRects(b.x, b.z, b.a, () => rect(b.x - b.w / 2 - 1.7, b.z - b.d / 2 - 1.7, b.x + b.w / 2 + 1.7, b.z + b.d / 2 + 1.7));
   }
   for (const v of villas) turnedRects(v.pivot.x, v.pivot.z, v.rot, () => {
-    const r = S.villaRect(v, -0.3, -1.7, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
-    rect(r.x0 - 0.3, r.z0 - 0.3, r.x1 + 0.3, r.z1 + 0.3);
     const L = S.villaLot(v), fd = S.VILLA_D + L.frontDepth - 0.3;
+    if (v.walkable) {
+      const insert = (a, b, c, d) => {
+        const r = S.villaRect(v, a, b, c, d);
+        rect(r.x0, r.z0, r.x1, r.z1);
+      };
+      for (const bounds of showHome.obstacles) insert(...bounds);
+      const pool = L.pool;
+      insert(pool.px0 - 0.15, pool.pz0 - 0.15, pool.px1 + 0.15, pool.pz1 + 0.15);
+      insert(-L.side + 0.34, -L.backDepth + 0.34, S.VILLA_W + L.side - 0.34, -L.backDepth + 0.56);
+    } else {
+      const r = S.villaRect(v, -0.3, -1.7, S.VILLA_W + 0.3, S.VILLA_D + 0.3);
+      rect(r.x0 - 0.3, r.z0 - 0.3, r.x1 + 0.3, r.z1 + 0.3);
+    }
     for (const [a, b] of [[-L.side + 0.2, L.path.px0], [L.path.px1, L.drive.px0], [L.drive.px1, S.VILLA_W + L.side - 0.2]]) {
       if (b - a < 0.3) continue;
       const w = S.villaRect(v, a, fd - 0.15, b, fd + 0.15); rect(w.x0, w.z0, w.x1, w.z1);
@@ -1753,12 +2027,24 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     for (const mesh of moverMesh) mesh.instanceMatrix.needsUpdate = true;
   }
   function setStreetFocus(v) { const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null; fitShadow(!was !== !streetFocus); }
+  function walkHeight(x, z) {
+    if (showHome) {
+      const [px, pz] = showHome.toPlan(x, z);
+      const floor = S.VILLA_LEVELS[0];
+      if (px >= 0 && px <= S.VILLA_W && pz >= 0 && pz <= S.VILLA_D) return floor;
+      if (px > 5.52 && px < 7.61 && pz > S.VILLA_D && pz < S.VILLA_D + 0.87) {
+        return Math.ceil((S.VILLA_D + 0.87 - pz) / 0.29) * floor / 3;
+      }
+      if (px >= -0.4 && px <= S.VILLA_W + 0.4 && pz < 0 && pz > -3.2) return 0.06;
+    }
+    return S.golfHeight(x, z);
+  }
 
   // The developer's own 3D models, loaded after the world is up (each file once, copied per use).
   const modelsReady = placeModels(scene, renderer, buildings, villas, clubModel);
   return {
     modelsReady,
-    scene, buildings, villas, colliders, minimap, mapBounds: G, setTime, update, setStreetFocus,
+    scene, buildings, villas, colliders, minimap, mapBounds: G, setTime, update, setStreetFocus, walkHeight, showHome,
     highlight: (key, box) => place(HL[key], box), get time() { return current; },
     stats: { trees: plan.broad.length + plan.palms.length, cars: plan.cars.length, lamps: plan.lamps.length },
   };

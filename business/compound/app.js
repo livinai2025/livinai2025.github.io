@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=22';
+import { buildWorld } from './world.js?v=25';
 import * as S from './site.js?v=22';
 import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=22';
 import { planSVG, totalArea } from './plan.js?v=22';
@@ -20,6 +20,7 @@ const TOUR_DATA = '/3d/demo/apartment.json?v=2';
 // A developer's compound opens with ?id=…; without it this is the sample compound.
 const qs = new URLSearchParams(location.search);
 const COMPOUND_ID = (qs.get('id') || '').match(/^[a-f0-9]{24}$/i)?.[0] || null;
+const SAMPLE_SCENE = COMPOUND_ID ? null : qs.get('scene');
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const API = (LOCAL && qs.get('api')) || 'https://ai-interior-design-g5oc.onrender.com';
 const tourUrl = (token) => `/3d/?h=${encodeURIComponent(token)}&embed=1${LOCAL && qs.get('api') ? `&api=${encodeURIComponent(qs.get('api'))}` : ''}`;
@@ -51,6 +52,7 @@ function track(type, home) {
 }
 
 const coarse = matchMedia('(pointer: coarse)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const small = Math.min(innerWidth, innerHeight) < 760;
 const Q = coarse && small
   ? { shadow: 2048, groundPPM: 5, maskPPM: 3, trees: 0.7, anisotropy: 4, dpr: Math.min(devicePixelRatio, 1.6), samples: 2 }
@@ -60,8 +62,9 @@ const loader = $('#loader');
 const setProgress = (text, p) => { $('#loaderText').textContent = text; $('#loaderBar').style.transform = `scaleX(${p})`; };
 
 function fail(title, text) {
+  if (!loader.isConnected) $('#explorer').appendChild(loader);
   loader.classList.remove('off');
-  loader.innerHTML = `<div class="ld-box"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="${esc(location.href)}">Reload</a></p></div>`;
+  loader.innerHTML = `<div class="ld-box"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="${esc(location.href)}">Reload</a>${COMPOUND_ID ? '' : ' <a href="?view=film">Photo tour</a>'}</p></div>`;
 }
 
 async function main() {
@@ -105,7 +108,7 @@ async function main() {
   const tourPromise = C ? Promise.resolve(null) : fetch(TOUR_DATA).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let world;
   try {
-    world = await buildWorld(renderer, Q, setProgress);
+    world = await buildWorld(renderer, { ...Q, sample: !C }, setProgress);
   } catch (e) {
     console.error(e);
     return fail('The compound could not be built', 'Please reload the page. If it keeps happening, try another browser.');
@@ -143,7 +146,8 @@ async function main() {
 
   /* ── camera, controls, post ─────────────────────────────────────────── */
   const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.3, 6000);
-  camera.position.set(520, 420, 760);
+  if (SAMPLE) camera.position.set(325, 310, 510);
+  else camera.position.set(520, 420, 760);
   const controls = new MapControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.09;
@@ -224,10 +228,10 @@ async function main() {
     bloom.strength = p.bloom;
     bloom.threshold = p.night > 0.5 ? 0.9 : 1.6;
     bloom.enabled = p.bloom > 0.15;
-    document.querySelectorAll('[data-time]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.time === name)));
+    document.querySelectorAll('button[data-time]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.time === name)));
     document.body.dataset.time = name;
   }
-  applyTime('day');
+  applyTime(SAMPLE_SCENE === 'apartment' ? 'night' : 'day');
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -236,7 +240,8 @@ async function main() {
     bloom.resolution.set(w / 2, h / 2);
     camera.aspect = w / h;
     // On wide screens the side panel covers the right; centre the 3D view in the space left of it.
-    const off = innerWidth > 860 ? ($('#panel').offsetWidth + 24) / 2 : 0;
+    const panelWidth = $('#panel').offsetWidth;
+    const off = innerWidth > 860 && panelWidth ? (panelWidth + 24) / 2 : 0;
     if (off) camera.setViewOffset(w, h, off, 0, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
@@ -246,10 +251,25 @@ async function main() {
   /* ── camera flights ─────────────────────────────────────────────────── */
   let tween = null;
   function flyTo(pos, target, dur = 1.5) {
+    if (SAMPLE && reducedMotion.matches) {
+      tween = null;
+      camera.position.copy(pos);
+      controls.target.copy(target);
+      controls.enabled = mode === 'aerial';
+      controls.update();
+      return;
+    }
     tween = { kind: 'look', p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: target.clone(), k: 0, dur };
     controls.enabled = false;
   }
   function flyToPose(pos, quat, dur, done) {
+    if (SAMPLE && reducedMotion.matches) {
+      tween = null;
+      camera.position.copy(pos);
+      camera.quaternion.copy(quat);
+      done?.();
+      return;
+    }
     tween = { kind: 'pose', p0: camera.position.clone(), q0: camera.quaternion.clone(), p1: pos.clone(), q1: quat.clone(), k: 0, dur, done };
     controls.enabled = false;
   }
@@ -313,7 +333,8 @@ async function main() {
   }
   // The whole compound: further back on tall (phone) screens so it still fits.
   const HOME_T = S.CUSTOM ? CENTER.clone() : new THREE.Vector3(0, 0, -80);
-  const homePos = () => new THREE.Vector3(200, 250, 240).multiplyScalar((camera.aspect < 1 ? 1.35 : 1) * SCALE).add(HOME_T);
+  const homePos = () => (SAMPLE ? new THREE.Vector3(177, 245, 309) : new THREE.Vector3(200, 250, 240))
+    .multiplyScalar((camera.aspect < 1 ? (SAMPLE ? 1.26 : 1.35) : 1) * SCALE).add(HOME_T);
   const homeView = () => flyTo(homePos(), HOME_T, 1.8);
 
   /* ── selection state and highlights ─────────────────────────────────── */
@@ -376,6 +397,7 @@ async function main() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 3 2v4M10 15l1-6 4 3h3M11 9l-3 2-1 3"/></svg>
         <span><b>Walk the streets</b><small>See the compound at eye level</small></span>
       </button>
+      ${world.showHome ? '<a class="btn show-home" href="?scene=villa">Walk inside the show villa</a>' : ''}
       <button class="cta-find" type="button" data-act="find">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <span><b>Find a home</b><small>By budget, view and size. Matches light up on the map.</small></span>
@@ -411,6 +433,7 @@ async function main() {
       el.addEventListener('mouseleave', () => hoverVillas(null));
     });
     body.querySelector('[data-act="street"]').addEventListener('click', () => enterStreet());
+    body.querySelector('.show-home')?.addEventListener('click', (event) => { event.preventDefault(); walkShowHome(); });
     body.querySelector('[data-act="find"]').addEventListener('click', () => renderFind());
   }
 
@@ -561,6 +584,7 @@ async function main() {
       <p class="fl-sub">${esc(fl.name)} · ${fl.inside} m² inside${fl.outside ? ` · ${fl.outside} m² outside` : ''}</p>
       <button class="plan" type="button" data-act="plan" aria-label="Open the ${esc(fl.name.toLowerCase())} plan larger">${villaPlan(v, f, `${fl.name} plan of villa ${v.id}`)}<span class="plan-zoom">Tap to enlarge</span></button>
       <div class="u-actions">
+        ${v.walkable ? '<button class="btn" type="button" data-act="walkvilla">Walk inside in 3D</button>' : ''}
         <button class="btn primary" type="button" data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>See every floor in 3D</button>
       </div>
       ${enquiry(`villa ${v.id}`)}
@@ -569,6 +593,7 @@ async function main() {
     body.querySelectorAll('[data-vf]').forEach((el) => el.addEventListener('click', () => { state.vfloor = Number(el.dataset.vf); updateHighlights(); renderVilla(v); body.querySelector(`[data-vf="${state.vfloor}"]`)?.focus(); }));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openVillaPlan(v, state.vfloor));
     body.querySelector('[data-act="house"]').addEventListener('click', () => openHouse(v));
+    body.querySelector('[data-act="walkvilla"]')?.addEventListener('click', () => walkShowHome());
   }
   function selectRow(r, { fly = true } = {}) {
     Object.assign(state, { building: null, floor: null, unit: null, row: r, villa: null, vfloor: 0 });
@@ -673,7 +698,10 @@ async function main() {
     body.querySelector('[data-act="view"]').addEventListener('click', () => viewFromHome(b, u));
   }
 
-  function showPanel() { panel.classList.add('open'); }
+  function showPanel() {
+    if (SAMPLE && mode === 'street') setStreetPanel(true);
+    else panel.classList.add('open');
+  }
   function goHome() {
     Object.assign(state, { building: null, floor: null, unit: null, row: null, villa: null, vfloor: 0 });
     updateHighlights(); setHash(); renderHome();
@@ -843,7 +871,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Click a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=22');
+    const { openDollhouse } = await import('./dollhouse.js?v=26');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -862,8 +890,9 @@ async function main() {
   }
   function openTour(b, u) {
     paused = true;
+    const url = world.time === 'night' ? `${TOUR_URL}&light=evening` : TOUR_URL;
     openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)} · 3D walkthrough</b><span>${esc(b.label)} · ${floorName(u.floor)} · Sample interior</span></div>
-      <iframe class="tour" src="${TOUR_URL}" title="3D walkthrough of home ${esc(u.num)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, `3D walkthrough of home ${u.num}`);
+      <iframe class="tour" src="${url}" title="3D walkthrough of home ${esc(u.num)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, `3D walkthrough of home ${u.num}`);
     // Arrow keys walk inside the tour, so it takes the keyboard as soon as it loads.
     const frame = sheetBody.querySelector('iframe.tour');
     frame.addEventListener('load', () => frame.focus());
@@ -988,7 +1017,11 @@ async function main() {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(hits, false)[0];
+    const hit = ray.intersectObjects(hits, false).find((candidate) => {
+      if (mode !== 'street' || !world.showHome || candidate.object !== world.showHome.villa.hit) return true;
+      const [px, pz] = world.showHome.toPlan(walker.pos.x, walker.pos.z);
+      return px < -2 || px > S.VILLA_W + 2 || pz < -8 || pz > S.VILLA_D + 3;
+    });
     const ground = new THREE.Vector3();
     const gp = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ground);
     return { building: hit ? hit.object.userData.buildingId ?? null : null, villa: hit ? hit.object.userData.villaId ?? null : null, point: hit ? hit.point : null, dist: hit ? hit.distance : Infinity, ground: gp ? ground : null, groundDist: gp ? ray.ray.origin.distanceTo(ground) : Infinity };
@@ -1165,13 +1198,15 @@ async function main() {
   /* ── street walking ─────────────────────────────────────────────────── */
   let mode = 'aerial';
   const EYE = 1.65;
-  // Street view starts on the drive in, just outside the gate, looking in.
-  const startAt = S.CUSTOM ? new THREE.Vector3(S.GATE.x - 4.6, EYE, S.GATE.z + 16) : new THREE.Vector3(-5.75, EYE, 142);
-  const walker = { pos: startAt, yaw: 0, pitch: 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
-  // Metres per second: a brisk walk, and a fast glide with Shift (or the Run button on touch).
-  const WALK = 4.2, RUN = 14;
-  const R = 0.35;
+  const streetStart = world.showHome && new THREE.Vector3(world.showHome.villa.x - 14.5, EYE, -138.7);
+  const startAt = streetStart?.clone() || (S.CUSTOM
+    ? new THREE.Vector3(S.GATE.x - 4.6, EYE, S.GATE.z + 16)
+    : new THREE.Vector3(-5.75, EYE, 142));
+  const streetYaw = -Math.PI / 2 - 0.38;
+  const walker = { pos: startAt, yaw: streetStart ? streetYaw : 0, pitch: streetStart ? -0.035 : 0.02, keys: new Set(), goal: null, stick: { x: 0, y: 0 }, bob: 0, stuck: 0, vel: new THREE.Vector2(), run: false };
+  const WALK = SAMPLE ? 3.0 : 4.2, RUN = SAMPLE ? 11 : 14;
   const blocked = (x, z) => {
+    const R = SAMPLE ? 0.24 : 0.35;
     const G = S.GROUND;
     if (x < G.x0 + 2 || x > G.x1 - 2 || z < G.z0 + 2 || z > G.z1 - 2) return true;
     return world.colliders.some((c) => {
@@ -1192,22 +1227,52 @@ async function main() {
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
   scene.add(marker);
-  function showMarker(p) { marker.position.set(p.x, 0.06, p.z); marker.visible = true; marker.userData.t = 0; }
+  function showMarker(p) { marker.position.set(p.x, world.walkHeight(p.x, p.z) + 0.06, p.z); marker.visible = true; marker.userData.t = 0; }
 
-  function enterStreet(at) {
-    if (mode === 'street') return;
+  const streetHomes = $('#streetHomes');
+  function setStreetPanel(open) {
+    panel.classList.toggle('open', open);
+    document.body.classList.toggle('street-wide', SAMPLE && mode === 'street' && !open);
+    streetHomes.setAttribute('aria-expanded', String(open));
+    resize();
+  }
+  streetHomes.addEventListener('click', () => setStreetPanel(streetHomes.getAttribute('aria-expanded') !== 'true'));
+  function enterStreet(at, { immediate = false, yaw = walker.yaw } = {}) {
+    if (mode === 'street' && !at) return;
     closeSheet();
     hoverBuilding(null);
-    if (at) { walker.pos.set(at.x, EYE, at.z); }
+    if (at) walker.pos.set(at.x, EYE, at.z);
+    walker.yaw = yaw;
+    walker.pos.y = EYE + world.walkHeight(walker.pos.x, walker.pos.z);
+    walker.vel.set(0, 0);
     walker.goal = null;
     controls.enabled = false;
     document.body.dataset.mode = 'street';
     mode = 'street';
+    if (SAMPLE) {
+      camera.fov = 52;
+      setStreetPanel(false);
+    }
     world.setStreetFocus(walker.pos);
-    flyToPose(walker.pos, poseQuat(), 2.2, () => {
+    const arrived = () => {
       showHint(coarse ? 'Drag to look around · Use the stick to walk · Tap Run to go faster · Tap the ground to go there' : 'Drag to look · W A S D or arrows to walk · Hold Shift to run · Click the ground to go there · Esc for the bird view', 8000);
-    });
+    };
+    if (immediate) {
+      tween = null;
+      camera.position.copy(walker.pos);
+      camera.quaternion.copy(poseQuat());
+      arrived();
+    } else {
+      flyToPose(walker.pos, poseQuat(), 2.2, arrived);
+    }
     syncModeButtons();
+  }
+  function walkShowHome() {
+    const { toWorld } = world.showHome;
+    const [x, z] = toWorld(6.95, 5.76);
+    const [lookX, lookZ] = toWorld(3.45, -0.9);
+    walker.pitch = -0.035;
+    enterStreet({ x, z }, { immediate: true, yaw: Math.atan2(x - lookX, z - lookZ) });
   }
   function exitStreet(after) {
     if (mode !== 'street') return;
@@ -1218,6 +1283,10 @@ async function main() {
     const quat = new THREE.Quaternion().setFromRotationMatrix(look);
     mode = 'aerial';
     document.body.dataset.mode = 'aerial';
+    if (SAMPLE) {
+      camera.fov = 42;
+      setStreetPanel(false);
+    }
     world.setStreetFocus(null);
     marker.visible = false;
     flyToPose(pos, quat, 1.8, () => {
@@ -1229,10 +1298,11 @@ async function main() {
     syncModeButtons();
   }
   function syncModeButtons() {
-    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    streetHomes.hidden = !SAMPLE || mode !== 'street';
   }
-  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => (b.dataset.mode === 'street' ? enterStreet() : exitStreet())));
-  document.querySelectorAll('[data-time]').forEach((b) => b.addEventListener('click', () => applyTime(b.dataset.time)));
+  document.querySelectorAll('button[data-mode]').forEach((b) => b.addEventListener('click', () => (b.dataset.mode === 'street' ? enterStreet() : exitStreet())));
+  document.querySelectorAll('button[data-time]').forEach((b) => b.addEventListener('click', () => applyTime(b.dataset.time)));
 
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1322,12 +1392,15 @@ async function main() {
     }
     const fx = -Math.sin(walker.yaw), fz = -Math.cos(walker.yaw);
     const rx = Math.cos(walker.yaw), rz = -Math.sin(walker.yaw);
-    let speed = running ? RUN : WALK, mx = (fx * f + rx * s), mz = (fz * f + rz * s);
+    const indoors = SAMPLE && walker.pos.y > EYE + 0.24 && !!world.showHome
+      && Math.abs(walker.pos.x - world.showHome.villa.x) < 8;
+    let speed = indoors ? (running ? 3.2 : 1.7) : (running ? RUN : WALK);
+    let mx = (fx * f + rx * s), mz = (fz * f + rz * s);
     if (walker.goal && !f && !s) {
       const dx = walker.goal.x - walker.pos.x, dz = walker.goal.z - walker.pos.z, d = Math.hypot(dx, dz);
       if (d < 0.5) { walker.goal = null; marker.visible = false; }
       else {
-        mx = dx / d; mz = dz / d; speed = Math.min(running ? RUN : 7, 1.5 + d * 0.8);
+        mx = dx / d; mz = dz / d; speed = Math.min(indoors ? speed : running ? RUN : 7, 1.5 + d * 0.8);
         // Turn smoothly to face where we are going.
         const want = Math.atan2(-mx, -mz);
         let diff = want - walker.yaw;
@@ -1345,7 +1418,10 @@ async function main() {
       if (walker.goal) { walker.stuck = ok ? 0 : walker.stuck + dt; if (walker.stuck > 0.4) { walker.goal = null; marker.visible = false; } }
       walker.bob += Math.min(walker.vel.length(), 6) * dt;
     } else walker.vel.set(0, 0);
-    camera.position.set(walker.pos.x, EYE + S.golfHeight(walker.pos.x, walker.pos.z) + Math.sin(walker.bob * 2.1) * 0.022, walker.pos.z);
+    const y = EYE + world.walkHeight(walker.pos.x, walker.pos.z);
+    walker.pos.y += (y - walker.pos.y) * (1 - Math.exp(-dt * 13));
+    const bob = SAMPLE && reducedMotion.matches ? 0 : Math.sin(walker.bob * 2.1) * (SAMPLE ? 0.013 : 0.022);
+    camera.position.set(walker.pos.x, walker.pos.y + bob, walker.pos.z);
     camera.quaternion.copy(poseQuat());
     world.setStreetFocus(walker.pos);
   }
@@ -1503,10 +1579,40 @@ async function main() {
     return false;
   }
 
+  function openSampleScene() {
+    if (SAMPLE_SCENE === 'street' && streetStart) {
+      enterStreet(streetStart, { immediate: true, yaw: streetYaw });
+      return true;
+    }
+    if (SAMPLE_SCENE === 'villa' && world.showHome) {
+      walkShowHome();
+      return true;
+    }
+    let openInterior;
+    if (SAMPLE_SCENE === 'apartment') {
+      const building = byId.get(10);
+      const unit = building?.units.find((home) => home.num === '904');
+      if (unit) openInterior = () => {
+        selectUnit(building, unit.id);
+        openTour(building, unit);
+      };
+    }
+    if (!openInterior) return false;
+    const url = new URL(location.href);
+    url.searchParams.delete('scene');
+    history.replaceState(null, '', url);
+    // Render the map once before opening the interior, which pauses the map.
+    requestAnimationFrame(openInterior);
+    return true;
+  }
+
   /* ── start ──────────────────────────────────────────────────────────── */
   renderHome();
-  $('#mobileToggle').addEventListener('click', () => panel.classList.toggle('open'));
-  let autoRotate = true;
+  $('#mobileToggle').addEventListener('click', () => {
+    if (SAMPLE && mode === 'street') setStreetPanel(!panel.classList.contains('open'));
+    else panel.classList.toggle('open');
+  });
+  let autoRotate = !SAMPLE || !reducedMotion.matches;
   function stopAutoRotate() { autoRotate = false; controls.autoRotate = false; }
   controls.autoRotateSpeed = 0.35;
 
@@ -1518,7 +1624,7 @@ async function main() {
     const check = setInterval(() => { if (tween !== done) { clearInterval(check); if (autoRotate && mode === 'aerial' && !state.building) controls.autoRotate = true; } }, 200);
   };
   camera.lookAt(controls.target);
-  if (!fromHash()) intro();
+  if (!fromHash() && !openSampleScene()) intro();
   setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag in the middle to move · Drag near the edge of the screen to turn · Scroll to zoom · Double-click to fly there', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 

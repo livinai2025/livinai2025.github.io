@@ -94,18 +94,50 @@ function furnitureStyle(label) {
   return { h: 0.6, c: 0xcfc6b8 };
 }
 
-function buildFloor(i, mats) {
+/** Texture coordinates in metres (one tile = `s` m), so stone and wood keep their real size. */
+function worldUV(geo, s) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let k = 0; k < p.count; k++) {
+    const ax = Math.abs(n.getX(k)), ay = Math.abs(n.getY(k)), az = Math.abs(n.getZ(k));
+    if (ay >= ax && ay >= az) uv.setXY(k, p.getX(k) / s, p.getZ(k) / s);
+    else if (ax >= az) uv.setXY(k, p.getZ(k) / s, p.getY(k) / s);
+    else uv.setXY(k, p.getX(k) / s, p.getY(k) / s);
+  }
+  return geo;
+}
+
+function insidePoly(poly, x, z) {
+  let hit = false;
+  for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+    const [xa, za] = poly[a], [xb, zb] = poly[b];
+    if ((za > z) !== (zb > z) && x < ((xb - xa) * (z - za)) / (zb - za) + xa) hit = !hit;
+  }
+  return hit;
+}
+
+function buildFloor(i, mats, walkable = false) {
   const f = VILLA_FLOORS[i];
   const g = new THREE.Group();
   const polys = f.rooms.map((r) => r.poly);
   const names = f.rooms.map((r) => r.name);
+  const indoor = f.rooms.filter((r) => KIND(r.name) !== 'out').map((r) => r.poly);
+  const isIndoor = (x, z) => indoor.some((p) => insidePoly(p, x, z));
+  const CEIL = 2.94;
+  const obstacles = [];
   const box = (mat, x0, y0, z0, x1, y1, z1, cast = true) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.01, x1 - x0), Math.max(0.01, y1 - y0), Math.max(0.01, z1 - z0)), mat);
-    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const geo = new THREE.BoxGeometry(Math.max(0.01, x1 - x0), Math.max(0.01, y1 - y0), Math.max(0.01, z1 - z0));
+    const m = new THREE.Mesh(geo, mat);
+    if (walkable) {
+      // Walked through up close: stone and wood tile at their real size instead of stretching.
+      geo.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      worldUV(geo, 2.4);
+    } else m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     m.castShadow = cast; m.receiveShadow = true;
     g.add(m);
+    if (walkable && y0 < 1.15 && y1 > 0.44 && cast) obstacles.push([x0, z0, x1, z1]);
     return m;
   };
+  if (walkable) g.userData.obstacles = obstacles;
   // Floors (and the slab under them), but not where the stairs go through.
   f.rooms.forEach((r, ri) => {
     if (/stair/i.test(r.name) && f.stairs.down) {
@@ -120,6 +152,10 @@ function buildFloor(i, mats) {
     slab.rotateX(-Math.PI / 2); slab.translate(0, -SLAB, 0);
     const sm = new THREE.Mesh(slab, mats.slab); sm.receiveShadow = true; sm.castShadow = true; g.add(sm);
     const top = new THREE.ShapeGeometry(shape); top.rotateX(-Math.PI / 2); top.translate(0, 0.004, 0);
+    if (walkable) {
+      const ps = top.attributes.position, uv = top.attributes.uv;
+      for (let v = 0; v < uv.count; v++) uv.setXY(v, ps.getX(v) / 2.4, -ps.getZ(v) / 2.4);
+    }
     const tm = new THREE.Mesh(top, mats.floor[KIND(r.name)]); tm.receiveShadow = true; g.add(tm);
     void ri;
   });
@@ -127,7 +163,7 @@ function buildFloor(i, mats) {
   for (const w of wallSegments(polys, names)) {
     const horiz = Math.abs(w.a[1] - w.b[1]) < 1e-6;
     const t = w.rail ? 0.06 : w.ext ? 0.24 : 0.12;
-    const h = w.rail ? 1.05 : WALL_H;
+    const h = w.rail ? 1.05 : walkable ? 2.95 : WALL_H;
     const lo = horiz ? Math.min(w.a[0], w.b[0]) : Math.min(w.a[1], w.b[1]);
     const hi = horiz ? Math.max(w.a[0], w.b[0]) : Math.max(w.a[1], w.b[1]);
     const fixed = horiz ? w.a[1] : w.a[0];
@@ -142,9 +178,40 @@ function buildFloor(i, mats) {
       holes.push({ a: Math.max(a, lo), b: Math.min(b, hi), o });
     }
     holes.sort((p, q) => p.a - q.a);
-    const piece = (a, b, y0, y1, mat = w.rail ? mats.rail : w.ext ? mats.ext : mats.wall) => {
+    // An outside wall walked past indoors: stone only on its outer face, painted plaster inside.
+    let extMat = mats.ext;
+    if (walkable && w.ext && !w.rail) {
+      const mid = (lo + hi) / 2;
+      const plus = horiz ? isIndoor(mid, fixed + 0.3) : isIndoor(fixed + 0.3, mid);
+      const minus = horiz ? isIndoor(mid, fixed - 0.3) : isIndoor(fixed - 0.3, mid);
+      if (plus !== minus) {
+        extMat = Array(6).fill(mats.wall);
+        // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The outer face is the one away from the rooms.
+        extMat[horiz ? (plus ? 5 : 4) : (plus ? 1 : 0)] = mats.ext;
+      }
+    }
+    const piece = (a, b, y0, y1, mat = w.rail ? mats.rail : w.ext ? extMat : mats.wall, depth = t, cast = true) => {
       if (b - a < 0.005 || y1 - y0 < 0.005) return;
-      if (horiz) box(mat, a, y0, fixed - t / 2, b, y1, fixed + t / 2); else box(mat, fixed - t / 2, y0, a, fixed + t / 2, y1, b);
+      if (horiz) box(mat, a, y0, fixed - depth / 2, b, y1, fixed + depth / 2, cast);
+      else box(mat, fixed - depth / 2, y0, a, fixed + depth / 2, y1, b, cast);
+    };
+    const glazing = (a, b, bottom, top, open) => {
+      if (!walkable) { piece(a, b, bottom, top, mats.glass); return; }
+      piece(a, b, bottom, bottom + 0.047, mats.frame, 0.08);
+      piece(a, b, top - 0.044, top, mats.frame, 0.08);
+      const count = Math.max(1, Math.round((b - a) / 1.45));
+      const step = (b - a) / count;
+      for (let k = 0; k <= count; k++) {
+        const seam = a + step * k;
+        piece(seam - 0.023, seam + 0.023, bottom, top, mats.frame, 0.084);
+        // Leave one sliding panel open from the living room to the pool terrace.
+        if (k < count && !(open && k === 1)) {
+          piece(seam + 0.023, seam + step - 0.023, bottom, top, mats.glass, 0.024, false);
+          obstacles.push(horiz
+            ? [seam, fixed - 0.05, seam + step, fixed + 0.05]
+            : [fixed - 0.05, seam, fixed + 0.05, seam + step]);
+        }
+      }
     };
     let at = lo;
     for (const { a, b, o } of holes) {
@@ -152,11 +219,16 @@ function buildFloor(i, mats) {
       if (o.type === 'window') {
         const sill = o.small ? 1.45 : 0.85;
         piece(a, b, 0, sill); piece(a, b, 2.3, h);
-        piece(a, b, sill, 2.3, mats.glass);
+        glazing(a, b, sill, 2.3, false);
       } else if (o.type === 'slide') {
-        piece(a, b, 2.45, h); piece(a, b, 0, 2.45, mats.glass);
+        const top = walkable ? 2.74 : 2.45;
+        piece(a, b, top, h); glazing(a, b, 0, top, a < 4 && horiz && fixed === 0);
       } else if (o.type === 'door') {
-        piece(a, b, 2.1, h);
+        piece(a, b, walkable && o.entrance ? 2.64 : 2.1, h);
+        if (walkable && o.entrance) {
+          // The front door stands open against its hinge-side wall.
+          box(mats.door, a - 0.038, 0.03, fixed - 1.16, a + 0.038, 2.61, fixed - 0.045);
+        }
       } else {
         piece(a, b, 2.45, h);
       }
@@ -170,10 +242,24 @@ function buildFloor(i, mats) {
     for (let k = 0; k < s.risers; k++) {
       box(mats.stair, s.x0 + 0.05, 0, s.zFoot + k * go, s.mid - 0.03, rise * (k + 1), s.zFoot + (k + 1) * go);
       const y = STOREY / 2 + rise * (k + 1);
-      box(mats.stair, s.mid + 0.03, y - 0.16, s.zLanding - (k + 1) * go, s.x1 - 0.05, y, s.zLanding - k * go);
+      // Walking inside, the upper flight disappears into the ceiling like a real stair.
+      if (walkable && y - 0.16 >= CEIL) continue;
+      box(mats.stair, s.mid + 0.03, y - 0.16, s.zLanding - (k + 1) * go, s.x1 - 0.05, walkable ? Math.min(y, CEIL) : y, s.zLanding - k * go);
     }
     box(mats.stair, s.x0 + 0.05, STOREY / 2 - 0.2, s.zLanding, s.x1 - 0.05, STOREY / 2, s.z1 - 0.12);
-    box(mats.rail, s.mid - 0.03, STOREY / 2, s.zFoot, s.mid + 0.03, STOREY / 2 + 0.95, s.zLanding);
+    if (walkable) {
+      // A plastered wall between the two flights (no floating glass), with a dark metal handrail.
+      box(mats.wall, s.mid - 0.05, 0, s.zFoot, s.mid + 0.05, CEIL, s.zLanding);
+      const rod = (x, y0, z0, y1, z1) => {
+        const len = Math.hypot(y1 - y0, z1 - z0);
+        const geo = new THREE.CylinderGeometry(0.022, 0.022, len, 12);
+        geo.rotateX(Math.atan2(z1 - z0, y1 - y0));
+        geo.translate(x, (y0 + y1) / 2, (z0 + z1) / 2);
+        const m = new THREE.Mesh(geo, mats.frame); m.castShadow = true; g.add(m);
+      };
+      rod(s.mid - 0.1, 0.9, s.zFoot - 0.25, STOREY / 2 + 0.9, s.zLanding);
+      rod(s.mid + 0.1, STOREY / 2 + 0.9, s.zLanding, Math.min(STOREY + 0.9, CEIL - 0.05), s.zLanding - (s.zLanding - s.zFoot) * ((CEIL - 0.05 - STOREY / 2 - 0.9) / (STOREY / 2)));
+    } else box(mats.rail, s.mid - 0.03, STOREY / 2, s.zFoot, s.mid + 0.03, STOREY / 2 + 0.95, s.zLanding);
   }
   if (f.stairs.down && !f.stairs.up) {
     // Top floor: a glass rail along the open edge of the stair opening, beside where you arrive.
@@ -247,6 +333,64 @@ function furnishFloor(i, g, mats, pieces) {
 }
 
 /** Opens the villa in `host`. Returns { setFloor(i | 'all'), dispose() }. */
+/** The sample villa's ground floor as a room-scale part of the outdoor world. */
+export function buildWalkableVilla(materials) {
+  const std = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...opts });
+  const oak = std(0xc4a58b, { map: materials.wood.map, normalMap: materials.wood.normalMap });
+  const stone = std(0xf5eadd, { map: materials.stone.map, normalMap: materials.stone.normalMap });
+  const colors = new Map();
+  // Painted walls and ceiling get a little light of their own: the daylight bounced off the floor and
+  // garden that a real-time scene leaves out, which otherwise turns white paint grey.
+  const BOUNCE = 0.15;
+  const paint = std(0xf3ede3, { roughness: 0.92, emissive: 0xf3ede3, emissiveIntensity: BOUNCE });
+  const mats = {
+    slab: materials.stone, wall: paint, ext: materials.plasterA, rail: materials.rail,
+    glass: materials.interiorGlass, stair: oak, frame: materials.frame, door: materials.wood,
+    floor: { wood: oak, wet: stone, kitchen: stone, hall: stone, out: stone },
+    get(color) {
+      if (!colors.has(color)) colors.set(color, std(color));
+      return colors.get(color);
+    },
+  };
+  const floor = buildFloor(0, mats, true);
+  const ceilingPaint = std(0xf7f3ec, { roughness: 0.95, emissive: 0xf7f3ec, emissiveIntensity: BOUNCE * 1.6 });
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), ceilingPaint);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(6.5, 2.94, 5.5);
+  ceiling.receiveShadow = true;
+  floor.add(ceiling);
+  // Concealed ceiling wash and small downlights keep the back of the room legible as the sun changes.
+  const lights = [];
+  const can = new THREE.CircleGeometry(0.055, 12).rotateX(Math.PI / 2);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xffddb0 });
+  for (const [x, z] of [[3.9, 3.1], [10.3, 3.0], [6.6, 8.9]]) {
+    const visible = new THREE.Mesh(can, lamp);
+    visible.position.set(x, 2.93, z);
+    floor.add(visible);
+    const fill = new THREE.SpotLight(0xffdeb8, 10, 5.4, 0.85, 0.85, 2);
+    fill.position.set(x, 2.89, z);
+    fill.target.position.set(x, 0.1, z);
+    lights.push(fill);
+    floor.add(fill, fill.target);
+  }
+  for (const { label, pivot, width, depth, yaw } of VILLA_FLOORS[0].furniture) {
+    if (!/sofa|chair|table|wardrobe|sideboard|kitchen|bed|fridge|vanity|toilet/i.test(label)) continue;
+    const rotated = Math.abs(Math.sin(yaw)) > 0.7;
+    const w = rotated ? depth : width, d = rotated ? width : depth;
+    floor.userData.obstacles.push([pivot[0] - w / 2, pivot[2] - d / 2, pivot[0] + w / 2, pivot[2] + d / 2]);
+  }
+  const furnitureReady = loadFurniture().catch((error) => {
+    console.warn('Show villa furniture could not load.', error);
+    return null;
+  }).then((pieces) => furnishFloor(0, floor, mats, pieces));
+  // Less bounce at dusk and none at night, when the downlights take over.
+  const setNight = (n) => {
+    paint.emissiveIntensity = BOUNCE * (1 - n);
+    ceilingPaint.emissiveIntensity = BOUNCE * 1.6 * (1 - n);
+  };
+  return { floor, lights, obstacles: floor.userData.obstacles, furnitureReady, setNight };
+}
+
 export function openDollhouse(host, { mirror = false, onReady, onStatus, onPick } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
