@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=25';
+import { buildWorld } from './world.js?v=26';
 import * as S from './site.js?v=22';
 import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=22';
 import { planSVG, totalArea } from './plan.js?v=22';
@@ -333,8 +333,8 @@ async function main() {
   }
   // The whole compound: further back on tall (phone) screens so it still fits.
   const HOME_T = S.CUSTOM ? CENTER.clone() : new THREE.Vector3(0, 0, -80);
-  const homePos = () => (SAMPLE ? new THREE.Vector3(177, 245, 309) : new THREE.Vector3(200, 250, 240))
-    .multiplyScalar((camera.aspect < 1 ? (SAMPLE ? 1.26 : 1.35) : 1) * SCALE).add(HOME_T);
+  // The opening bird view: close enough to read the buildings and gardens sharply.
+  const homePos = () => new THREE.Vector3(200, 250, 240).multiplyScalar((camera.aspect < 1 ? 1.35 : 1) * SCALE).add(HOME_T);
   const homeView = () => flyTo(homePos(), HOME_T, 1.8);
 
   /* ── selection state and highlights ─────────────────────────────────── */
@@ -1304,17 +1304,27 @@ async function main() {
   document.querySelectorAll('button[data-mode]').forEach((b) => b.addEventListener('click', () => (b.dataset.mode === 'street' ? enterStreet() : exitStreet())));
   document.querySelectorAll('button[data-time]').forEach((b) => b.addEventListener('click', () => applyTime(b.dataset.time)));
 
+  /** One step back: close what is open, go up from a home to its building or row, leave the street. */
+  function stepBack() {
+    if (!sheet.hidden) { closeSheet(); return true; }
+    if (viewing) { leaveView(); return true; }
+    if (state.villa) { selectRow(state.row, { fly: false }); return true; }
+    if (state.row) { goHome(); return true; }
+    if (state.unit) { selectBuilding(state.building, { keepFloor: true }); return true; }
+    if (state.building) { goHome(); return true; }
+    if (mode === 'street') { exitStreet(); return true; }
+    return false;
+  }
+  // The Back button steps back inside the explorer; from the whole-compound view it leaves the page.
+  $('#backBtn').addEventListener('click', () => {
+    if (stepBack()) return;
+    let fromSite = false;
+    try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
+    if (fromSite && history.length > 1) history.back();
+    else location.href = '/business/';
+  });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (!sheet.hidden) return closeSheet();
-      if (viewing) return leaveView();
-      if (state.villa) return selectRow(state.row, { fly: false });
-      if (state.row) return goHome();
-      if (state.unit) return selectBuilding(state.building, { keepFloor: true });
-      if (state.building) return goHome();
-      if (mode === 'street') return exitStreet();
-      return;
-    }
+    if (e.key === 'Escape') { stepBack(); return; }
     if (mode !== 'street' || e.target.closest?.('input, textarea, select')) return;
     const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'q', 'e'].includes(k)) {

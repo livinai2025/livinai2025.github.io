@@ -62,6 +62,9 @@ body.street-wide #panel,body.street-wide #pins{display:none}
 .bar > *{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:12px;height:calc(var(--ctl) + 8px);padding:0 18px 0 16px;border-radius:999px;text-decoration:none;color:var(--ink);transition:background .2s}
 .brand:hover{background:var(--glass-2)}
+.back-btn{border:0;font:inherit;cursor:pointer;gap:6px;padding:0 16px 0 12px}
+.back-btn svg{width:18px;height:18px}
+.back-btn span{border:0;padding:0;font-size:.8rem;letter-spacing:0;text-transform:none;color:var(--ink)}
 .brand img{display:block;height:20px;width:auto}
 .brand span{font-size:.66rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-left:12px;border-left:1px solid var(--line-2);line-height:20px}
 .seg{display:inline-flex;padding:4px;gap:2px;border-radius:999px}
@@ -443,6 +446,7 @@ body[data-mode="street"] .vctl{display:none}
 <div id="pins"></div>
 
 <div class="bar">
+  <button class="brand back-btn" id="backBtn" type="button" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
   <a class="brand" href="/business/" aria-label="Livinai for Business"><img src="/assets/img/wordmark.png" alt="Livinai"><span>Compound Explorer</span></a>
   <div class="seg" role="group" aria-label="View">
     <button type="button" data-mode="aerial" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3Z"/><path d="M9 4v13M15 7v13"/></svg><span>Aerial</span></button>
@@ -507,7 +511,7 @@ body[data-mode="street"] .vctl{display:none}
 
 <script type="module">
   if (document.documentElement.dataset.compoundView === 'explorer') {
-    import('./app.js?v=38').catch(() => {
+    import('./app.js?v=40').catch(() => {
       document.querySelector('#loaderText').textContent = 'The 3D view could not load. Reload to try again.';
     });
   } else {

@@ -1809,6 +1809,9 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     sunset: { elev: 5, az: -112, turb: 8, ray: 2.4, mie: 0.006, g: 0.85, exposure: 0.42, sun: 0xffa868, sunI: 3.0, hemiSky: 0x9fb2d6, hemiGnd: 0x7f6244, hemiI: 0.45, env: 0.6, fog: 0xc9a487, fogD: 0.0012, night: 0.35, bloom: 0.25, envGround: 0x6a5238 },
     night: { elev: -3.2, az: -100, turb: 2, ray: 3, mie: 0.005, g: 0.8, exposure: 1.1, sun: 0x9db4ff, sunI: 0.35, hemiSky: 0x33456e, hemiGnd: 0x1a1712, hemiI: 0.3, env: 1.0, fog: 0x1b2235, fogD: 0.0014, night: 1, bloom: 0.5, envGround: 0x15130f, moon: true },
   };
+  // From the air the clear, sunny shader sky keeps the compound crisp and colourful; the photo sky
+  // and softer daylight below are only for walking at street level.
+  PRESETS.dayAerial = { ...PRESETS.day };
   if (q.sample) {
     // Keep daylight neutral, lengthen the sunset shadows, and retain a blue sky at dusk.
     Object.assign(PRESETS.day, { elev: 37.9, az: 83, exposure: 0.72, sun: 0xffecd1, sunI: 2.78, hemiI: 0.70, env: 0.60, fog: 0xcbd2cf, fogD: 0.0009 });
@@ -1816,7 +1819,7 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     Object.assign(PRESETS.night, { elev: -2.4, exposure: 1.2, hemiSky: 0x465c91, fog: 0x272e46, bloom: 0.33 });
   }
   const sunDir = new THREE.Vector3();
-  let current = 'day', streetFocus = null;
+  let current = 'day', currentName = 'day', streetFocus = null;
   const W0 = S.WALL;
   const overview = S.CUSTOM
     ? { focus: new THREE.Vector3((W0.x0 + W0.x1) / 2, 0, (W0.z0 + W0.z1) / 2), span: Math.max(W0.x1 - W0.x0, W0.z1 - W0.z0) * 0.62 + 20 }
@@ -1836,6 +1839,8 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     sun.target.updateMatrixWorld();
   }
   function setTime(name) {
+    currentName = name;
+    if (name === 'day' && !streetFocus) name = 'dayAerial';
     const p = PRESETS[name] || PRESETS.day;
     if (scene.environment && name === current) return p;
     current = name;
@@ -2026,7 +2031,12 @@ export async function buildWorld(renderer, q, progress = () => {}) {
     });
     for (const mesh of moverMesh) mesh.instanceMatrix.needsUpdate = true;
   }
-  function setStreetFocus(v) { const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null; fitShadow(!was !== !streetFocus); }
+  function setStreetFocus(v) {
+    const was = streetFocus; streetFocus = v ? v.clone().setY(0) : null;
+    // Going down to the street or back up to the air switches between the two daylights.
+    if (!was !== !streetFocus && currentName === 'day') setTime('day');
+    fitShadow(!was !== !streetFocus);
+  }
   function walkHeight(x, z) {
     if (showHome) {
       const [px, pz] = showHome.toPlan(x, z);
