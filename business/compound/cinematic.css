@@ -16,7 +16,7 @@ html:not([data-compound-view="explorer"]) #explorer { display: none }
   justify-content: space-between;
   min-height: 100dvh;
   overflow: auto;
-  background: #17241d;
+  background: #241811;
   color: var(--ivory);
 }
 
@@ -134,7 +134,7 @@ html:not([data-compound-view="explorer"]) #explorer { display: none }
   background: var(--ivory);
   border: 1px solid var(--ivory);
   border-radius: 8px;
-  color: #17241d;
+  color: #241811;
   transition: background .2s ease;
 }
 .film-play:hover { background: var(--sand) }

@@ -1368,7 +1368,7 @@ async function main() {
     mctx.rotate(-walker.yaw);
     mctx.fillStyle = 'rgba(224,181,106,0.28)';
     mctx.beginPath(); mctx.moveTo(0, 0); mctx.arc(0, 0, 26, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); mctx.closePath(); mctx.fill();
-    mctx.fillStyle = '#164a37'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2;
+    mctx.fillStyle = '#8b3f21'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2;
     mctx.beginPath(); mctx.moveTo(0, -8); mctx.lineTo(6, 6); mctx.lineTo(0, 3); mctx.lineTo(-6, 6); mctx.closePath(); mctx.fill(); mctx.stroke();
     mctx.restore();
   }

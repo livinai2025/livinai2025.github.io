@@ -6,7 +6,7 @@
 <title>Catalogue · Livinai</title>
 <meta name="description" content="A furniture catalogue made with Livinai.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#fbf9f5">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -16,15 +16,15 @@
 <style>
 :root{
   --bg:#fbf9f5;--bg-2:#f4efe6;--bg-3:#ece4d6;--surface:#fff;
-  --ink:#16201b;--ink-2:#2d3732;--muted:#5d655f;--faint:#656b64;
+  --ink:#1f1611;--ink-2:#3a2e27;--muted:#6b5d54;--faint:#76685f;
   --line:rgba(40,32,20,.09);--line-2:rgba(40,32,20,.15);--line-3:rgba(40,32,20,.28);
-  --green:#1f4d3c;--green-2:#28604b;--green-3:#28604b;--deep:#11291f;
+  --green:#8b3f21;--green-2:#a0522d;--green-3:#a0522d;--deep:#2a1a13;
   --sage:#f4efe6;--sage-2:#ece4d6;--sage-3:#fbf9f5;
   --gold:#a9844f;--gold-2:#d2bc96;--gold-3:#f3eadb;--gold-ink:#76582f;
   --r-xl:32px;--r-lg:24px;--r-md:16px;--r-sm:10px;
-  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
-  --sh-2:0 1px 2px rgba(17,26,21,.04),0 16px 40px -16px rgba(17,26,21,.20);
-  --sh-3:0 2px 6px rgba(17,26,21,.04),0 40px 80px -32px rgba(17,26,21,.34);
+  --sh-1:0 1px 2px rgba(31,22,17,.04),0 2px 8px -2px rgba(31,22,17,.06);
+  --sh-2:0 1px 2px rgba(31,22,17,.04),0 16px 40px -16px rgba(31,22,17,.20);
+  --sh-3:0 2px 6px rgba(31,22,17,.04),0 40px 80px -32px rgba(31,22,17,.34);
   --serif:"Fraunces",Georgia,serif;--sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.22,.7,.2,1);--gutter:clamp(16px,3vw,32px);
   color-scheme:light}
@@ -46,7 +46,7 @@ header.top.scrolled{border-bottom-color:var(--line)}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:.9rem;font-weight:500;text-decoration:none;cursor:pointer;white-space:nowrap;box-shadow:var(--sh-1);transition:border-color .25s,background .25s,transform .25s var(--ease),box-shadow .25s}
 .btn:hover{border-color:var(--line-3);transform:translateY(-1px)}
-.btn.p{background:var(--green);color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px -14px rgba(17,41,31,.55)}
+.btn.p{background:var(--green);color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px -14px rgba(42,26,19,.55)}
 .btn.p:hover{filter:brightness(1.12)}
 .btn svg{width:16px;height:16px;flex:none}
 
@@ -131,7 +131,7 @@ footer a:hover{color:var(--green)}
 .specs div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .specs span{color:var(--muted)}
 .specs b{font-weight:600;text-align:right}
-.sw{display:flex;gap:6px}.sw i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(17,26,21,.18)}
+.sw{display:flex;gap:6px}.sw i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(31,22,17,.18)}
 .info .btn{height:52px;font-size:.95rem}
 .info .btn.p::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .tryframe{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px}

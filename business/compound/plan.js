@@ -170,14 +170,14 @@ export function planSVG(tour, { mirror = false, title = '', bounds = null } = {}
     const [cx, cy] = centroid(p);
     const a = area(p), small = a < 6;
     out.push(`<text x="${f2(cx)}" y="${f2(cy - (small ? 0.02 : 0.06))}" text-anchor="middle" font-size="${small ? 0.26 : 0.34}" font-weight="600" fill="#1f2622">${esc(names[i] || `Room ${i + 1}`)}</text>`);
-    out.push(`<text x="${f2(cx)}" y="${f2(cy + (small ? 0.3 : 0.38))}" text-anchor="middle" font-size="${small ? 0.22 : 0.27}" fill="#5d665f">${a.toFixed(1)} m²</text>`);
+    out.push(`<text x="${f2(cx)}" y="${f2(cy + (small ? 0.3 : 0.38))}" text-anchor="middle" font-size="${small ? 0.22 : 0.27}" fill="#6b5d54">${a.toFixed(1)} m²</text>`);
   });
 
   // Overall dimensions.
   const dim = (x1, y1, x2, y2, text, vertical) => {
     const tick = vertical ? `M${x1 - 0.12} ${y1}H${x1 + 0.12}M${x2 - 0.12} ${y2}H${x2 + 0.12}` : `M${x1} ${y1 - 0.12}V${y1 + 0.12}M${x2} ${y2 - 0.12}V${y2 + 0.12}`;
-    const tx = vertical ? `<text transform="translate(${f2(x1 - 0.22)} ${f2((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="0.26" fill="#5d665f">${text}</text>`
-      : `<text x="${f2((x1 + x2) / 2)}" y="${f2(y1 - 0.2)}" text-anchor="middle" font-size="0.26" fill="#5d665f">${text}</text>`;
+    const tx = vertical ? `<text transform="translate(${f2(x1 - 0.22)} ${f2((y1 + y2) / 2)}) rotate(-90)" text-anchor="middle" font-size="0.26" fill="#6b5d54">${text}</text>`
+      : `<text x="${f2((x1 + x2) / 2)}" y="${f2(y1 - 0.2)}" text-anchor="middle" font-size="0.26" fill="#6b5d54">${text}</text>`;
     return `<path d="M${f2(x1)} ${f2(y1)}L${f2(x2)} ${f2(y2)}${tick}" stroke="#8a918b" stroke-width="0.02" fill="none"/>${tx}`;
   };
   const ox = [T([own.minX, 0])[0], T([own.maxX, 0])[0]].sort((p, q) => p - q), oz = [own.minZ - minZ, own.maxZ - minZ];

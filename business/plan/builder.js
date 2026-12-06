@@ -154,8 +154,8 @@ function draw() {
     const t = ROOM_TINTS[tints[i] % ROOM_TINTS.length], on = S.sel?.room === i;
     out.push(`<polygon points="${poly(room)}" fill="${t.fill}" stroke="${on ? '#e0b56a' : t.stroke}" stroke-width="${px(on ? 3 : 2)}" data-room="${i}" style="cursor:pointer"/>`);
     const c = polygonCentroid(room), cfg = S.configs[i] || {};
-    out.push(`<text x="${c[0]}" y="${c[1]}" font-size="${px(12)}" text-anchor="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(cfg.name || `Room ${i + 1}`)}<tspan x="${c[0]}" dy="${px(14)}" font-weight="400" fill="#5d655f">${r2(roomFloorArea(room, S.ppm))} m²</tspan></text>`);
-    if (on && S.step === 1) room.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(6)}" fill="#fff" stroke="#1f4d3c" stroke-width="${px(2)}" data-corner="${j}" style="cursor:grab"/>`));
+    out.push(`<text x="${c[0]}" y="${c[1]}" font-size="${px(12)}" text-anchor="middle" fill="#3a2e27" font-weight="600" pointer-events="none">${esc(cfg.name || `Room ${i + 1}`)}<tspan x="${c[0]}" dy="${px(14)}" font-weight="400" fill="#6b5d54">${r2(roomFloorArea(room, S.ppm))} m²</tspan></text>`);
+    if (on && S.step === 1) room.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(6)}" fill="#fff" stroke="#8b3f21" stroke-width="${px(2)}" data-corner="${j}" style="cursor:grab"/>`));
   });
   if (S.step >= 2 || S.openings.length) S.openings.forEach((o, i) => {
     const on = S.sel?.opening === i, color = OPENING_SPECS[o.kind]?.color || '#AE6740';

@@ -335,7 +335,7 @@ function draw() {
     for (const v of villasOf(row)) {
       const st = rec.get(v.id)?.status || 'available', picked = S.villa === v.id && sel?.kind === 'villaRow' && sel.i === i;
       out.push(`<line x1="${v.lx0}" y1="${r.z0}" x2="${v.lx0}" y2="${r.z1}" stroke="#c9b48c" stroke-width="${px(1)}" pointer-events="none"/>`);
-      out.push(`<rect x="${v.x - VILLA_W / 2}" y="${v.z - VILLA_D / 2}" width="${VILLA_W}" height="${VILLA_D}" fill="${ST_FILL[st]}" stroke="${picked ? '#1f4d3c' : '#8a6a3a'}" stroke-width="${px(picked ? 3 : 1)}" pointer-events="none"/>`);
+      out.push(`<rect x="${v.x - VILLA_W / 2}" y="${v.z - VILLA_D / 2}" width="${VILLA_W}" height="${VILLA_D}" fill="${ST_FILL[st]}" stroke="${picked ? '#8b3f21' : '#8a6a3a'}" stroke-width="${px(picked ? 3 : 1)}" pointer-events="none"/>`);
       if (k > 0.9) out.push(`<text x="${v.x}" y="${v.z}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#5a4026" font-weight="600" pointer-events="none">${esc(v.id)}</text>`);
     }
     out.push('</g>');
@@ -360,7 +360,7 @@ function draw() {
     if (k > 0.5) {
       const list = unitsOf(b), left = list.filter((u) => u.status === 'available').length;
       const sales = !list.length ? '' : left ? ` · ${left} free` : ' · sold out';
-      out.push(`<text x="${cx}" y="${cz}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#2d3732" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${cx}" dy="${fs * 1.2}" font-weight="400" fill="${list.length && !left ? '#8a3a2c' : '#5d655f'}">${b.floors} fl.${sales}</tspan></text>`);
+      out.push(`<text x="${cx}" y="${cz}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#3a2e27" font-weight="600" pointer-events="none">${esc(b.name || b.id)}<tspan x="${cx}" dy="${fs * 1.2}" font-weight="400" fill="${list.length && !left ? '#8a3a2c' : '#6b5d54'}">${b.floors} fl.${sales}</tspan></text>`);
     }
   });
   // gate marker
@@ -371,7 +371,7 @@ function draw() {
     if (isPoly(sel.kind, it)) {
       const pts = ptsOf(it), tag = shapeOf(sel.kind, it) === 'outline' ? 'polygon' : 'polyline';
       out.push(`<${tag} points="${poly(pts)}" fill="none" stroke="#e0b56a" stroke-width="${px(2)}" stroke-dasharray="${px(6)} ${px(4)}" pointer-events="none"/>`);
-      pts.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(S.vsel === j ? 7 : 5.5)}" fill="${S.vsel === j ? '#e0b56a' : '#fff'}" stroke="#1f4d3c" stroke-width="${px(2)}" data-v="${j}" style="cursor:grab"/>`));
+      pts.forEach((p, j) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(S.vsel === j ? 7 : 5.5)}" fill="${S.vsel === j ? '#e0b56a' : '#fff'}" stroke="#8b3f21" stroke-width="${px(2)}" data-v="${j}" style="cursor:grab"/>`));
     } else if (K.shape !== 'gate') {
       const r = rectOf(sel.kind, it);
       out.push(`<g${turnAttr(sel.kind, it)}>`);
@@ -379,10 +379,10 @@ function draw() {
       if (K.turns) {
         // The turn handle: drag it round the centre.
         const cx = (r.x0 + r.x1) / 2, hz = r.z0 - px(28);
-        out.push(`<line x1="${cx}" y1="${r.z0}" x2="${cx}" y2="${hz}" stroke="#1f4d3c" stroke-width="${px(1.5)}" pointer-events="none"/><circle cx="${cx}" cy="${hz}" r="${px(7)}" fill="#1f4d3c" stroke="#fff" stroke-width="${px(2)}" data-rot="1" style="cursor:grab"><title>Drag to turn</title></circle>`);
+        out.push(`<line x1="${cx}" y1="${r.z0}" x2="${cx}" y2="${hz}" stroke="#8b3f21" stroke-width="${px(1.5)}" pointer-events="none"/><circle cx="${cx}" cy="${hz}" r="${px(7)}" fill="#8b3f21" stroke="#fff" stroke-width="${px(2)}" data-rot="1" style="cursor:grab"><title>Drag to turn</title></circle>`);
       }
       if (!K.fixed && K.shape !== 'point') for (const [h, x, z] of [['nw', r.x0, r.z0], ['ne', r.x1, r.z0], ['sw', r.x0, r.z1], ['se', r.x1, r.z1]]) {
-        out.push(`<rect x="${x - px(6)}" y="${z - px(6)}" width="${px(12)}" height="${px(12)}" fill="#fff" stroke="#1f4d3c" stroke-width="${px(2)}" data-h="${h}" style="cursor:${h === 'nw' || h === 'se' ? 'nwse' : 'nesw'}-resize"/>`);
+        out.push(`<rect x="${x - px(6)}" y="${z - px(6)}" width="${px(12)}" height="${px(12)}" fill="#fff" stroke="#8b3f21" stroke-width="${px(2)}" data-h="${h}" style="cursor:${h === 'nw' || h === 'se' ? 'nwse' : 'nesw'}-resize"/>`);
       }
       if (k > 0.4) out.push(`<text x="${r.x1 + px(8)}" y="${r.z0 - px(6)}" font-size="${px(11)}" fill="#76582f">${r1(r.x1 - r.x0)} × ${r1(r.z1 - r.z0)} m${it.rot ? ` · ${r1(it.rot)}°` : ''}</text>`);
       out.push('</g>');
@@ -395,7 +395,7 @@ function draw() {
     const pts = d.hover ? [...d.pts, d.hover] : d.pts;
     if (S.tool === 'outline') out.push(`<polygon points="${poly(pts)}" fill="rgba(246,239,226,.7)" stroke="#5a4026" stroke-width="${px(2)}" stroke-linejoin="round" pointer-events="none"/>`);
     else out.push(`<polyline points="${poly(pts)}" fill="none" stroke="${S.tool === 'road' ? '#5d6166' : '#cdbea2'}" stroke-opacity=".7" stroke-width="${S.tool === 'road' ? 8 : 2.4}" stroke-linejoin="round" pointer-events="none"/>`);
-    d.pts.forEach((p) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(4)}" fill="#fff" stroke="#1f4d3c" stroke-width="${px(2)}" pointer-events="none"/>`));
+    d.pts.forEach((p) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${px(4)}" fill="#fff" stroke="#8b3f21" stroke-width="${px(2)}" pointer-events="none"/>`));
   }
   if (d?.measure) {
     const [a, b] = [d.measure[0], d.measure[1] || d.hover];

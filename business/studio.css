@@ -1,17 +1,17 @@
 /* Livinai for Business: Catalogue Studio and "See it in your room".
    Shared by the visitor demo on /business/ and the members' studio at /business/studio/.
    Load after /assets/css/livinai.css. */
-:root{--scrim:rgba(17,41,31,.55)}
+:root{--scrim:rgba(42,26,19,.55)}
 
 /* ───────────── buttons ───────────── */
 /* buttons: this page sizes buttons by height (many tool controls set their own height) */
 .btn{--h:52px;position:relative;min-height:0;line-height:inherit;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:var(--h);padding:0 24px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:.95rem;letter-spacing:-.005em;text-decoration:none;cursor:pointer;transition:background .25s var(--ease),border-color .25s,color .25s,box-shadow .25s,transform .25s var(--ease);white-space:nowrap}
-.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(17,41,31,.25),0 10px 24px -14px rgba(17,41,31,.6)}
-.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(17,41,31,.25),0 16px 30px -14px rgba(17,41,31,.62)}
+.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(42,26,19,.25),0 10px 24px -14px rgba(42,26,19,.6)}
+.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(42,26,19,.25),0 16px 30px -14px rgba(42,26,19,.62)}
 .btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink);box-shadow:var(--sh-1)}
 .btn-secondary:hover{border-color:var(--line-3);background:var(--surface)}
-.btn-light{background:var(--surface);color:var(--deep);box-shadow:inset 0 -1px 0 rgba(17,26,21,.08),0 10px 28px -12px rgba(0,0,0,.55)}
-.btn-light:hover{background:var(--bg);box-shadow:inset 0 -1px 0 rgba(17,26,21,.08),0 16px 34px -12px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.1)}
+.btn-light{background:var(--surface);color:var(--deep);box-shadow:inset 0 -1px 0 rgba(31,22,17,.08),0 10px 28px -12px rgba(0,0,0,.55)}
+.btn-light:hover{background:var(--bg);box-shadow:inset 0 -1px 0 rgba(31,22,17,.08),0 16px 34px -12px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.1)}
 .btn-line-light{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.3);color:var(--on-dark);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .btn-line-light:hover{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.08)}
 .btn-block{width:100%}
@@ -38,9 +38,9 @@
 .ba:has(input:focus-visible) .knob{outline:2px solid var(--gold);outline-offset:4px}
 .ba .knob svg{width:20px;height:20px}
 .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.ba .lbl{position:absolute;top:16px;height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(17,26,21,.5);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none}
-.ba .lbl.l{left:16px}.ba .lbl.r{right:16px;background:rgba(31,77,60,.86)}
-.ba .hint{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(17,26,21,.6);color:#fff;font-size:.78rem;font-weight:500;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;transition:opacity .4s;white-space:nowrap}
+.ba .lbl{position:absolute;top:16px;height:30px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(31,22,17,.5);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none}
+.ba .lbl.l{left:16px}.ba .lbl.r{right:16px;background:rgba(139,63,33,.86)}
+.ba .hint{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(31,22,17,.6);color:#fff;font-size:.78rem;font-weight:500;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;transition:opacity .4s;white-space:nowrap}
 .ba.touched .hint{opacity:0}
 @media (max-width:640px){
   .ba{border-radius:18px;aspect-ratio:4/3}
@@ -57,7 +57,7 @@
 .app-title img{height:15px}
 .app-steps{display:flex;gap:2px;margin-left:auto;background:var(--bg-2);padding:3px;border-radius:999px}
 .app-steps button{white-space:nowrap;border:0;background:transparent;height:34px;padding:0 12px;border-radius:999px;font-size:.8rem;font-weight:500;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .2s,color .2s}
-.app-steps button i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:600;background:rgba(17,26,21,.08);color:var(--ink-2)}
+.app-steps button i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:600;background:rgba(31,22,17,.08);color:var(--ink-2)}
 .app-steps button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--sh-1)}
 .app-steps button[aria-selected="true"] i{background:var(--green);color:#fff}
 .app-steps button.done i{background:var(--green-tint-2);color:var(--green)}
@@ -104,7 +104,7 @@
 .checker{background:conic-gradient(var(--bg-2) 25%,var(--surface) 0 50%,var(--bg-2) 0 75%,var(--surface) 0) 0 0/20px 20px}
 .proc-img{width:150px;height:150px;border-radius:20px;display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:var(--sh-2)}
 .proc-img img{width:80%;height:80%;object-fit:contain}
-.proc-img::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,rgba(31,77,60,.16),transparent);animation:scan 1.4s linear infinite}
+.proc-img::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,rgba(139,63,33,.16),transparent);animation:scan 1.4s linear infinite}
 @keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(250%)}}
 .proc ol{display:grid;gap:9px;width:100%}
 .proc li{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--faint);transition:color .3s}

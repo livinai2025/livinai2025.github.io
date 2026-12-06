@@ -16,13 +16,13 @@
 <style>
 :root{
   --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
-  --ink:#16201b; --ink-2:#2d3732; --muted:#5d655f; --faint:#7a817b;
+  --ink:#1f1611; --ink-2:#3a2e27; --muted:#6b5d54; --faint:#857669;
   --line:rgba(40,32,20,.1); --line-2:rgba(40,32,20,.16); --line-3:rgba(40,32,20,.3);
-  --green:#1f4d3c; --green-2:#28604b; --green-tint:#e6efe9; --deep:#11291f;
+  --green:#8b3f21; --green-2:#a0522d; --green-tint:#f6e7dc; --deep:#2a1a13;
   --gold:#a9844f; --gold-2:#d2bc96; --gold-ink:#76582f; --danger:#8a3a2c; --danger-tint:#f6e7e3;
   --r-lg:20px; --r-md:14px; --r-sm:10px;
-  --sh-1:0 1px 2px rgba(17,26,21,.04),0 2px 8px -2px rgba(17,26,21,.06);
-  --sh-2:0 1px 2px rgba(17,26,21,.04),0 16px 40px -16px rgba(17,26,21,.22);
+  --sh-1:0 1px 2px rgba(31,22,17,.04),0 2px 8px -2px rgba(31,22,17,.06);
+  --sh-2:0 1px 2px rgba(31,22,17,.04),0 16px 40px -16px rgba(31,22,17,.22);
   --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.22,.7,.2,1);
   color-scheme:light;
@@ -81,7 +81,7 @@ h2.h{font:400 1.6rem/1.15 var(--serif);letter-spacing:-.01em;margin:0 0 6px}
 #svg.pan{cursor:grab}
 #svg.panning{cursor:grabbing}
 #svg.draw{cursor:crosshair}
-.board-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:12px;background:rgba(17,26,21,.82);color:#fff;font-size:.8rem;text-align:center;pointer-events:none}
+.board-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:12px;background:rgba(31,22,17,.82);color:#fff;font-size:.8rem;text-align:center;pointer-events:none}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}
 .zoom button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);background:#fff;font-weight:600}
 .scalebar{position:absolute;left:12px;bottom:14px;font-size:.74rem;color:var(--ink-2);display:flex;flex-direction:column;gap:2px}
@@ -163,7 +163,7 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--lin
 
 /* we build it for you */
 #dfy{border:0;border-radius:var(--r-lg);padding:0;width:min(560px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.25)}
-#dfy::backdrop{background:rgba(17,41,31,.45)}
+#dfy::backdrop{background:rgba(42,26,19,.45)}
 .dfy{padding:24px;display:grid;gap:14px}
 .dfy .lede{margin:0}
 .dfy textarea{border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;font:inherit;font-size:.88rem;resize:vertical}
@@ -225,7 +225,7 @@ td [data-c="price"]{min-width:110px;font-variant-numeric:tabular-nums}
 td input::placeholder{color:#a9aea9}
 td.n{color:var(--muted);white-space:nowrap;padding-left:10px}
 tr.sel{background:#f5f8f2}
-.st-available{color:#2f7659}.st-reserved{color:#7a5524}.st-sold{color:#6f7771}
+.st-available{color:#2f7659}.st-reserved{color:#7a5524}.st-sold{color:#7a6c63}
 /* sales: homes of a building and villas of a row, clickable by status */
 .tally{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;margin:10px 0 8px;color:var(--muted)}
 .tally b{color:var(--ink);font-weight:600}
@@ -241,7 +241,7 @@ tr.sel{background:#f5f8f2}
 .bg-cell.c-reserved{background:#f8e6c3;color:#6d4b1d}
 .bg-cell.c-sold{background:#dfe1de;color:#5a605b;text-decoration:line-through}
 .bg-cell:hover{border-color:var(--ink)}
-.bg-cell.on{border-color:#1f4d3c;box-shadow:0 0 0 2px #1f4d3c}
+.bg-cell.on{border-color:#8b3f21;box-shadow:0 0 0 2px #8b3f21}
 .vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
 .pick{margin-top:10px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:8px}
 .pick small{color:var(--muted);font-size:.76rem;margin-left:6px}
@@ -268,7 +268,7 @@ tr.sel{background:#f5f8f2}
 .busy-veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(251,249,245,.7);z-index:6}
 
 /* 3D model importer */
-.imp{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(17,26,21,.45)}
+.imp{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(31,22,17,.45)}
 .imp-card{position:relative;width:min(980px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:var(--r-lg);padding:22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
 .imp-card h2{margin:0 0 4px;font:400 1.5rem/1.2 var(--serif)}
 .imp-sub{margin:0 0 14px;color:var(--muted);font-size:.86rem;max-width:70ch}
