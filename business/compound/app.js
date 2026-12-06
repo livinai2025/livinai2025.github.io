@@ -1638,6 +1638,27 @@ async function main() {
   setTimeout(() => { if (mode === 'aerial') showHint(coarse ? 'Drag to move · Pinch to zoom · Turn two fingers or drag the compass to turn · Tap a building or villa' : 'Drag in the middle to move · Drag near the edge of the screen to turn · Scroll to zoom · Double-click to fly there', 8000); }, 3600);
   addEventListener('hashchange', fromHash);
 
+  /* ── live availability from the Developer Suite demo (demo.livinai.app), when it shows this
+     sample compound in a frame: it sends { type: 'livinai-demo-status', statuses: { id: status } } ── */
+  const DEMO_ORIGINS = ['https://demo.livinai.app', 'http://localhost:8790'];
+  if (SAMPLE && parent !== window) {
+    addEventListener('message', (e) => {
+      if (!DEMO_ORIGINS.includes(e.origin) || e.data?.type !== 'livinai-demo-status' || typeof e.data.statuses !== 'object') return;
+      let changed = false;
+      const apply = (home, id) => { const s = e.data.statuses[id]; if (s && STATUS[s] && home.status !== s) { home.status = s; changed = true; } };
+      for (const b of world.buildings) for (const u of b.units) apply(u, u.id);
+      for (const v of world.villas) apply(v, v.id);
+      if (!changed) return;
+      paintStatus();
+      if (state.villa) selectVilla(state.villa, { fly: false });
+      else if (state.unit && byId.has(state.building)) selectUnit(byId.get(state.building), state.unit, { fly: false });
+      else if (state.building) selectBuilding(state.building, { keepFloor: true, fly: false });
+      else if (state.row) selectRow(state.row, { fly: false });
+      else renderHome();
+    });
+    for (const o of DEMO_ORIGINS) { try { parent.postMessage({ type: 'livinai-explorer-ready' }, o); } catch { /* another site framed us */ } }
+  }
+
   const clock = new THREE.Clock();
   let time = 0;
   function frame() {
