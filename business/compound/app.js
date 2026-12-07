@@ -7,8 +7,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld } from './world.js?v=29';
 import * as S from './site.js?v=22';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=23';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=24';
 import { planSVG, totalArea } from './plan.js?v=22';
+import { samplePlan } from './sample-plans.js?v=1';
 import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=22';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -670,7 +671,8 @@ async function main() {
   }
   function renderUnit(b, u) {
     if (!SAMPLE) return renderRealUnit(b, u);
-    const plan = tour ? planSVG(tour, { mirror: u.mirror, title: `Floor plan of home ${u.num}` }) : '<p class="hint-row">The floor plan could not load.</p>';
+    const own = samplePlan(u), showHome = !own;
+    const plan = own || tour ? planSVG(own || tour, { mirror: u.mirror, title: `Floor plan of home ${u.num}` }) : '<p class="hint-row">The floor plan could not load.</p>';
     body.innerHTML = `
       <header class="p-head">
         <button class="back" type="button" data-act="building"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Building ${b.id}</button>
@@ -688,10 +690,10 @@ async function main() {
       <button class="plan" type="button" data-act="plan" aria-label="Open the floor plan larger">${plan}<span class="plan-zoom">Tap to enlarge</span></button>
       <div class="u-actions">
         <button class="btn" type="button" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>See the view from this home</button>
-        <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>
+        <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>${showHome ? 'Walk inside in 3D' : 'Walk inside the show home'}</button>
       </div>
       ${enquiry(`home ${u.num} in Building ${b.id}`)}
-      <p class="note">Sample data. The floor plan and 3D walk-through show the sample home (Type A, 1 bedroom); in your compound each home type shows its own.</p>`;
+      <p class="note">Sample data.${showHome ? '' : ' The 3D walk-through is the show home (Type A, 1 bedroom); in your compound each home type has its own.'}</p>`;
     body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
     body.querySelector('[data-act="tour"]').addEventListener('click', () => openTour(b, u));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openPlan(b, u, plan));

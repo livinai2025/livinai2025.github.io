@@ -73,7 +73,7 @@ export function makeUnits(buildings, planArea = 83, compound = null) {
         b.units.push({
           id: `${b.id}-${num}`, num, building: b.id, floor: f, k, sl, sa, nx, nz,
           status, view, extra, price, area, beds: t.beds, baths: t.baths,
-          mirror: sl > 0, type: t.name,
+          mirror: sl > 0, type: t.name, typeId: t.id,
         });
       }
     }
