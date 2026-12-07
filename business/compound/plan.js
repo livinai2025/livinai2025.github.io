@@ -135,8 +135,8 @@ export function planSVG(tour, { mirror = false, title = '', bounds = null } = {}
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
     if (!len) continue;
     out.push(line(a, b, 0.3, BG, 'butt'));
-    if (o.type === 'opening') continue;
-    if (o.type === 'slide') {
+    if (o.type === 'opening' || o.noLeaf) continue;
+    if (o.type === 'slide' || o.type === 'balcony') {
       const nx = -dy / len, ny = dx / len, h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       out.push(line([a[0] + nx * 0.05, a[1] + ny * 0.05], [h[0] + dx * 0.04 / len + nx * 0.05, h[1] + dy * 0.04 / len + ny * 0.05], 0.035, '#5c7380', 'butt'));
       out.push(line([h[0] - dx * 0.04 / len - nx * 0.05, h[1] - dy * 0.04 / len - ny * 0.05], [b[0] - nx * 0.05, b[1] - ny * 0.05], 0.035, '#5c7380', 'butt'));

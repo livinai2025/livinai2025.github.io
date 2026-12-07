@@ -166,8 +166,7 @@ function threeBed({ sx = 1, out = 'Balcony', outArea = 16, roof = false, wing = 
   const M = room('Master bedroom', [12.6, 0], [16.8, 0], [16.8, 5.6], [13.6, 5.6], [13.6, 4.4], [12.6, 4.4]);
   const B = room('Bathroom', 9.0, 5.6, 11.2, 8.0);
   const B3 = room('Bedroom 3', [11.2, 5.6], [14.4, 5.6], [14.4, 10], [9.0, 10], [9.0, 8.0], [11.2, 8.0]);
-  const E = room('En-suite', 14.4, 5.6, 16.8, 8.4);
-  const DR = room('Dressing', 14.4, 8.4, 16.8, 10);
+  const E = room('En-suite', 14.4, 5.6, 16.8, 10);
   P.main(M, 12.6, 0, 16.8, 4.4);
   P.main(B3, 11.2, 5.6, 14.4, 10);
   let G = null, GE = null, F = null, MD = null;
@@ -191,14 +190,13 @@ function threeBed({ sx = 1, out = 'Balcony', outArea = 16, roof = false, wing = 
   hole('door', [B, H], { x: 9.0, a: 6.4, b: 7.2 });
   hole('door', [B3, H], { z: 5.6, a: 12.3, b: 13.2 });
   hole('door', [E, M], { z: 5.6, a: 15.0, b: 15.8 });
-  hole('door', [DR, B3], { x: 14.4, a: 8.7, b: 9.5 });
   hole('slide', [L, O], { z: 0, a: 1.0, b: 5.0 });
   hole(roof ? 'slide' : 'window', [B2, ...(roof ? [O] : [])], { z: 0, a: 9.8, b: 11.8 });
   hole(roof ? 'slide' : 'window', [M, ...(roof ? [O] : [])], { z: 0, a: 13.6, b: 15.8 });
   hole('window', [D], { z: 10, a: 0.8, b: 3.8 });
   hole('window', [K], { z: 10, a: 5.2, b: 7.0 });
   hole('window', [B3], { z: 10, a: 10.0, b: 13.0 });
-  hole('window', [E], { x: 16.8, a: 6.4, b: 7.6 });
+  hole('window', [E], { x: 16.8, a: 7.4, b: 8.8 });
   P.living(L, 'E', 0.5, 1.3);
   P.wall(L, 'W', 0.5, 'TV unit', 1.8, 0.42);
   P.dining(D, 6, 'W');
@@ -211,10 +209,9 @@ function threeBed({ sx = 1, out = 'Balcony', outArea = 16, roof = false, wing = 
   P.bed(B2, 'E', 0.45, 1.4, ['W', 0.32, 2.0]);
   P.bed(M, 'E', 0.39, 1.8, ['W', 0.32, 2.2]);
   P.bath(B, [['vanity', 'N', 0.55], ['toilet', 'E', 0.35], ['shower', 'S', 0.7]]);
-  P.bed(B3, 'S', 0.6, 1.4, ['E', 0.27, 1.8]);
+  P.bed(B3, 'S', 0.6, 1.4, ['E', 0.45, 2.2]);
   P.piece('Desk', P.X(9.0) + 0.34, 9.0, 1.2, 0.6, -PI / 2);
-  P.bath(E, [['shower', 'S', 0.75], ['vanity', 'E', 0.45], ['toilet', 'W', 0.55]]);
-  P.wall(DR, 'E', 0.5, 'Wardrobe', 1.5, 0.55);
+  P.bath(E, [['tub', 'S', 0.5], ['shower', 'W', 0.45], ['vanity', 'E', 0.35], ['toilet', 'W', 0.78]]);
   if (wing) {
     const w = -wing;
     hole('opening', [F, D], { x: 0, a: 6.0, b: 9.2 });
@@ -253,3 +250,6 @@ export function samplePlan(u) {
   // A ground floor home's garden is bigger than its terrace: draw the terrace by the living room.
   return make({ out, outArea: roof ? area : u.floor === 0 ? undefined : area });
 }
+
+/** Each type's 3D walkthrough in /3d/demo/ (built by tools/compound-tours/build.mjs in the app repo). */
+export const TOURS = { A: 'apartment', B: 'type-b', C: 'type-c', T2: 'type-t2', T3: 'type-t3', P2: 'penthouse-2', P3: 'penthouse-3', P4: 'penthouse-4' };

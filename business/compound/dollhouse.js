@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VILLA_FLOORS, STAIR } from './villa-plan.js?v=22';
-import { wallSegments } from './plan.js?v=22';
+import { wallSegments } from './plan.js?v=23';
 import { VILLA_FURNITURE, BUILDER_CEILING } from './villa-furniture.js?v=2';
 
 const STOREY = 3.2, WALL_H = 2.75, SLAB = 0.22, GAP = 3.4;

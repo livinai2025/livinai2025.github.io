@@ -8,14 +8,15 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld } from './world.js?v=29';
 import * as S from './site.js?v=22';
 import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=24';
-import { planSVG, totalArea } from './plan.js?v=22';
-import { samplePlan } from './sample-plans.js?v=1';
+import { planSVG, totalArea } from './plan.js?v=23';
+import { samplePlan, TOURS } from './sample-plans.js?v=2';
 import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=22';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const TOUR_URL = '/3d/?demo=apartment&embed=1';
+/** A home type's 3D walkthrough (Type A: the sample apartment). */
+const tourUrlOf = (u) => `/3d/?demo=${TOURS[u.typeId] || 'apartment'}&embed=1`;
 const TOUR_DATA = '/3d/demo/apartment.json?v=2';
 
 // A developer's compound opens with ?id=…; without it this is the sample compound.
@@ -119,6 +120,15 @@ async function main() {
   makeUnits(world.buildings, planArea, C);
   makeVillas(world.villas, VILLA_FACTS, C);
   const SAMPLE = !C;
+  // Each home type's built walkthrough: its floor plan is drawn from it, so plan and 3D match.
+  const typeTours = {};
+  if (SAMPLE) for (const [id, slug] of Object.entries(TOURS)) if (id !== 'A') fetch(`/3d/demo/${slug}.json?v=1`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) typeTours[id] = j; }).catch(() => {});
+  /** The plan of a sample home: its type's walkthrough (a ground floor home's balcony is its garden terrace). */
+  const typePlan = (u) => {
+    const j = typeTours[u.typeId];
+    if (!j) return samplePlan(u);
+    return u.floor === 0 ? { ...j, roomNames: j.roomNames.map((n) => (n === 'Balcony' ? 'Garden terrace' : n)) } : j;
+  };
   const side = (r) => {
     // Which side of its street the row sits on, after the row's own turn.
     const [x, z] = S.rotXZ(0, r.face === 'N' ? 1 : -1, 0, 0, ((r.rot || 0) * Math.PI) / 180);
@@ -671,7 +681,7 @@ async function main() {
   }
   function renderUnit(b, u) {
     if (!SAMPLE) return renderRealUnit(b, u);
-    const own = samplePlan(u), showHome = !own;
+    const own = typePlan(u);
     const plan = own || tour ? planSVG(own || tour, { mirror: u.mirror, title: `Floor plan of home ${u.num}` }) : '<p class="hint-row">The floor plan could not load.</p>';
     body.innerHTML = `
       <header class="p-head">
@@ -690,10 +700,10 @@ async function main() {
       <button class="plan" type="button" data-act="plan" aria-label="Open the floor plan larger">${plan}<span class="plan-zoom">Tap to enlarge</span></button>
       <div class="u-actions">
         <button class="btn" type="button" data-act="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>See the view from this home</button>
-        <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>${showHome ? 'Walk inside in 3D' : 'Walk inside the show home'}</button>
+        <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>
       </div>
       ${enquiry(`home ${u.num} in Building ${b.id}`)}
-      <p class="note">Sample data.${showHome ? '' : ' The 3D walk-through is the show home (Type A, 1 bedroom); in your compound each home type has its own.'}</p>`;
+      <p class="note">Sample data.</p>`;
     body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
     body.querySelector('[data-act="tour"]').addEventListener('click', () => openTour(b, u));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openPlan(b, u, plan));
@@ -873,7 +883,7 @@ async function main() {
     openSheet(`<div class="sheet-head"><b>Villa ${esc(v.id)} · every floor in 3D</b><span>Drag to turn · Scroll or pinch to zoom · Click a floor to look inside</span>
       <div class="ftabs" role="tablist" aria-label="Floors"><button type="button" role="tab" data-hf="all" aria-selected="true">All floors</button>${VILLA_FLOORS.map((f, i) => `<button type="button" role="tab" data-hf="${i}" aria-selected="false">${esc(f.short)}</button>`).join('')}</div></div>
       <div class="house" id="house"><div class="house-wait">Building the villa…</div></div>`, `Villa ${v.id} in 3D`);
-    const { openDollhouse } = await import('./dollhouse.js?v=28');
+    const { openDollhouse } = await import('./dollhouse.js?v=29');
     if (sheet.hidden) return;
     const host = $('#house');
     const note = document.createElement('div');
@@ -892,7 +902,7 @@ async function main() {
   }
   function openTour(b, u) {
     paused = true;
-    const url = world.time === 'night' ? `${TOUR_URL}&light=evening` : TOUR_URL;
+    const url = world.time === 'night' ? `${tourUrlOf(u)}&light=evening` : tourUrlOf(u);
     openSheet(`<div class="sheet-head"><b>Home ${esc(u.num)} · 3D walkthrough</b><span>${esc(b.label)} · ${floorName(u.floor)} · Sample interior</span></div>
       <iframe class="tour" src="${url}" title="3D walkthrough of home ${esc(u.num)}" allow="fullscreen; xr-spatial-tracking"></iframe>`, `3D walkthrough of home ${u.num}`);
     // Arrow keys walk inside the tour, so it takes the keyboard as soon as it loads.
