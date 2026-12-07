@@ -214,7 +214,7 @@ button,select{font:inherit;color:inherit}
   const API = (local && qs.get('api')) || 'https://ai-interior-design-g5oc.onrender.com';
   const token = qs.get('h') || '';
   // Sample homes kept on this site: the sample apartment and the sample compound's home types.
-  const DEMOS = { apartment: 'apartment.json?v=2', 'type-b': 'type-b.json?v=1', 'type-c': 'type-c.json?v=1', 'type-t2': 'type-t2.json?v=1', 'type-t3': 'type-t3.json?v=1', 'penthouse-2': 'penthouse-2.json?v=1', 'penthouse-3': 'penthouse-3.json?v=1', 'penthouse-4': 'penthouse-4.json?v=1' };
+  const DEMOS = { apartment: 'apartment.json?v=2', 'type-b': 'type-b.json?v=2', 'type-c': 'type-c.json?v=2', 'type-t2': 'type-t2.json?v=2', 'type-t3': 'type-t3.json?v=2', 'penthouse-2': 'penthouse-2.json?v=2', 'penthouse-3': 'penthouse-3.json?v=2', 'penthouse-4': 'penthouse-4.json?v=2' };
   const demo = Object.hasOwn(DEMOS, qs.get('demo') || '') ? DEMOS[qs.get('demo')] : null;
   const evening = demo && qs.get('light') === 'evening';
   const embedded = qs.get('embed') === '1';

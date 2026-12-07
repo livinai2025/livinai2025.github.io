@@ -122,7 +122,7 @@ async function main() {
   const SAMPLE = !C;
   // Each home type's built walkthrough: its floor plan is drawn from it, so plan and 3D match.
   const typeTours = {};
-  if (SAMPLE) for (const [id, slug] of Object.entries(TOURS)) if (id !== 'A') fetch(`/3d/demo/${slug}.json?v=1`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) typeTours[id] = j; }).catch(() => {});
+  if (SAMPLE) for (const [id, slug] of Object.entries(TOURS)) if (id !== 'A') fetch(`/3d/demo/${slug}.json?v=2`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) typeTours[id] = j; }).catch(() => {});
   /** The plan of a sample home: its type's walkthrough (a ground floor home's balcony is its garden terrace). */
   const typePlan = (u) => {
     const j = typeTours[u.typeId];
