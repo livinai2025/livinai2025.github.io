@@ -21,6 +21,18 @@ export function floorName(f, short = false) {
   return `${f}${s} floor`;
 }
 
+/** The sample compound's home types (Type A is the sample plan and 3D tour). */
+const SAMPLE_TYPES = {
+  A: { id: 'A', name: 'Type A · 1 bedroom', beds: 1, baths: 1, area: 83, balcony: 9, m2: 1.06 },
+  B: { id: 'B', name: 'Type B · 2 bedrooms', beds: 2, baths: 2, area: 124, balcony: 12, m2: 1 },
+  C: { id: 'C', name: 'Type C · 3 bedrooms', beds: 3, baths: 3, area: 168, balcony: 16, m2: 0.97 },
+  T2: { id: 'T2', name: 'Type T2 · 2 bedrooms', beds: 2, baths: 2, area: 132, balcony: 14, m2: 1 },
+  T3: { id: 'T3', name: 'Type T3 · 3 bedrooms', beds: 3, baths: 3, area: 178, balcony: 18, m2: 0.97 },
+  P2: { id: 'P2', name: 'Penthouse · 2 bedrooms', beds: 2, baths: 2, area: 142, roof: 60, m2: 1 },
+  P3: { id: 'P3', name: 'Penthouse · 3 bedrooms', beds: 3, baths: 3, area: 186, roof: 85, m2: 0.98 },
+  P4: { id: 'P4', name: 'Penthouse · 4 bedrooms', beds: 4, baths: 4, area: 248, roof: 110, m2: 0.96 },
+};
+
 /**
  * Four homes per floor. Slab buildings: two each side of a central core along the long axis.
  * Towers: one in each corner.
@@ -42,15 +54,26 @@ export function makeUnits(buildings, planArea = 83, compound = null) {
         const toPark = Math.hypot(park.x - b.x, park.z - b.z) || 1;
         const dot = (nx * (park.x - b.x) + nz * (park.z - b.z)) / toPark;
         const view = dot > 0.3 ? 'Park view' : b.tower && nz > 0 ? 'Boulevard view' : 'Garden view';
+        // A real mix: 1, 2 and 3 bedroom homes, garden homes on the ground floor, penthouses on top.
+        const top = f === b.floors - 1;
+        const flip = b.id % 2 === 0 ? 3 - k : k;
+        const t = top ? SAMPLE_TYPES[b.tower ? (flip % 3 === 0 ? 'P4' : 'P3') : (flip % 3 === 0 ? 'P3' : 'P2')]
+          : SAMPLE_TYPES[b.tower ? (flip % 3 === 0 ? 'T3' : 'T2') : ['B', 'A', 'C', 'B'][flip]];
+        const area = t.id === 'A' ? planArea : t.area;
+        const extra = f === 0 ? `Private garden, ${Math.round(area * 0.55)} m²` : top ? `Roof terrace, ${t.roof} m²` : `Balcony, ${t.balcony} m²`;
+        // Sales follow the phases: Phase 1 (Buildings 1-2) is nearly sold out, Phase 3 (7-10) has just launched.
+        const phase = b.id <= 2 ? 1 : b.id <= 6 ? 2 : 3;
+        const sold = [0, 0.93, 0.6, 0.2][phase] + (view === 'Park view' ? 0.08 : 0) + (top || f === 0 ? 0.05 : 0) - f * 0.01;
         const r = rand();
-        const soldBias = 0.08 + f * 0.035;
-        const status = r < soldBias + 0.22 ? 'sold' : r < soldBias + 0.36 ? 'reserved' : 'available';
-        const extra = f === 0 ? 'Private garden, 38 m²' : f === b.floors - 1 ? 'Roof terrace, 46 m²' : 'Balcony, 9 m²';
-        const price = Math.round((158000 * (1 + f * 0.018) * (view === 'Park view' ? 1.07 : 1) * (f === 0 || f === b.floors - 1 ? 1.06 : 1) * (b.tower ? 1.05 : 1)) / 500) * 500;
+        const status = r < sold ? 'sold' : r < sold + [0, 0.02, 0.04, 0.05][phase] ? 'reserved' : 'available';
+        // Price a square metre: floor, view, garden or roof, tower, smaller homes cost more a metre, and each phase its own price list.
+        const perM2 = 1650 * (1 + f * 0.012) * (view === 'Park view' ? 1.07 : view === 'Boulevard view' ? 1.02 : 1)
+          * (f === 0 ? 1.1 : top ? 1.12 : 1) * (b.tower ? 1.05 : 1) * t.m2 * [1, 1.08, 1, 0.97][phase];
+        const price = Math.round((perM2 * area) / 500) * 500;
         b.units.push({
           id: `${b.id}-${num}`, num, building: b.id, floor: f, k, sl, sa, nx, nz,
-          status, view, extra, price, area: planArea, beds: 1, baths: 1,
-          mirror: sl > 0, type: 'Type A',
+          status, view, extra, price, area, beds: t.beds, baths: t.baths,
+          mirror: sl > 0, type: t.name,
         });
       }
     }
@@ -182,12 +205,21 @@ export function makeVillas(villas, facts, compound = null) {
   }
   const rand = rng(311);
   for (const v of villas) {
-    const r = rand();
-    v.status = r < 0.3 ? 'sold' : r < 0.44 ? 'reserved' : 'available';
-    v.type = 'Villa · 3 floors';
+    // Park-side villas sell first; about half of the villas are sold.
+    const r = rand(), sold = v.row === 'A' ? 0.72 : v.row === 'D' ? 0.42 : 0.5;
+    v.status = r < sold ? 'sold' : r < sold + 0.05 ? 'reserved' : 'available';
+    v.type = v.pool ? 'Standalone villa · pool' : 'Standalone villa';
     v.beds = facts.beds; v.baths = facts.baths; v.area = facts.builtUp; v.terraces = facts.terraces;
     v.extra = v.pool ? 'Private pool and garden' : 'Private garden';
     v.view = v.row === 'A' ? 'Faces the park side' : v.row === 'B' || v.row === 'C' ? 'Backs onto the golf green' : 'Quiet edge, backs the wall';
-    v.price = Math.round((540000 + v.plot * 120 + (v.pool ? 48000 : 0) + (v.row === 'A' ? 22000 : v.row === 'B' || v.row === 'C' ? 30000 : 0)) / 1000) * 1000;
+    v.price = Math.round((540000 + v.plot * 120 + (v.pool ? 48000 : 0) + (v.row === 'A' ? 22000 : v.row === 'B' ? 30000 : v.row === 'C' ? 18000 : 0)) / 1000) * 1000;
   }
+  // Corner plots (each end of a row) cost more; the middle of a long row a little less.
+  const rows = new Map();
+  for (const v of villas) { if (!rows.has(v.row)) rows.set(v.row, []); rows.get(v.row).push(v); }
+  for (const list of rows.values()) list.forEach((v, i) => {
+    const edge = Math.min(i, list.length - 1 - i);
+    if (edge === 0) { v.price = Math.round((v.price * 1.04) / 1000) * 1000; v.extra = `Corner plot · ${v.extra.toLowerCase()}`; }
+    else if (list.length > 6 && edge >= 4) v.price = Math.round((v.price * 0.985) / 1000) * 1000;
+  });
 }

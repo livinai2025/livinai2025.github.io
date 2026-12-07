@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld } from './world.js?v=29';
 import * as S from './site.js?v=22';
-import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=22';
+import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=23';
 import { planSVG, totalArea } from './plan.js?v=22';
 import { VILLA_FLOORS, VILLA_BOUNDS, VILLA_FACTS, villaTour } from './villa-plan.js?v=22';
 
@@ -691,7 +691,7 @@ async function main() {
         <button class="btn primary" type="button" data-act="tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg>Walk inside in 3D</button>
       </div>
       ${enquiry(`home ${u.num} in Building ${b.id}`)}
-      <p class="note">Sample data. In this demo every home uses the same sample plan.</p>`;
+      <p class="note">Sample data. The floor plan and 3D walk-through show the sample home (Type A, 1 bedroom); in your compound each home type shows its own.</p>`;
     body.querySelector('[data-act="building"]').addEventListener('click', () => selectBuilding(b.id, { keepFloor: true }));
     body.querySelector('[data-act="tour"]').addEventListener('click', () => openTour(b, u));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openPlan(b, u, plan));
