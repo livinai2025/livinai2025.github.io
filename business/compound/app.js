@@ -1044,7 +1044,7 @@ async function main() {
     if (stMesh.instanceColor) stMesh.instanceColor.needsUpdate = true;
   }
   const availBtn = $('#availBtn'), availKey = $('#availKey');
-  availBtn.addEventListener('click', () => {
+  availBtn?.addEventListener('click', () => {
     showAll = !showAll;
     availBtn.setAttribute('aria-pressed', String(showAll));
     availKey.hidden = !showAll;
