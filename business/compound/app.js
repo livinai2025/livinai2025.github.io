@@ -1031,7 +1031,9 @@ async function main() {
     homesAll.forEach((h, i) => {
       const home = h.u || h.v;
       stMesh.setColorAt(i, stC.setHex(SCOL[home.status] || SCOL.available));
-      const on = state.find ? state.find.has(home) : showAll || (h.b ? h.b.id === state.building : h.v.row === state.row && !state.building);
+      // Only the Availability button and Find a home tint homes; a picked building stays plain
+      // (its homes light up one at a time when hovered in the list).
+      const on = state.find ? state.find.has(home) : showAll;
       if (!on) { stMesh.setMatrixAt(i, stM.makeScale(0, 0, 0)); return; }
       const box = h.b ? unitBox(h.b, h.u) : villaBox(h.v);
       // A little smaller than the home, so the hover and selection outlines stay readable.
