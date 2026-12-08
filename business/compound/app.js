@@ -244,19 +244,47 @@ async function main() {
   }
   applyTime(SAMPLE_SCENE === 'apartment' ? 'night' : 'day');
 
+  // On phones the open sheet covers the bottom of the screen; the 3D view slides up with it so what
+  // you picked stays in sight above the sheet.
+  let lift = 0, liftRaf = 0;
+  function sheetLift() {
+    const p = $('#panel');
+    if (innerWidth > 860 || !p.classList.contains('open') || document.body.classList.contains('viewing')) return 0;
+    return Math.max(0, (p.offsetHeight - 120) / 2);
+  }
+  function applyOffset() {
+    const w = host.clientWidth, h = host.clientHeight;
+    // On wide screens the side panel covers the right; centre the 3D view in the space left of it.
+    const panelWidth = $('#panel').offsetWidth;
+    const off = innerWidth > 860 && panelWidth ? (panelWidth + 24) / 2 : 0;
+    if (off || lift) camera.setViewOffset(w, h, off, lift, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  function moveLift() {
+    const from = lift, to = sheetLift();
+    cancelAnimationFrame(liftRaf);
+    if (Math.abs(to - from) < 1 || reducedMotion.matches) { lift = to; applyOffset(); return; }
+    const t0 = performance.now(), ease = (x) => 1 - Math.pow(1 - x, 3);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 450);
+      lift = from + (to - from) * ease(k); applyOffset();
+      if (k < 1) liftRaf = requestAnimationFrame(step);
+    };
+    liftRaf = requestAnimationFrame(step);
+  }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
     composer.setSize(w, h);
     bloom.resolution.set(w / 2, h / 2);
     camera.aspect = w / h;
-    // On wide screens the side panel covers the right; centre the 3D view in the space left of it.
-    const panelWidth = $('#panel').offsetWidth;
-    const off = innerWidth > 860 && panelWidth ? (panelWidth + 24) / 2 : 0;
-    if (off) camera.setViewOffset(w, h, off, 0, w, h); else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    lift = sheetLift();
+    applyOffset();
   }
   new ResizeObserver(resize).observe(host);
+  new MutationObserver(moveLift).observe($('#panel'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(moveLift).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new ResizeObserver(moveLift).observe($('#panel'));
   resize();
 
   /* ── camera flights ─────────────────────────────────────────────────── */
