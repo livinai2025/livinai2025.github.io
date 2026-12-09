@@ -1,6 +1,6 @@
 /* Livinai Compound Explorer: homes in each building (sample data). */
 import { rng } from './tex.js?v=22';
-import { FLOOR_H } from './site.js?v=22';
+import { FLOOR_H } from './site.js?v=24';
 
 export const STATUS = {
   available: { label: 'Available', color: '#2f7659' },

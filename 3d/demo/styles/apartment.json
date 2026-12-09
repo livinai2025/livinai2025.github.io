@@ -1,0 +1,77 @@
+{
+  "tour": "apartment",
+  "styles": [
+    "Modern",
+    "Classic",
+    "Japandi",
+    "Scandinavian",
+    "Mediterranean",
+    "Minimalist"
+  ],
+  "size": [
+    1536,
+    1024
+  ],
+  "views": [
+    {
+      "id": "living",
+      "roomIndex": 0,
+      "room": "Living room",
+      "roomType": "Living Room",
+      "pose": {
+        "x": 5.311,
+        "z": 1.82,
+        "yaw": 1.724,
+        "pitch": -0.14
+      },
+      "images": {
+        "Modern": "apartment/living-modern.jpg",
+        "Classic": "apartment/living-classic.jpg",
+        "Japandi": "apartment/living-japandi.jpg",
+        "Scandinavian": "apartment/living-scandinavian.jpg",
+        "Mediterranean": "apartment/living-mediterranean.jpg",
+        "Minimalist": "apartment/living-minimalist.jpg"
+      }
+    },
+    {
+      "id": "kitchen",
+      "roomIndex": 4,
+      "room": "Kitchen",
+      "roomType": "Kitchen",
+      "pose": {
+        "x": 7.125,
+        "z": 5.725,
+        "yaw": 5.221,
+        "pitch": -0.16
+      },
+      "images": {
+        "Modern": "apartment/kitchen-modern.jpg",
+        "Classic": "apartment/kitchen-classic.jpg",
+        "Japandi": "apartment/kitchen-japandi.jpg",
+        "Scandinavian": "apartment/kitchen-scandinavian.jpg",
+        "Mediterranean": "apartment/kitchen-mediterranean.jpg",
+        "Minimalist": "apartment/kitchen-minimalist.jpg"
+      }
+    },
+    {
+      "id": "bedroom",
+      "roomIndex": 3,
+      "room": "Bedroom",
+      "roomType": "Bedroom",
+      "pose": {
+        "x": 7.125,
+        "z": 1.875,
+        "yaw": 4.813,
+        "pitch": -0.16
+      },
+      "images": {
+        "Modern": "apartment/bedroom-modern.jpg",
+        "Classic": "apartment/bedroom-classic.jpg",
+        "Japandi": "apartment/bedroom-japandi.jpg",
+        "Scandinavian": "apartment/bedroom-scandinavian.jpg",
+        "Mediterranean": "apartment/bedroom-mediterranean.jpg",
+        "Minimalist": "apartment/bedroom-minimalist.jpg"
+      }
+    }
+  ]
+}

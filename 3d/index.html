@@ -63,6 +63,20 @@ button,select{font:inherit;color:inherit}
 .seg .short{display:none}
 .dock select{height:44px;min-width:0;max-width:210px;padding:0 36px 0 15px;border-radius:15px;border:1px solid var(--line);background:var(--glass-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6862' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center/15px no-repeat;font-weight:500;font-size:.9rem;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis;transition:border-color .2s}
 .dock select:hover{border-color:var(--line-2)}
+/* Room picker: a menu in the tour's own look (the browser's own list looked out of place). */
+.rooms{position:relative}
+.dock.menu-open{z-index:9}
+.room-btn{height:44px;max-width:210px;display:flex;align-items:center;gap:8px;padding:0 12px 0 15px;border-radius:15px;border:1px solid var(--line);background:var(--glass-2);font-weight:500;font-size:.9rem;cursor:pointer;transition:border-color .2s}
+.room-btn:hover,.room-btn[aria-expanded="true"]{border-color:var(--line-2)}
+.room-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-btn svg{flex:none;width:15px;height:15px;color:var(--muted);transition:transform .25s var(--ease)}
+.room-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.room-menu{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);z-index:8;width:max-content;min-width:220px;max-width:min(280px,calc(100vw - 24px));max-height:min(460px,calc(100dvh - 170px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(31,22,17,.18) transparent;padding:6px;border-radius:18px;background:rgba(252,250,246,.97);box-shadow:var(--edge),var(--float);animation:rise-c .25s var(--ease) both}
+.room-menu button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:44px;padding:0 12px 0 14px;border:0;border-radius:12px;background:transparent;font-size:.9rem;font-weight:500;color:var(--ink);text-align:start;cursor:pointer;transition:background .15s}
+.room-menu button:hover,.room-menu button:focus-visible{background:rgba(31,22,17,.06);outline:none}
+.room-menu button[aria-selected="true"]{background:rgba(31,22,17,.07)}
+.room-menu button svg{flex:none;width:16px;height:16px;color:var(--accent);opacity:0}
+.room-menu button[aria-selected="true"] svg{opacity:1}
 .dock .ibtn{box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-2);border:1px solid var(--line);border-radius:15px}
 .dock .ibtn:hover{border-color:var(--line-2)}
 .dock .ibtn[aria-pressed="true"]{background:var(--deep);color:var(--gold-2);border-color:var(--deep)}
@@ -133,6 +147,7 @@ button,select{font:inherit;color:inherit}
   .seg .long{display:none}
   .seg .short{display:inline}
   .dock select{height:46px;max-width:128px;padding:0 30px 0 12px;font-size:.86rem;background-position:right 10px center;border-radius:14px}
+  .room-btn{height:46px;max-width:128px;gap:6px;padding:0 10px 0 12px;font-size:.86rem;border-radius:14px}
   .dock .ibtn{width:46px;height:46px;border-radius:14px}
   .chip{min-height:48px;padding:6px 14px 6px 10px;gap:10px;border-radius:16px}
   .chip > span{padding-left:10px}
@@ -161,6 +176,46 @@ button,select{font:inherit;color:inherit}
 @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes rise-c{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* See it in a style: the AI restyle of the current walk view */
+.dock .style-btn{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 15px 0 12px;border-radius:15px;border:1px solid var(--line);background:var(--glass-2);font-weight:500;font-size:.9rem;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:border-color .2s,background .2s,color .2s}
+.dock .style-btn:hover{border-color:var(--line-2);color:var(--ink)}
+.dock .style-btn svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.dock .style-btn[aria-expanded="true"]{background:var(--deep);color:var(--gold-2);border-color:var(--deep)}
+.dock .style-btn[aria-expanded="true"] svg{color:var(--gold-2)}
+.style-btn .short{display:none}
+.plan .style-btn{display:none!important}
+.sheet{position:fixed;left:50%;bottom:calc(var(--safe-b) + 66px);transform:translateX(-50%);z-index:7;width:min(460px,calc(100% - 24px));padding:16px 16px 14px;border-radius:22px;background:var(--glass-2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float);animation:rise-c .35s var(--ease) both}
+.sheet header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sheet h2{margin:0;font-family:var(--serif);font-weight:400;font-size:1.12rem;letter-spacing:-.01em;line-height:1.25}
+.sheet p{margin:3px 0 0;color:var(--muted);font-size:.8rem;line-height:1.4}
+.sheet .x{flex:none;width:36px;height:36px;margin:-4px -4px 0 0;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.sheet .x:hover{background:rgba(31,22,17,.06);color:var(--ink)}
+.sheet .x svg,.styled .x svg{width:18px;height:18px}
+.styles{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.styles button{height:36px;padding:0 13px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font-size:.84rem;font-weight:500;color:var(--ink-2);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.styles button:hover{border-color:var(--accent);color:var(--accent)}
+.styled{position:fixed;inset:0;z-index:8;background:#1f1611}
+.styled > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.styled .top{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.styled .tag{padding:9px 14px;border-radius:16px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float);min-width:0}
+.styled .tag b{display:block;font-family:var(--serif);font-weight:400;font-size:1.02rem;line-height:1.25}
+.styled .tag small{display:block;color:var(--muted);font-size:.72rem}
+.styled .x{margin-inline-start:auto;flex:none;width:48px;height:48px;border:0;border-radius:16px;display:grid;place-items:center;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float);color:var(--ink-2);cursor:pointer}
+.styled > img{transition:opacity .25s var(--ease)}
+.styled > img.swap{opacity:.35}
+.styled .acts{position:absolute;left:50%;bottom:var(--safe-b);transform:translateX(-50%);display:grid;justify-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+.styled .row{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--float);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.styled .row::-webkit-scrollbar{display:none}
+.styled .row button{flex:none;height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-size:.84rem;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.styled .row button:hover{color:var(--ink)}
+.styled .row button[aria-pressed="true"]{background:var(--accent);color:#fff}
+[dir="rtl"].sheet header .x{margin:-4px 0 0 -4px}
+@media (max-width:520px){
+  .style-btn .long{display:none}
+  .dock .style-btn{width:46px;height:46px;padding:0;justify-content:center;border-radius:14px}
+  .dock .style-btn svg{width:20px;height:20px}
+  .sheet{bottom:calc(var(--safe-b) + 64px)}
+}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -178,8 +233,23 @@ button,select{font:inherit;color:inherit}
     <button type="button" data-mode="walk" aria-pressed="true">Walk</button>
     <button type="button" data-mode="plan" aria-pressed="false" aria-label="From above"><span class="long">From above</span><span class="short">Above</span></button>
   </div>
-  <label class="rooms"><span class="sr">Go to room</span><select id="room"></select></label>
+  <div class="rooms" id="rooms">
+    <button class="room-btn" type="button" id="roomBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="roomMenu"><span class="sr">Go to room: </span><span id="roomName"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="room-menu" id="roomMenu" role="listbox" aria-label="Go to room" hidden></div>
+    <select id="room" hidden tabindex="-1" aria-hidden="true"></select>
+  </div>
   <button class="ibtn" type="button" id="night" aria-pressed="false" aria-label="Evening light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
+  <button class="style-btn" type="button" id="styleBtn" aria-expanded="false" aria-controls="styleSheet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6Z"/><path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg><span class="long" id="styleBtnText">See it in a style</span></button>
+</div>
+
+<div class="sheet" id="styleSheet" role="dialog" aria-labelledby="styleTitle" hidden>
+  <header><div><h2 id="styleTitle"></h2><p id="styleSub"></p></div><button class="x" type="button" id="styleClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="styles" id="styleList"></div>
+</div>
+<div class="styled" id="styled" role="dialog" aria-labelledby="styledTag" hidden>
+  <img id="styledImg" alt="">
+  <div class="top"><div class="tag"><b id="styledTag"></b><small id="styledNote"></small></div><button class="x" type="button" id="styledClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="acts"><div class="row" id="styledRooms" role="group"></div><div class="row" id="styledStyles" role="group"></div></div>
 </div>
 
 <div class="move-stick" id="moveStick" role="group" tabindex="0" aria-label="Movement stick" aria-describedby="moveHelp" hidden>
@@ -228,6 +298,7 @@ button,select{font:inherit;color:inherit}
   function fail(title, text) {
     finishLoading();
     navigation?.stop();
+    styles?.close();
     frame.hidden = true;
     frame.removeAttribute('src');
     ['#bar', '#dock', '#hint', '#moveStick', '#keyPad', '#planTools'].forEach(selector => { $(selector).hidden = true; });
@@ -259,6 +330,7 @@ button,select{font:inherit;color:inherit}
     document.title = `${tour.title} · 3D tour${b?.name ? ' · ' + b.name : ''}`;
     $('#made').hidden = embedded || Boolean(b?.hideLivinai);
     $('#room').innerHTML = tour.roomNames.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+    showRoom(0);
   }
 
   /** The biggest room (usually the living room) is the best first impression. */
@@ -291,10 +363,12 @@ button,select{font:inherit;color:inherit}
       mode = b.dataset.mode;
       modes.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       document.body.classList.toggle('plan', mode === 'plan');
+      styles.close();
+      roomMenu(false);
       run((s) => s.setMode(mode));
       showHint();
     }));
-    $('#room').addEventListener('change', (e) => run((s) => s.setRoom(Number(e.target.value))));
+    setupRooms();
     const planActions = {
       out: s => s.birdZoom(1.3), in: s => s.birdZoom(1 / 1.3),
       turn: s => s.birdTurn(Math.PI / 4), tilt: s => s.birdToggleTilt(), home: s => s.birdReset(),
@@ -312,7 +386,169 @@ button,select{font:inherit;color:inherit}
       else document.documentElement.requestFullscreen?.().catch(() => {});
     });
     if (!document.documentElement.requestFullscreen) $('#fs').hidden = true;
+    styles = setupStyles();
   }
+
+  /* ── See it in a style ─────────────────────────────────────────────
+   * Ready-made AI pictures of the tour's main rooms (made once, offline,
+   * by tools/tour-styles in the app repo), listed in demo/styles/<tour>.json.
+   * Showing one costs nothing. The button stays hidden until a tour has some. */
+  const lang = (qs.get('lang') || navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en';
+  const WORDS = {
+    en: {
+      button: 'See it in a style', title: 'See this home in a style', sub: 'Pick a style to see the main rooms designed by AI.',
+      close: 'Close', tag: (s) => `${s} style`, note: (room) => `${room} · AI idea, furniture and finishes may differ`,
+      rooms: 'Rooms', styles: 'Styles', styleNames: {},
+    },
+    ar: {
+      button: 'شاهدها بطراز آخر', title: 'شاهد هذا البيت بطراز مختلف', sub: 'اختر طرازًا لترى الغرف الرئيسية بتصميم الذكاء الاصطناعي.',
+      close: 'إغلاق', tag: (s) => `طراز ${s}`, note: (room) => `${room} · فكرة من الذكاء الاصطناعي، وقد يختلف الأثاث والتشطيبات`,
+      rooms: 'الغرف', styles: 'الطرز',
+      styleNames: { 'Modern': 'حديث', 'Classic': 'كلاسيكي', 'Japandi': 'جاباندي', 'Scandinavian': 'إسكندنافي', 'Mediterranean': 'متوسطي', 'Minimalist': 'بسيط' },
+      roomNames: { living: 'غرفة المعيشة', kitchen: 'المطبخ', bedroom: 'غرفة النوم الرئيسية' },
+    },
+  }[lang];
+  const styleName = (s) => WORDS.styleNames[s] || s;
+  const roomName = (v) => WORDS.roomNames?.[v.id] || v.room;
+  /** The room the walker stands in, asked of the 3D page; the room picker if it does not answer. */
+  function currentRoom() {
+    return new Promise((resolve) => {
+      const fallback = () => resolve(Number($('#room').value) || 0);
+      const timer = setTimeout(() => { removeEventListener('message', hear); fallback(); }, 500);
+      function hear(e) {
+        if (e.source !== frame.contentWindow || !e.data?.livinai3d) return;
+        let msg; try { msg = JSON.parse(e.data.livinai3d); } catch { return; }
+        if (msg.type !== 'wallsInfo') return;
+        clearTimeout(timer); removeEventListener('message', hear);
+        resolve(Number.isInteger(msg.roomIndex) ? msg.roomIndex : Number($('#room').value) || 0);
+      }
+      addEventListener('message', hear);
+      let asked = false;
+      run((s) => { if (s.wallsInfo) { s.wallsInfo(); asked = true; } });
+      if (!asked) { clearTimeout(timer); removeEventListener('message', hear); fallback(); }
+    });
+  }
+  /* ── Room picker ─────────────────────────────────────────────────────
+   * A menu in the tour's own look. The hidden <select id="room"> keeps the value. */
+  function showRoom(i) {
+    const sel = $('#room');
+    sel.value = String(i);
+    $('#roomName').textContent = sel.selectedOptions[0]?.textContent || '';
+    $('#roomMenu').querySelectorAll('[data-i]').forEach((o) => o.setAttribute('aria-selected', String(o.dataset.i === sel.value)));
+  }
+  function roomMenu(show) {
+    const menu = $('#roomMenu');
+    if (show === !menu.hidden) return;
+    if (show) {
+      const check = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+      menu.innerHTML = [...$('#room').options].map((o) => `<button type="button" role="option" data-i="${o.value}" aria-selected="${o.selected}"><span>${esc(o.textContent)}</span>${check}</button>`).join('');
+      styles?.close();
+      // The walker may have walked into another room since the last pick.
+      currentRoom().then((i) => { if (!menu.hidden) showRoom(i); });
+    }
+    menu.hidden = !show;
+    $('#dock').classList.toggle('menu-open', show);
+    $('#roomBtn').setAttribute('aria-expanded', String(show));
+    if (show) (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus({ preventScroll: true });
+  }
+  function setupRooms() {
+    const menu = $('#roomMenu'), btn = $('#roomBtn');
+    btn.addEventListener('click', () => roomMenu(menu.hidden));
+    menu.addEventListener('click', (e) => {
+      const o = e.target.closest('[data-i]');
+      if (!o) return;
+      showRoom(o.dataset.i);
+      roomMenu(false);
+      btn.focus();
+      run((s) => s.setRoom(Number(o.dataset.i)));
+    });
+    menu.addEventListener('keydown', (e) => {
+      const opts = [...menu.children], at = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        opts[(at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length]?.focus();
+      } else if (e.key === 'Escape') { e.stopPropagation(); roomMenu(false); btn.focus(); }
+      else if (e.key === 'Tab') roomMenu(false);
+    });
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#rooms')) roomMenu(false); });
+    // A tap on the 3D view moves focus into its frame.
+    addEventListener('blur', () => roomMenu(false));
+  }
+  function setupStyles() {
+    const sheet = $('#styleSheet'), btn = $('#styleBtn'), styled = $('#styled'), img = $('#styledImg');
+    let list = null, view = null, style = null;
+    btn.hidden = true;
+    $('#styleBtnText').textContent = WORDS.button;
+    btn.setAttribute('aria-label', WORDS.button);
+    btn.title = WORDS.button;
+    $('#styleTitle').textContent = WORDS.title;
+    $('#styleSub').textContent = WORDS.sub;
+    $('#styleClose').setAttribute('aria-label', WORDS.close);
+    $('#styledClose').setAttribute('aria-label', WORDS.close);
+    $('#styledRooms').setAttribute('aria-label', WORDS.rooms);
+    $('#styledStyles').setAttribute('aria-label', WORDS.styles);
+    if (lang === 'ar') { sheet.dir = 'rtl'; styled.dir = 'rtl'; }
+    const stylesOf = (v) => list.styles.filter((s) => v.images?.[s]);
+    const open = (show) => { if (show) roomMenu(false); sheet.hidden = !show; btn.setAttribute('aria-expanded', String(show)); };
+    const shut = () => { styled.hidden = true; img.removeAttribute('src'); };
+    function show(nextView, nextStyle) {
+      view = nextView;
+      style = view.images[nextStyle] ? nextStyle : stylesOf(view)[0];
+      // The 3D view behind moves to the same spot, so closing lands where the picture was taken.
+      run((s) => s.setRoom(view.roomIndex));
+      showRoom(view.roomIndex);
+      img.classList.add('swap');
+      img.onload = () => img.classList.remove('swap');
+      img.src = new URL(`demo/styles/${view.images[style]}`, location.href).href;
+      img.alt = `${WORDS.tag(styleName(style))} · ${roomName(view)}`;
+      $('#styledTag').textContent = WORDS.tag(styleName(style));
+      $('#styledNote').textContent = WORDS.note(roomName(view));
+      const views = list.views.filter((v) => stylesOf(v).length);
+      $('#styledRooms').hidden = views.length < 2;
+      $('#styledRooms').innerHTML = views.map((v) => `<button type="button" data-view="${esc(v.id)}" aria-pressed="${v === view}">${esc(roomName(v))}</button>`).join('');
+      $('#styledStyles').innerHTML = stylesOf(view).map((s) => `<button type="button" data-style="${esc(s)}" aria-pressed="${s === style}">${esc(styleName(s))}</button>`).join('');
+      open(false);
+      styled.hidden = false;
+    }
+    btn.addEventListener('click', () => open(sheet.hidden));
+    $('#styleClose').addEventListener('click', () => open(false));
+    $('#styledClose').addEventListener('click', shut);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!styled.hidden) shut(); else open(false); } });
+    $('#styleList').addEventListener('click', async (e) => {
+      const picked = e.target.closest('[data-style]')?.dataset.style;
+      if (!picked) return;
+      navigation.stop();
+      // The room the buyer is standing in, when it has pictures; else the first room that does.
+      const here = await currentRoom();
+      const views = list.views.filter((v) => v.images?.[picked]);
+      show(views.find((v) => v.roomIndex === here) || views[0], picked);
+    });
+    $('#styledRooms').addEventListener('click', (e) => {
+      const id = e.target.closest('[data-view]')?.dataset.view;
+      const next = list.views.find((v) => v.id === id);
+      if (next && next !== view) show(next, style);
+    });
+    $('#styledStyles').addEventListener('click', (e) => {
+      const next = e.target.closest('[data-style]')?.dataset.style;
+      if (next && next !== style) show(view, next);
+    });
+    // Only the sample tours have pictures so far.
+    if (demo) {
+      fetch(new URL(`demo/styles/${qs.get('demo')}.json`, location.href), { cache: 'no-cache' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.views?.length) return;
+          list = data;
+          const available = list.styles.filter((s) => list.views.some((v) => v.images?.[s]));
+          if (!available.length) return;
+          $('#styleList').innerHTML = available.map((s) => `<button type="button" data-style="${esc(s)}">${esc(styleName(s))}</button>`).join('');
+          btn.hidden = false;
+        })
+        .catch(() => { /* no pictures for this tour */ });
+    }
+    return { close() { open(false); shut(); } };
+  }
+  let styles;
 
   function setupNavigation() {
     const stick = $('#moveStick'), knob = $('.stick-knob');
@@ -517,7 +753,7 @@ button,select{font:inherit;color:inherit}
       const template = await pageRes.text();
       if (!template.includes(MARK)) throw new Error('The 3D view is being updated. Please try again in a minute.');
       const startRoom = firstRoom(tour.scene);
-      $('#room').value = String(startRoom);
+      showRoom(startRoom);
       $('#night').setAttribute('aria-pressed', String(evening));
       const payload = JSON.stringify({
         scene: tour.scene, settings: tour.settings || {}, furnitureEdits: tour.furnitureEdits || {},

@@ -1,0 +1,75 @@
+{
+  "tour": "penthouse-3",
+  "styles": [
+    "Modern",
+    "Classic",
+    "Japandi",
+    "Scandinavian",
+    "Mediterranean",
+    "Minimalist"
+  ],
+  "size": [
+    1536,
+    1024
+  ],
+  "views": [
+    {
+      "id": "living",
+      "roomIndex": 0,
+      "room": "Living room",
+      "roomType": "Living Room",
+      "pose": {
+        "x": 4.207,
+        "z": 5.12,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "penthouse-3/living-modern.jpg",
+        "Classic": "penthouse-3/living-classic.jpg",
+        "Japandi": "penthouse-3/living-japandi.jpg",
+        "Scandinavian": "penthouse-3/living-scandinavian.jpg",
+        "Mediterranean": "penthouse-3/living-mediterranean.jpg",
+        "Minimalist": "penthouse-3/living-minimalist.jpg"
+      }
+    },
+    {
+      "id": "kitchen",
+      "roomIndex": 4,
+      "room": "Kitchen",
+      "roomType": "Kitchen",
+      "pose": {
+        "x": 6.753,
+        "z": 11.72,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "penthouse-3/kitchen-modern.jpg",
+        "Classic": "penthouse-3/kitchen-classic.jpg",
+        "Japandi": "penthouse-3/kitchen-japandi.jpg",
+        "Scandinavian": "penthouse-3/kitchen-scandinavian.jpg",
+        "Mediterranean": "penthouse-3/kitchen-mediterranean.jpg",
+        "Minimalist": "penthouse-3/kitchen-minimalist.jpg"
+      }
+    },
+    {
+      "id": "bedroom",
+      "roomIndex": 7,
+      "room": "Master bedroom",
+      "roomType": "Bedroom",
+      "pose": {
+        "x": 14.431,
+        "z": 8.703,
+        "yaw": -1.063,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "penthouse-3/bedroom-modern.jpg",
+        "Classic": "penthouse-3/bedroom-classic.jpg",
+        "Japandi": "penthouse-3/bedroom-japandi.jpg",
+        "Scandinavian": "penthouse-3/bedroom-scandinavian.jpg"
+      }
+    }
+  ]
+}

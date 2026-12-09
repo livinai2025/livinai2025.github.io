@@ -1,0 +1,26 @@
+{
+  "style": "Modern",
+  "kinds": {
+    "apartments": {
+      "label": "Apartment building",
+      "photos": {
+        "day": "apartments-day.jpg",
+        "evening": "apartments-evening.jpg"
+      }
+    },
+    "tower": {
+      "label": "Tower",
+      "photos": {
+        "day": "tower-day.jpg",
+        "evening": "tower-evening.jpg"
+      }
+    },
+    "villa": {
+      "label": "Villa",
+      "photos": {
+        "day": "villa-day.jpg",
+        "evening": "villa-evening.jpg"
+      }
+    }
+  }
+}

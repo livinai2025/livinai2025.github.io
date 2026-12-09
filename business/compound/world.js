@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as T from './tex.js?v=22';
-import * as S from './site.js?v=22';
+import * as S from './site.js?v=24';
 import { VILLA_FLOORS } from './villa-plan.js?v=22';
 
 const FH = S.FLOOR_H;
@@ -1255,13 +1255,20 @@ function planPlanting(maskCanvas, q, rand) {
   const addPalm = (x, z, s = 0.9 + rand() * 0.45, tall = false) => { palms.push({ x, z, rot: rand() * 6.28, s, tall, crown: 2.6 * s }); placed.push({ x, z }); };
 
   const segs = S.roadSegments();
+  // A point on another road's carriageway (a street running into the highway): nothing stands there.
+  const onRoad = (x, z, self) => segs.some((o) => {
+    if (o === self || !o.a || !o.b) return false;
+    const dx = o.b[0] - o.a[0], dz = o.b[1] - o.a[1], L2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - o.a[0]) * dx + (z - o.a[1]) * dz) / L2));
+    return Math.hypot(x - (o.a[0] + t * dx), z - (o.a[1] + t * dz)) < o.w / 2 + 0.8;
+  });
   for (const seg of segs) {
     const off = seg.w / 2;
     for (const p of S.along(seg, 13, 6.5)) {
       for (const side of [-1, 1]) {
         const nx = -p.dz * side, nz = p.dx * side;
         const x = p.x + nx * (off + 1.6), z = p.z + nz * (off + 1.6);
-        if (S.nearJunction(x, z, 13) || inBuilding(x, z, 3.5)) continue;
+        if (S.nearJunction(x, z, 13) || inBuilding(x, z, 3.5) || onRoad(x, z, seg)) continue;
         if (seg.oneWay && Math.abs(x) < 3) continue;
         if (Math.abs(x - gx) < 16 && z > gz - 10 && z < gz + 12) continue;
         if (seg.outside) { if (rand() < 0.6) addPalm(x, z, 1.1 + rand() * 0.3, true); continue; }
@@ -1277,7 +1284,7 @@ function planPlanting(maskCanvas, q, rand) {
         if (seg.oneWay && ((seg.id === 'blvdW' && side === 1) || (seg.id === 'blvdE' && side === -1))) continue;
         const nx = -p.dz * side, nz = p.dx * side;
         const x = p.x + nx * (off + 0.6), z = p.z + nz * (off + 0.6);
-        if (S.nearJunction(x, z, 9) || (Math.abs(x - gx) < 16 && z > gz - 8 && z < gz + 8)) continue;
+        if (S.nearJunction(x, z, 9) || (Math.abs(x - gx) < 16 && z > gz - 8 && z < gz + 8) || onRoad(x, z, seg)) continue;
         lamps.push({ x, z, rot: Math.atan2(nz, -nx) });
       }
     }
@@ -1317,7 +1324,7 @@ function planPlanting(maskCanvas, q, rand) {
     if (v.rot) for (const [list, from] of [[shrubs, shrubs0], [flowers, flowers0], [cars, cars0], [broad, broad0], [palms, palms0], [placed, placed0]]) for (let k = from; k < list.length; k++) if (list !== placed || !list[k].moved) { at(list[k]); list[k].moved = true; }
   }
   // Tall palms down the boulevard median, and round the roundabout.
-  if (!S.CUSTOM) for (let z = 52; z < 205; z += 9) if (Math.abs(z - 110) > 7) addPalm(0, z, 1.25 + rand() * 0.25, true);
+  if (!S.CUSTOM) for (let z = 52; z < 186; z += 9) if (Math.abs(z - 110) > 7 && S.inMedian(z, 2)) addPalm(0, z, 1.25 + rand() * 0.25, true);
   if (S.ROUNDABOUT && !S.CUSTOM) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; addPalm(S.ROUNDABOUT.x + Math.cos(a) * 5.6, S.ROUNDABOUT.z + Math.sin(a) * 5.6, 0.95); }
   // A green screen of trees inside the wall.
   const W = S.WALL;
@@ -1399,7 +1406,7 @@ function planPlanting(maskCanvas, q, rand) {
     for (const [x, z] of ring) if (isGrass(x, z, 0.5)) (rand() < 0.16 ? flowers : shrubs).push({ x, z, rot: rand() * 6.28, s: 0.9 + rand() * 0.5 });
   }
   if (!S.CUSTOM) {
-    for (let z = 50; z < 205; z += 2.2) if (Math.abs(z - 110) > 7 && rand() < 0.85) (rand() < 0.3 ? flowers : shrubs).push({ x: (rand() - 0.5) * 2.4, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.4 });
+    for (let z = 50; z < 186; z += 2.2) if (Math.abs(z - 110) > 7 && S.inMedian(z, 1) && rand() < 0.85) (rand() < 0.3 ? flowers : shrubs).push({ x: (rand() - 0.5) * 2.4, z, rot: rand() * 6.28, s: 0.8 + rand() * 0.4 });
     for (let i = 0; i < 380 * q.trees; i++) {
       const x = S.PARK.x0 + rand() * (S.PARK.x1 - S.PARK.x0), z = S.PARK.z0 + rand() * (S.PARK.z1 - S.PARK.z0);
       if (!isGrass(x, z, 1) || busy(x, z, 2)) continue;

@@ -1,0 +1,77 @@
+{
+  "tour": "penthouse-2",
+  "styles": [
+    "Modern",
+    "Classic",
+    "Japandi",
+    "Scandinavian",
+    "Mediterranean",
+    "Minimalist"
+  ],
+  "size": [
+    1536,
+    1024
+  ],
+  "views": [
+    {
+      "id": "living",
+      "roomIndex": 0,
+      "room": "Living room",
+      "roomType": "Living Room",
+      "pose": {
+        "x": 4.008,
+        "z": 4.4,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "penthouse-2/living-modern.jpg",
+        "Classic": "penthouse-2/living-classic.jpg",
+        "Japandi": "penthouse-2/living-japandi.jpg",
+        "Scandinavian": "penthouse-2/living-scandinavian.jpg",
+        "Mediterranean": "penthouse-2/living-mediterranean.jpg",
+        "Minimalist": "penthouse-2/living-minimalist.jpg"
+      }
+    },
+    {
+      "id": "kitchen",
+      "roomIndex": 2,
+      "room": "Kitchen",
+      "roomType": "Kitchen",
+      "pose": {
+        "x": 5.914,
+        "z": 9.475,
+        "yaw": 3.548,
+        "pitch": -0.16
+      },
+      "images": {
+        "Modern": "penthouse-2/kitchen-modern.jpg",
+        "Classic": "penthouse-2/kitchen-classic.jpg",
+        "Japandi": "penthouse-2/kitchen-japandi.jpg",
+        "Scandinavian": "penthouse-2/kitchen-scandinavian.jpg",
+        "Mediterranean": "penthouse-2/kitchen-mediterranean.jpg",
+        "Minimalist": "penthouse-2/kitchen-minimalist.jpg"
+      }
+    },
+    {
+      "id": "bedroom",
+      "roomIndex": 4,
+      "room": "Master bedroom",
+      "roomType": "Bedroom",
+      "pose": {
+        "x": 12.596,
+        "z": 4.4,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "penthouse-2/bedroom-modern.jpg",
+        "Classic": "penthouse-2/bedroom-classic.jpg",
+        "Japandi": "penthouse-2/bedroom-japandi.jpg",
+        "Scandinavian": "penthouse-2/bedroom-scandinavian.jpg",
+        "Mediterranean": "penthouse-2/bedroom-mediterranean.jpg",
+        "Minimalist": "penthouse-2/bedroom-minimalist.jpg"
+      }
+    }
+  ]
+}

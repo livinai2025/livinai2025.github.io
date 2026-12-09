@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=29';
-import * as S from './site.js?v=22';
+import { buildWorld } from './world.js?v=31';
+import * as S from './site.js?v=24';
 import { makeUnits, makeVillas, unitBox, unitAt, colsOf, floorName, money, setCurrency, STATUS } from './data.js?v=24';
 import { planSVG, totalArea } from './plan.js?v=23';
 import { samplePlan, TOURS } from './sample-plans.js?v=2';
@@ -138,6 +138,84 @@ async function main() {
   const m2 = (n) => (n == null ? null : `${Math.round(n)} m²`);
   const priceOf = (u) => (u.status === 'sold' ? 'Sold' : money(u.price));
   const planImg = (plan, alt) => (plan?.image ? `<img class="plan-img" src="${esc(plan.image)}" alt="${esc(alt)}" loading="lazy">` : '');
+
+  /* ── Building photos (sample compound) ─────────────────────────────────
+   * AI photos of each kind of building, made once offline (tools/tour-styles/
+   * capture-buildings.mjs in the app repo) and listed in photos/photos.json.
+   * One photo at a time, with arrows, a "1 / 2" count and swipe. */
+  let PHOTOS = null;
+  const photoAt = {};
+  const PHOTO_LABEL = { day: 'Day', evening: 'Evening' };
+  const kindOf = (b) => (b.tower ? 'tower' : 'apartments');
+  const photosOf = (kind) => Object.entries(PHOTOS?.kinds?.[kind]?.photos || {})
+    .map(([time, file]) => ({ src: `photos/${file}`, label: PHOTO_LABEL[time] || time, what: PHOTOS.kinds[kind].label }));
+  const ARROW = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  function photoBlock(kind, big = false) {
+    const list = photosOf(kind);
+    if (!list.length) return '';
+    const i = Math.min(photoAt[kind] || 0, list.length - 1), p = list[i];
+    const many = list.length > 1;
+    return `<div class="photos${big ? ' big' : ''}" data-kind="${kind}" role="group" aria-roledescription="carousel" aria-label="Photos of the ${esc(p.what.toLowerCase())}">
+      <button class="ph-img" type="button"${big ? ' tabindex="-1"' : ' data-act="photo" aria-label="Open the photo larger"'}><img src="${esc(p.src)}" alt="${esc(`${p.what}, ${p.label.toLowerCase()}`)}" draggable="false"></button>
+      ${many ? `<button class="ph-nav prev" type="button" data-step="-1" aria-label="Previous photo">${ARROW('m15 18-6-6 6-6')}</button>
+      <button class="ph-nav next" type="button" data-step="1" aria-label="Next photo">${ARROW('m9 18 6-6-6-6')}</button>
+      <span class="ph-count" aria-live="polite">${i + 1} / ${list.length}</span>` : ''}
+      <span class="ph-tag">${esc(p.label)}</span>
+    </div>`;
+  }
+  function bindPhotos(root) {
+    root.querySelectorAll('.photos').forEach((el) => {
+      const kind = el.dataset.kind, list = photosOf(kind), img = el.querySelector('img');
+      list.forEach((p) => { new Image().src = p.src; });
+      const show = (i) => {
+        photoAt[kind] = i;
+        const p = list[i];
+        img.src = p.src;
+        img.alt = `${p.what}, ${p.label.toLowerCase()}`;
+        el.querySelector('.ph-tag').textContent = p.label;
+        const count = el.querySelector('.ph-count');
+        if (count) count.textContent = `${i + 1} / ${list.length}`;
+      };
+      el._show = show;
+      const step = (d) => {
+        if (list.length < 2) return;
+        const i = ((photoAt[kind] || 0) + d + list.length) % list.length;
+        show(i);
+        // The big view and the panel stay on the same photo.
+        document.querySelectorAll(`.photos[data-kind="${kind}"]`).forEach((o) => { if (o !== el) o._show?.(i); });
+      };
+      el.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); step(e.key === 'ArrowLeft' ? -1 : 1); }
+      });
+      // Swipe on phones; a swipe is not a tap.
+      const pic = el.querySelector('.ph-img');
+      let x0 = null, swiped = false;
+      pic.addEventListener('pointerdown', (e) => { x0 = e.clientX; swiped = false; });
+      pic.addEventListener('pointerup', (e) => {
+        if (x0 == null) return;
+        const dx = e.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 40) { swiped = true; step(dx < 0 ? 1 : -1); }
+      });
+      pic.addEventListener('click', (e) => {
+        if (swiped) { e.preventDefault(); swiped = false; return; }
+        if (pic.dataset.act === 'photo') openPhotos(kind);
+      });
+    });
+  }
+  function openPhotos(kind) {
+    const what = PHOTOS.kinds[kind].label;
+    openSheet(`<div class="sheet-head"><b>${esc(what)}</b><span>AI impression · ${esc(S.COMPOUND.name)}</span></div><div class="sheet-photo">${photoBlock(kind, true)}</div>`, `Photos of the ${what.toLowerCase()}`);
+    bindPhotos(sheetBody);
+  }
+  if (SAMPLE) fetch('photos/photos.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j) return;
+    PHOTOS = j;
+    // A panel already open gets its photos now.
+    if (state.villa) renderVilla(villaById.get(state.villa));
+    else if (state.building && !state.unit) renderBuilding(byId.get(state.building));
+  }).catch(() => {});
   /** "Ask about this home": the developer's own email, phone or WhatsApp. */
   function enquiry(what) {
     const ct = C?.contact;
@@ -610,6 +688,7 @@ async function main() {
         <div class="u-title"><h1>Villa ${esc(v.id)}</h1><span class="pill s-${v.status}">${STATUS[v.status].label}</span></div>
         <p class="p-sub">${esc(v.street)} · Ground, first and roof floor</p>
       </header>
+      ${photoBlock('villa')}
       <div class="facts">
         <div><span>Built-up area</span><b>${v.area} m²</b></div>
         <div><span>Plot</span><b>${v.plot} m²</b></div>
@@ -629,6 +708,7 @@ async function main() {
       ${enquiry(`villa ${v.id}`)}
       <p class="note">Sample data. Every villa here uses the same three-floor plan; some are built mirrored.</p>`;
     body.querySelector('[data-act="row"]').addEventListener('click', () => selectRow(v.row, { fly: false }));
+    bindPhotos(body);
     body.querySelectorAll('[data-vf]').forEach((el) => el.addEventListener('click', () => { state.vfloor = Number(el.dataset.vf); updateHighlights(); renderVilla(v); body.querySelector(`[data-vf="${state.vfloor}"]`)?.focus(); }));
     body.querySelector('[data-act="plan"]').addEventListener('click', () => openVillaPlan(v, state.vfloor));
     body.querySelector('[data-act="house"]').addEventListener('click', () => openHouse(v));
@@ -660,6 +740,7 @@ async function main() {
         <h1>${esc(b.label)}</h1>
         <p class="p-sub">${b.floors} floors · ${b.units.length} homes · ${countAvail(b.units)} available</p>
       </header>
+      ${photoBlock(kindOf(b))}
       <div class="stack" role="grid" aria-label="Homes by floor">
         ${floors.map((f) => `<div class="srow ${sel === f ? 'on' : ''}" role="row" style="grid-template-columns:36px repeat(${per},minmax(0,1fr))">
           <button class="sfl" type="button" data-f="${f}" aria-label="${floorName(f)}">${floorName(f, true)}</button>
@@ -669,6 +750,7 @@ async function main() {
       <div class="legend">${Object.values(STATUS).map((s) => `<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>
       ${sel != null ? floorList(b, sel) : '<p class="hint-row">Tap a floor number to see its homes, or tap a home.</p>'}`;
     body.querySelector('[data-act="home"]').addEventListener('click', () => goHome());
+    bindPhotos(body);
     body.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('click', () => selectFloor(b, Number(el.dataset.f))));
     body.querySelectorAll('[data-u]').forEach((el) => {
       el.addEventListener('click', () => selectUnit(b, el.dataset.u));

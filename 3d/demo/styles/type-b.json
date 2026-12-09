@@ -1,0 +1,77 @@
+{
+  "tour": "type-b",
+  "styles": [
+    "Modern",
+    "Classic",
+    "Japandi",
+    "Scandinavian",
+    "Mediterranean",
+    "Minimalist"
+  ],
+  "size": [
+    1536,
+    1024
+  ],
+  "views": [
+    {
+      "id": "living",
+      "roomIndex": 0,
+      "room": "Living room",
+      "roomType": "Living Room",
+      "pose": {
+        "x": 5.482,
+        "z": 4.21,
+        "yaw": 1.571,
+        "pitch": -0.14
+      },
+      "images": {
+        "Modern": "type-b/living-modern.jpg",
+        "Classic": "type-b/living-classic.jpg",
+        "Japandi": "type-b/living-japandi.jpg",
+        "Scandinavian": "type-b/living-scandinavian.jpg",
+        "Mediterranean": "type-b/living-mediterranean.jpg",
+        "Minimalist": "type-b/living-minimalist.jpg"
+      }
+    },
+    {
+      "id": "kitchen",
+      "roomIndex": 2,
+      "room": "Kitchen",
+      "roomType": "Kitchen",
+      "pose": {
+        "x": 5.7,
+        "z": 7.633,
+        "yaw": 3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "type-b/kitchen-modern.jpg",
+        "Classic": "type-b/kitchen-classic.jpg",
+        "Japandi": "type-b/kitchen-japandi.jpg",
+        "Scandinavian": "type-b/kitchen-scandinavian.jpg",
+        "Mediterranean": "type-b/kitchen-mediterranean.jpg",
+        "Minimalist": "type-b/kitchen-minimalist.jpg"
+      }
+    },
+    {
+      "id": "bedroom",
+      "roomIndex": 4,
+      "room": "Master bedroom",
+      "roomType": "Bedroom",
+      "pose": {
+        "x": 11,
+        "z": 2.26,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {
+        "Modern": "type-b/bedroom-modern.jpg",
+        "Classic": "type-b/bedroom-classic.jpg",
+        "Japandi": "type-b/bedroom-japandi.jpg",
+        "Scandinavian": "type-b/bedroom-scandinavian.jpg",
+        "Mediterranean": "type-b/bedroom-mediterranean.jpg",
+        "Minimalist": "type-b/bedroom-minimalist.jpg"
+      }
+    }
+  ]
+}

@@ -116,6 +116,9 @@ export function golfHeight(x, z) {
 
 export const ROAD_W = 8;
 export const SIDEWALK = 2.4;
+/** The boulevard's planted median, as [from, to] along z: clear of the ring road and the highway. */
+export const MEDIAN = [[47, 84], [96, 186]];
+export const inMedian = (z, m = 0) => MEDIAN.some(([a, b]) => z > a + m && z < b - m);
 export const VILLA_ROAD_W = 7;
 
 /** Roads as centre lines with widths. `ring` is drawn with rounded corners. */
@@ -534,10 +537,14 @@ export function drawLayout(ctx, paint) {
   roundabout(0);
   ctx.fillStyle = P('asphalt'); fillets(ctx, 0);
   // Median between the boulevard carriageways, and the roundabout island.
-  ctx.fillStyle = P('curb');
-  ctx.fillRect(-2.5, 47, 5, 160);
-  ctx.fillStyle = P('grass');
-  ctx.fillRect(-2.1, 47.4, 4.2, 152);
+  // It breaks where the ring road crosses (z 85.5-94.5) and stops short of the highway
+  // (z 191-209), so the traffic never drives over it.
+  for (const [z0, z1] of MEDIAN) {
+    ctx.fillStyle = P('curb');
+    ctx.fillRect(-2.5, z0, 5, z1 - z0);
+    ctx.fillStyle = P('grass');
+    ctx.fillRect(-2.1, z0 + 0.4, 4.2, z1 - z0 - 0.8);
+  }
   ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island + 0.25, 0, Math.PI * 2);
   ctx.fillStyle = P('curb'); ctx.fill();
   ctx.beginPath(); ctx.arc(ROUNDABOUT.x, ROUNDABOUT.z, ROUNDABOUT.island, 0, Math.PI * 2);

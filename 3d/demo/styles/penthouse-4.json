@@ -1,0 +1,56 @@
+{
+  "tour": "penthouse-4",
+  "styles": [
+    "Modern",
+    "Classic",
+    "Japandi",
+    "Scandinavian",
+    "Mediterranean",
+    "Minimalist"
+  ],
+  "size": [
+    1536,
+    1024
+  ],
+  "views": [
+    {
+      "id": "living",
+      "roomIndex": 0,
+      "room": "Living room",
+      "roomType": "Living Room",
+      "pose": {
+        "x": 13.747,
+        "z": 9.359,
+        "yaw": 1.034,
+        "pitch": -0.12
+      },
+      "images": {}
+    },
+    {
+      "id": "kitchen",
+      "roomIndex": 4,
+      "room": "Kitchen",
+      "roomType": "Kitchen",
+      "pose": {
+        "x": 12.495,
+        "z": 11.59,
+        "yaw": -3.142,
+        "pitch": -0.12
+      },
+      "images": {}
+    },
+    {
+      "id": "bedroom",
+      "roomIndex": 7,
+      "room": "Master bedroom",
+      "roomType": "Bedroom",
+      "pose": {
+        "x": 21.461,
+        "z": 8.409,
+        "yaw": -0.669,
+        "pitch": -0.12
+      },
+      "images": {}
+    }
+  ]
+}
