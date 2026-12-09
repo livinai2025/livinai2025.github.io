@@ -24,7 +24,14 @@
         "yaw": 1.034,
         "pitch": -0.12
       },
-      "images": {}
+      "images": {
+        "Modern": "penthouse-4/living-modern.jpg",
+        "Classic": "penthouse-4/living-classic.jpg",
+        "Japandi": "penthouse-4/living-japandi.jpg",
+        "Scandinavian": "penthouse-4/living-scandinavian.jpg",
+        "Mediterranean": "penthouse-4/living-mediterranean.jpg",
+        "Minimalist": "penthouse-4/living-minimalist.jpg"
+      }
     },
     {
       "id": "kitchen",
@@ -37,7 +44,14 @@
         "yaw": -3.142,
         "pitch": -0.12
       },
-      "images": {}
+      "images": {
+        "Modern": "penthouse-4/kitchen-modern.jpg",
+        "Classic": "penthouse-4/kitchen-classic.jpg",
+        "Japandi": "penthouse-4/kitchen-japandi.jpg",
+        "Scandinavian": "penthouse-4/kitchen-scandinavian.jpg",
+        "Mediterranean": "penthouse-4/kitchen-mediterranean.jpg",
+        "Minimalist": "penthouse-4/kitchen-minimalist.jpg"
+      }
     },
     {
       "id": "bedroom",
@@ -50,7 +64,14 @@
         "yaw": -0.669,
         "pitch": -0.12
       },
-      "images": {}
+      "images": {
+        "Modern": "penthouse-4/bedroom-modern.jpg",
+        "Classic": "penthouse-4/bedroom-classic.jpg",
+        "Japandi": "penthouse-4/bedroom-japandi.jpg",
+        "Scandinavian": "penthouse-4/bedroom-scandinavian.jpg",
+        "Mediterranean": "penthouse-4/bedroom-mediterranean.jpg",
+        "Minimalist": "penthouse-4/bedroom-minimalist.jpg"
+      }
     }
   ]
 }
