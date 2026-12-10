@@ -347,15 +347,22 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
   const API = (local && qs.get('api')) || 'https://ai-interior-design-g5oc.onrender.com';
   const token = qs.get('h') || '';
   // Sample homes kept on this site: the sample apartment and the sample compound's home types.
-  const DEMOS = { apartment: 'apartment.json?v=2', 'type-b': 'type-b.json?v=2', 'type-c': 'type-c.json?v=2', 'type-t2': 'type-t2.json?v=2', 'type-t3': 'type-t3.json?v=2', 'penthouse-2': 'penthouse-2.json?v=2', 'penthouse-3': 'penthouse-3.json?v=2', 'penthouse-4': 'penthouse-4.json?v=2' };
+  const DEMOS = { apartment: 'apartment.json?v=2', 'type-b': 'type-b.json?v=3', 'type-c': 'type-c.json?v=3', 'type-t2': 'type-t2.json?v=3', 'type-t3': 'type-t3.json?v=3', 'penthouse-2': 'penthouse-2.json?v=3', 'penthouse-3': 'penthouse-3.json?v=3', 'penthouse-4': 'penthouse-4.json?v=3' };
   const demo = Object.hasOwn(DEMOS, qs.get('demo') || '') ? DEMOS[qs.get('demo')] : null;
+  // Sample homes that have a light copy (<name>.base.glb, small textures) and a
+  // texture pack (<name>.tex) next to the full model. This host ignores the
+  // ?part= the 3D view asks with, so the view's requests are pointed at the files.
+  const LIGHT = ['type-b', 'type-c', 'type-t2', 'type-t3', 'penthouse-2', 'penthouse-3', 'penthouse-4'];
   const evening = demo && qs.get('light') === 'evening';
   const embedded = qs.get('embed') === '1';
   const MARK = '/*__LIVINAI_PAYLOAD__*/null';
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const frame = $('#view');
-  let tour = null, mode = 'walk', loadingNotice, loadDeadline, modelPage, navigation, hintTimeout;
+  let tour = null, mode = 'walk', loadingNotice, loadDeadline, modelPage, navigation, hintTimeout, retryView = null, retried = false;
+  // The load only counts as stuck after a long wait with no progress, so a slow
+  // connection still gets there.
+  const armDeadline = (ms) => { clearTimeout(loadDeadline); loadDeadline = setTimeout(() => fail('The tour took too long to load', 'Try reloading on a faster connection.'), ms); };
   const touchControls = matchMedia('(pointer: coarse)');
 
   function fail(title, text) {
@@ -377,8 +384,22 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
   }
   const status = (text) => { const label = $('#coverText'); if (label) label.textContent = text; };
 
+  // Up to three tries with longer waits: a server waking up can take most of a minute.
+  async function fetchRetry(url, tries = [25000, 40000, 60000]) {
+    let last;
+    for (let i = 0; i < tries.length; i++) {
+      if (i) status('Waking up the 3D view…');
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(tries[i]) });
+        if (res.ok || res.status === 404) return res;
+        last = Object.assign(new Error('This 3D tour could not be opened.'), { status: res.status });
+      } catch (e) { last = e; }
+      await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+    }
+    throw Object.assign(new Error('Please check your connection and try again.'), { status: last?.status });
+  }
   async function getJson(url) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
+    const res = await fetchRetry(url);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.message || 'This 3D tour could not be opened.'), { status: res.status });
     return data;
@@ -787,11 +808,18 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
       showHint();
       navigation.ready(frame.contentWindow);
       if (!embedded) frame.focus();
+    } else if (msg.type === 'error' && retryView && !retried && !$('#cover').classList.contains('off')) {
+      // A dropped download: try once more before giving up.
+      retried = true;
+      status('Loading the home again…');
+      armDeadline(90000);
+      retryView();
     } else if (msg.type === 'error') {
       fail('The 3D view could not start', msg.message || 'Try another browser, or open this link on a computer.');
     } else if (msg.type === 'contextLost') {
       fail('The 3D view stopped', 'Your device ran short of graphics memory. Reload the page to continue.');
     } else if (msg.type === 'loadProgress' && msg.total > 0) {
+      armDeadline(45000);
       // Fills the cover's progress line (presentation only).
       $('#cover').classList.add('has-p');
       $('#cover').style.setProperty('--p', String(Math.min(1, msg.loaded / msg.total)));
@@ -811,7 +839,7 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
       status('Getting the 3D view ready…');
       const manifestUrl = new URL(tour.pageManifest || `${API}/walkthrough-page/b1/manifest.json`, descriptor);
       const manifest = await getJson(manifestUrl);
-      const pageRes = await fetch(new URL(manifest.file, manifestUrl), { signal: AbortSignal.timeout(25000) });
+      const pageRes = await fetchRetry(new URL(manifest.file, manifestUrl));
       if (!pageRes.ok) throw new Error('The 3D view could not be loaded. Please try again.');
       const template = await pageRes.text();
       if (!template.includes(MARK)) throw new Error('The 3D view is being updated. Please try again in a minute.');
@@ -822,17 +850,21 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
         scene: tour.scene, settings: tour.settings || {}, furnitureEdits: tour.furnitureEdits || {},
         mode: 'walk', roomIndex: startRoom, night: evening, pieces: tour.pieces || {}, resume: null,
       }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-      const bridge = '<script>window.ReactNativeWebView={postMessage:function(m){try{parent.postMessage({livinai3d:m},"*")}catch(e){}}};<\/script>';
+      const light = demo && LIGHT.includes(qs.get('demo'));
+      const bridge = '<script>window.ReactNativeWebView={postMessage:function(m){try{parent.postMessage({livinai3d:m},"*")}catch(e){}}};'
+        + (light ? '(function(f){window.fetch=function(u,o){var s=String(u&&u.url||u),m=s.match(/^(.*\\/3d\\/demo\\/[\\w-]+)\\.glb\\?v=(\\d+)&part=(base|tex)$/);if(m)u=m[1]+(m[3]==="base"?".base.glb":".tex")+"?v="+m[2];return f(u,o);};})(window.fetch);' : '')
+        + '<\/script>';
       const base = `<base href="${esc(new URL('/', manifestUrl).href)}">`;
       const html = template.replace('<head>', '<head>' + base + bridge).replace(MARK, () => payload);
       modelPage = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      retryView = () => { frame.src = 'about:blank'; setTimeout(() => { frame.src = modelPage; }, 300); };
       frame.src = modelPage;
       frame.hidden = false;
       status('Loading the home…');
       navigation = setupNavigation();
       controls();
       loadingNotice = setTimeout(() => status('Still loading the 3D model…'), 15000);
-      loadDeadline = setTimeout(() => fail('The tour took too long to load', 'Try reloading on a faster connection.'), 90000);
+      armDeadline(90000);
     } catch (e) {
       fail(e.status === 404 ? 'This 3D tour is not available' : 'Something went wrong', e.message);
     }
