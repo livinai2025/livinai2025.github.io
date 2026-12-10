@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 476" width="476" height="476" role="img">
+  <title>Livinai copper icon</title>
+  <defs>
+    <clipPath id="ribbon-clip">
+      <path clip-rule="evenodd" d="M218 0
+    C194 0 175 8 156 27
+    L48 134
+    C17 165 0 190 0 223
+    V366
+    C0 411 33 444 78 444
+    H336
+    C395 444 440 398 440 340
+    V225
+    C440 189 423 163 396 137
+    L270 24
+    C253 8 236 0 218 0 Z
+    M117 100
+    C145 89 170 95 194 117
+    L349 256
+    C389 292 411 329 411 363
+    C411 383 402 397 389 406
+    C382 411 376 406 379 399
+    C387 379 369 358 341 358
+    H152
+    C130 358 117 346 117 325 Z"/>
+    </clipPath>
+    <linearGradient id="copper" gradientUnits="userSpaceOnUse" x1="220" y1="0" x2="220" y2="444">
+      <stop offset="0" stop-color="#CD825B"/>
+      <stop offset="1" stop-color="#91482F"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(18 16)">
+    <path fill="#91482F" fill-rule="evenodd" d="M218 0
+    C194 0 175 8 156 27
+    L48 134
+    C17 165 0 190 0 223
+    V366
+    C0 411 33 444 78 444
+    H336
+    C395 444 440 398 440 340
+    V225
+    C440 189 423 163 396 137
+    L270 24
+    C253 8 236 0 218 0 Z
+    M117 100
+    C145 89 170 95 194 117
+    L349 256
+    C389 292 411 329 411 363
+    C411 383 402 397 389 406
+    C382 411 376 406 379 399
+    C387 379 369 358 341 358
+    H152
+    C130 358 117 346 117 325 Z"/>
+    <path fill="url(#copper)" clip-path="url(#ribbon-clip)" d="M-16 -16 H456 V459 H329
+    C365 449 397 430 405 406
+    C413 378 384 341 349 322
+    L146 118 L117 100
+    C71 113 38 146 -16 204 Z"/>
+  </g>
+</svg>

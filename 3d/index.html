@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{if(new URLSearchParams(location.search).get("theme")==="mono"){document.documentElement.dataset.theme="mono";document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap">')}}catch(e){}</script>
 <style>
 :root{
   --bg:#fbf9f5;--bg-2:#f4efe6;--surface:#fff;
@@ -218,6 +219,68 @@ button,select{font:inherit;color:inherit}
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Black and white look, for Livinai Vista (?theme=mono): square edges, dark glass, small caps labels. */
+html[data-theme="mono"]{--bg:#fbfaf7;--bg-2:#f4f1ea;--ink:#15130f;--ink-2:#262626;--muted:#67625a;--faint:#7c766c;--line:rgba(255,255,255,.16);--line-2:rgba(255,255,255,.3);--green:#15130f;--green-2:#262626;--deep:#15130f;--gold:#fff;--gold-2:#fff;--gold-3:#eee;--gold-ink:#555;--accent:#15130f;--glass:rgba(21,19,15,.62);--glass-2:rgba(21,19,15,.5);--edge:inset 0 0 0 1px rgba(255,255,255,.16);--float:0 18px 40px -22px rgba(0,0,0,.7);--blur:blur(14px) saturate(1.2);--serif:"Cormorant Garamond",Georgia,serif}
+html[data-theme="mono"] :focus-visible{outline:2px solid #cd825b;outline-offset:2px}
+html[data-theme="mono"] .cover{background:#15130f;color:#fff}
+html[data-theme="mono"] .cover .eyebrow,html[data-theme="mono"] .cover p{color:rgba(255,255,255,.62);letter-spacing:.22em}
+html[data-theme="mono"] .cover h1{font-weight:500;font-size:clamp(1.7rem,4vw,2.4rem)}
+html[data-theme="mono"] .meter{background:rgba(255,255,255,.14);height:2px}
+html[data-theme="mono"] .meter i{background:#fff}
+html[data-theme="mono"] .cover a{background:#fff;color:#15130f;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;font-weight:500;border-radius:999px}
+html[data-theme="mono"] .bar,html[data-theme="mono"] .made{display:none!important}
+html[data-theme="mono"] .bar{justify-content:flex-end}
+
+html[data-theme="mono"] .ibtn{color:#fff}
+html[data-theme="mono"] .ibtn:hover{background:#fff;color:#15130f}
+html[data-theme="mono"] .bar .ibtn{width:44px;height:44px}
+html[data-theme="mono"] .dock{gap:2px;padding:4px;border-radius:999px}
+html[data-theme="mono"] .seg{background:transparent;padding:0;gap:2px}
+html[data-theme="mono"] .seg button,html[data-theme="mono"] .room-btn,html[data-theme="mono"] .dock .style-btn{height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.75);font:500 10.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;box-shadow:none}
+html[data-theme="mono"] .seg button:hover,html[data-theme="mono"] .room-btn:hover,html[data-theme="mono"] .dock .style-btn:hover{color:#fff;border-color:transparent}
+html[data-theme="mono"] .seg button[aria-pressed="true"]{background:#fff;color:#15130f;box-shadow:none}
+
+html[data-theme="mono"] .room-btn svg{color:rgba(255,255,255,.6)}
+html[data-theme="mono"] .dock .style-btn svg{color:#fff}
+html[data-theme="mono"] .dock .ibtn{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff}
+html[data-theme="mono"] .dock .ibtn:hover{background:rgba(255,255,255,.12);color:#fff}
+html[data-theme="mono"] .dock .ibtn[aria-pressed="true"],html[data-theme="mono"] .dock .style-btn[aria-expanded="true"]{background:#fff;color:#15130f}
+html[data-theme="mono"] .dock .style-btn[aria-expanded="true"] svg{color:#15130f}
+html[data-theme="mono"] .room-menu{background:rgba(21,19,15,.94);color:#fff;padding:6px;border-radius:16px;box-shadow:var(--edge),var(--float)}
+html[data-theme="mono"] .room-menu button{border-radius:10px;color:#fff;font-size:.86rem;font-weight:400}
+html[data-theme="mono"] .room-menu button:hover,html[data-theme="mono"] .room-menu button:focus-visible{background:rgba(255,255,255,.08)}
+html[data-theme="mono"] .room-menu button[aria-selected="true"]{background:rgba(255,255,255,.14)}
+html[data-theme="mono"] .room-menu button svg{color:#fff}
+html[data-theme="mono"] .keypad:not([hidden]){border-radius:18px;padding:8px}
+html[data-theme="mono"] .keypad button{border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,.24);color:#fff;box-shadow:none}
+html[data-theme="mono"] .keypad button:hover{border-color:#fff;color:#fff}
+html[data-theme="mono"] .keypad button.on{background:#fff;color:#15130f;border-color:#fff}
+html[data-theme="mono"] .keypad small{color:rgba(255,255,255,.6);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase}
+html[data-theme="mono"] .keypad small b{color:#fff}
+html[data-theme="mono"] .hint{border-radius:999px;background:rgba(21,19,15,.62);font:500 10px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:10px 18px;box-shadow:none}
+html[data-theme="mono"] .move-stick{background:rgba(21,19,15,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),var(--float)}
+html[data-theme="mono"] .move-stick::before{border-color:rgba(255,255,255,.2)}
+html[data-theme="mono"] .move-stick .direction{color:rgba(255,255,255,.75)}
+html[data-theme="mono"] .stick-knob{background:#fff;color:#15130f;box-shadow:0 8px 18px -8px rgba(0,0,0,.6)}
+html[data-theme="mono"] .plan-tools button{color:#fff;font-size:.58rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+html[data-theme="mono"] .plan-tools button:hover,html[data-theme="mono"] .plan-tools button:focus-visible{background:rgba(255,255,255,.12);color:#fff}
+html[data-theme="mono"] .plan-tools button:active{background:#fff;color:#15130f}
+html[data-theme="mono"] .sheet{background:rgba(21,19,15,.88);color:#fff}
+html[data-theme="mono"] .sheet h2{font-weight:500;font-size:1.4rem}
+html[data-theme="mono"] .sheet p{color:rgba(255,255,255,.62)}
+html[data-theme="mono"] .sheet .x{color:#fff}
+html[data-theme="mono"] .sheet .x:hover{background:rgba(255,255,255,.12);color:#fff}
+html[data-theme="mono"] .styles button{background:transparent;border-color:rgba(255,255,255,.3);color:#fff;font-size:.66rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+html[data-theme="mono"] .styles button:hover{background:#fff;color:#15130f;border-color:#fff}
+html[data-theme="mono"] .styled{background:#15130f}
+html[data-theme="mono"] .styled .tag{color:#fff}
+html[data-theme="mono"] .styled .tag b{font-weight:500;font-size:1.25rem}
+html[data-theme="mono"] .styled .tag small{color:rgba(255,255,255,.62)}
+html[data-theme="mono"] .styled .x{color:#fff}
+html[data-theme="mono"] .styled .row{padding:0;gap:0}
+html[data-theme="mono"] .styled .row button{height:42px;color:rgba(255,255,255,.75);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase}
+html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff;color:#15130f}
+@media (max-width:520px){ html[data-theme="mono"] .seg button,html[data-theme="mono"] .room-btn{padding:0 11px;letter-spacing:.12em} html[data-theme="mono"] .dock .style-btn{width:44px;padding:0;justify-content:center} }
 </style>
 </head>
 <body>
