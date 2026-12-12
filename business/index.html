@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/arches-after-1200.webp" imagesrcset="img/arches-after-800.webp 800w, img/arches-after-1200.webp 1200w, img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1168px) calc(100vw - 64px), 1104px" fetchpriority="high">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=7">
+<link rel="stylesheet" href="/assets/css/livinai.css?v=8">
 <link rel="stylesheet" href="studio.css?v=3">
 <script src="/assets/js/livinai.js?v=4" defer></script>
 <style>
@@ -408,6 +408,9 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
 .hero h1 em.accent{background:none;-webkit-text-fill-color:currentColor;color:var(--green);animation:none}
 .announce:hover{background:#fff;border-color:var(--line-2);color:var(--ink)}
 .ftr .store,.ftr .store:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.sec{margin-top:0;border-radius:0;box-shadow:none;padding:var(--sec-y) 0}
+.sec.alt,.sec.dark{background:var(--bg-2)}
+.hero-top{border-radius:0}
 </style>
 <link rel="stylesheet" href="signin.css">
 </head>
@@ -528,7 +531,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
 </section>
 
 <!-- ═════════ SOLUTIONS ═════════ -->
-<section class="sec" id="solutions">
+<section class="sec alt" id="solutions">
   <div class="wrap">
     <div class="sec-head">
       <div class="t rv"><span class="eyebrow">Made for</span><h2>Teams that <em class="accent">sell spaces.</em></h2></div>
@@ -549,7 +552,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
 </section>
 
 <!-- ═════════ LIVE 3D: homes and compounds ═════════ -->
-<section class="sec alt" id="tours">
+<section class="sec" id="tours">
   <div class="wrap">
     <div class="sec-head center">
       <div class="t rv"><span class="eyebrow">Live 3D</span><h2>Let buyers walk in <em class="accent">before they visit.</em></h2></div>

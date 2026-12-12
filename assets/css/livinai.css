@@ -226,3 +226,14 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .ftr{background:var(--bg-2);color:var(--ink-2);box-shadow:none;border-top:1px solid var(--line)}
 .ftr .store,.get .store{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:none}
 .ftr ul a:hover,.ftr ul a[aria-current="page"]{color:var(--ink)}
+
+/* ── Background system (2026-12-12). Two calm tones that alternate section by section, white only for cards,
+ * one deeper tone to close the page:
+ *   paper  #fbfaf7  .sec            (and the hero)
+ *   sand   #f4f1ea  .sec.alt        (former dark sections use it too)
+ *   cards  #ffffff
+ *   footer #ece7dd  a quiet base so the page clearly ends
+ * Sections meet edge to edge: no rounded sheets, no lines, no glows. ── */
+.sec.dark,.dark{background:var(--bg-2)}
+.ftr{background:#ece7dd;border-top:0}
+.ftr .bot,.ftr .ftr-bot{border-color:rgba(21,19,15,.1)}
