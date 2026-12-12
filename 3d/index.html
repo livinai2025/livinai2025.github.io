@@ -855,7 +855,12 @@ html[data-theme="mono"] .styled .row button[aria-pressed="true"]{background:#fff
         + (light ? '(function(f){window.fetch=function(u,o){var s=String(u&&u.url||u),m=s.match(/^(.*\\/3d\\/demo\\/[\\w-]+)\\.glb\\?v=(\\d+)&part=(base|tex)$/);if(m)u=m[1]+(m[3]==="base"?".base.glb":".tex")+"?v="+m[2];return f(u,o);};})(window.fetch);' : '')
         + '<\/script>';
       const base = `<base href="${esc(new URL('/', manifestUrl).href)}">`;
-      const html = template.replace('<head>', '<head>' + base + bridge).replace(MARK, () => payload);
+      // Livinai Vista (theme=mono): walking drags the view like its 360s do (drag right, the room slides right).
+      let page = template;
+      if (qs.get('theme') === 'mono') page = page
+        .replace('engine.targetYaw+=(dx/viewWidth())*LOOK_YAW_PER_WIDTH;', 'engine.targetYaw-=(dx/viewWidth())*LOOK_YAW_PER_WIDTH;')
+        .replace('engine.targetPitch+(dy/viewHeight())*LOOK_PITCH_PER_HEIGHT', 'engine.targetPitch-(dy/viewHeight())*LOOK_PITCH_PER_HEIGHT');
+      const html = page.replace('<head>', '<head>' + base + bridge).replace(MARK, () => payload);
       modelPage = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       retryView = () => { frame.src = 'about:blank'; setTimeout(() => { frame.src = modelPage; }, 300); };
       frame.src = modelPage;

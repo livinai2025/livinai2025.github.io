@@ -1259,8 +1259,9 @@ async function main() {
       return;
     }
     if (mode === 'street' && down && down.id === e.pointerId) {
-      walker.yaw -= (e.clientX - down.lx) * 0.0042;
-      walker.pitch = THREE.MathUtils.clamp(walker.pitch - (e.clientY - down.ly) * 0.0035, -1.15, 1.15);
+      // Drag the street view like a 360 photo: drag right and the street slides right.
+      walker.yaw += (e.clientX - down.lx) * 0.0042;
+      walker.pitch = THREE.MathUtils.clamp(walker.pitch + (e.clientY - down.ly) * 0.0035, -1.15, 1.15);
       down.lx = e.clientX; down.ly = e.clientY;
       return;
     }
