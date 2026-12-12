@@ -9,28 +9,28 @@
 /* ── 1. Tokens ─────────────────────────────────────────────────────────── */
 :root{
   /* one warm neutral family: light sections alternate --bg (ivory) and --bg-2 (warm sand) */
-  --bg:#fbf9f5; --bg-2:#f4efe6; --bg-3:#ece4d6; --surface:#fff;
+  --bg:#fbfaf7; --bg-2:#f4f1ea; --bg-3:#e8e3d9; --surface:#fff;
   /* text and warm, low-contrast hairlines */
-  --ink:#1f1611; --ink-2:#3a2e27; --muted:#6b5d54; --faint:#7a6c63;
-  --line:rgba(40,32,20,.08); --line-2:rgba(40,32,20,.14); --line-3:rgba(40,32,20,.26);
+  --ink:#15130f; --ink-2:#2b2824; --muted:#67625a; --faint:#77716a;
+  --line:rgba(21,19,15,.08); --line-2:rgba(21,19,15,.14); --line-3:rgba(21,19,15,.26);
   /* brand copper (from the logo): --green for actions, --deep/--deep-2 for the dark espresso sections. The names stay "green" so no page breaks. */
-  --green:#8b3f21; --green-2:#a0522d; --green-3:#be6b3f; --deep:#2a1a13; --deep-2:#1e120d;
-  --green-tint:rgba(139,63,33,.07); --green-tint-2:rgba(139,63,33,.14);
+  --green:#93502f; --green-2:#b8693f; --green-3:#cd825b; --deep:#15130f; --deep-2:#0f0d0a;
+  --green-tint:rgba(147,80,47,.07); --green-tint-2:rgba(147,80,47,.14);
   /* old sage names point at warm sand, so nothing turns cool */
   --sage:var(--bg-2); --sage-2:var(--bg-3); --sage-3:var(--bg);
   /* champagne gold: --gold marks, --gold-2 accent words on dark, --gold-3 tint, --gold-ink text on the tint */
-  --gold:#b4874a; --gold-2:#dcc092; --gold-3:#f4e9d6; --gold-ink:#7a5524;
-  --gold-grad:linear-gradient(100deg,#f1dfba 0%,#dcc092 45%,#c79a5c 100%);
+  --gold:#b8693f; --gold-2:#cd825b; --gold-3:#f6ece4; --gold-ink:#93502f;
+  --gold-grad:linear-gradient(100deg,#e7a27b 0%,#cd825b 45%,#91482f 100%);
   /* text and lines on dark green */
   --on-dark:#fff; --on-dark-2:rgba(255,255,255,.8); --on-dark-3:rgba(255,255,255,.66); --line-dark:rgba(255,255,255,.13);
   /* the dark section background: deep espresso with a copper glow and a warm brass light */
-  --dark-glow:radial-gradient(900px 560px at 88% -8%,rgba(180,135,74,.2),transparent 62%),radial-gradient(800px 560px at -8% 108%,rgba(190,107,63,.25),transparent 62%),radial-gradient(600px 400px at 30% 0%,rgba(190,107,63,.15),transparent 70%);
+  --dark-glow:radial-gradient(900px 560px at 88% -8%,rgba(205,130,91,.2),transparent 62%),radial-gradient(800px 560px at -8% 108%,rgba(184,105,63,.25),transparent 62%),radial-gradient(600px 400px at 30% 0%,rgba(184,105,63,.15),transparent 70%);
   --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --r-xl:32px; --r-lg:24px; --r-md:16px; --r-sm:10px;
   /* soft, warm-tinted shadows */
-  --sh-1:0 1px 2px rgba(40,32,20,.03),0 2px 8px -2px rgba(40,32,20,.05);
-  --sh-2:0 1px 2px rgba(40,32,20,.04),0 18px 40px -18px rgba(40,32,20,.2);
-  --sh-3:0 2px 6px rgba(40,32,20,.04),0 40px 80px -34px rgba(40,32,20,.3);
+  --sh-1:0 1px 2px rgba(21,19,15,.03),0 2px 8px -2px rgba(21,19,15,.05);
+  --sh-2:0 1px 2px rgba(21,19,15,.04),0 18px 40px -18px rgba(21,19,15,.2);
+  --sh-3:0 2px 6px rgba(21,19,15,.04),0 40px 80px -34px rgba(21,19,15,.3);
   --serif:"Fraunces",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.22,.7,.2,1); --wrap:1200px; --gutter:clamp(16px,3vw,32px); --sec-y:clamp(96px,11vw,160px);
   --hdr:72px; /* header height */
@@ -100,12 +100,12 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .btn:hover svg.arr{transform:translateX(3px)}
 .btn:hover{transform:translateY(-1px)}
 .btn:active{transform:translateY(0) scale(.98)}
-.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px -14px rgba(42,26,19,.6)}
-.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 28px -14px rgba(42,26,19,.65)}
+.btn-primary{background:var(--green);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px -14px rgba(21,19,15,.6)}
+.btn-primary:hover{background:var(--green-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 28px -14px rgba(21,19,15,.65)}
 /* a soft band of light crosses primary and light buttons on hover */
 .btn-primary,.btn-light{position:relative;overflow:hidden;isolation:isolate}
 .btn-primary::after,.btn-light::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);transform:translateX(-110%);transition:transform .8s var(--ease)}
-.btn-light::after{background:linear-gradient(110deg,transparent 30%,rgba(220,192,146,.35) 50%,transparent 70%)}
+.btn-light::after{background:linear-gradient(110deg,transparent 30%,rgba(205,130,91,.35) 50%,transparent 70%)}
 .btn-primary:hover::after,.btn-light:hover::after{transform:translateX(110%)}
 .btn-secondary{background:var(--surface);border-color:var(--line-2);color:var(--ink)}
 .btn-secondary:hover{border-color:var(--line-3)}
@@ -122,8 +122,8 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 
 /* ── 6. Header, nav and phone menu ─────────────────────────────────────── */
 /* markup: header.hdr > .wrap.hdr-in > (a.brand, nav.nav, .hdr-cta > (.btn, button#menuBtn.menu-btn)), nav#mnav.mnav */
-.hdr{position:sticky;top:0;z-index:50;background:rgba(251,249,245,.84);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
-.hdr.scrolled{border-color:var(--line);box-shadow:0 8px 24px -20px rgba(40,32,20,.28)} /* set by livinai.js */
+.hdr{position:sticky;top:0;z-index:50;background:rgba(251,250,247,.84);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.hdr.scrolled{border-color:var(--line);box-shadow:0 8px 24px -20px rgba(21,19,15,.28)} /* set by livinai.js */
 .hdr-in{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;height:var(--hdr)}
 .brand{display:flex;align-items:center;justify-self:start;min-height:44px;text-decoration:none}
 .brand img{height:26px;width:auto}
@@ -131,7 +131,7 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .brand span{margin-left:12px;padding-left:12px;border-left:1px solid var(--line-2);font-size:.68rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;line-height:1.2;color:var(--muted)}
 .nav{display:flex;align-items:center;gap:2px}
 .nav a{position:relative;padding:10px 14px;border-radius:999px;text-decoration:none;font-size:.9rem;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color .2s,background .2s}
-.nav a:hover{color:var(--ink);background:rgba(40,32,20,.05)}
+.nav a:hover{color:var(--ink);background:rgba(21,19,15,.05)}
 .nav a[aria-current="page"]{color:var(--green);background:var(--green-tint)}
 .hdr-cta{display:flex;align-items:center;gap:8px;justify-self:end}
 .menu-btn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:#fff;color:var(--ink);align-items:center;justify-content:center;cursor:pointer}
@@ -161,7 +161,7 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 /* ── 7. Footer ─────────────────────────────────────────────────────────── */
 /* deep forest green with a warm brass glow; first column is the brand, then link columns (any number) */
 .ftr{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,var(--deep),var(--deep-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:var(--on-dark-2);padding:clamp(64px,8vw,96px) 0 32px}
-.ftr::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 440px at 92% 0%,rgba(180,135,74,.16),transparent 70%),radial-gradient(620px 420px at 0% 100%,rgba(190,107,63,.13),transparent 70%)}
+.ftr::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 440px at 92% 0%,rgba(205,130,91,.16),transparent 70%),radial-gradient(620px 420px at 0% 100%,rgba(184,105,63,.13),transparent 70%)}
 .ftr::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:var(--noise)}
 .ftr-grid{display:grid;grid-auto-flow:column;grid-template-columns:1.6fr;grid-auto-columns:1fr;gap:32px}
 .ftr .logo{height:28px;width:auto;margin-bottom:18px;filter:brightness(0) invert(1)}
@@ -201,3 +201,16 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
   .js .reveal{opacity:1;transform:none}
   .js .reveal.settle img,.js .reveal .settle img{scale:1}
 }
+
+/* ── Vista look (2026-12-12): warm ink + copper, the same as Livinai Vista and Atlas ──
+ * Main actions are ink pills, copper is the accent; dark sections are ink with one faint copper glow. */
+:root{
+  --dark-glow:radial-gradient(110% 80% at 100% 0%,rgba(205,130,91,.17) 0%,rgba(205,130,91,0) 55%),radial-gradient(70% 60% at 0% 100%,rgba(184,105,63,.10) 0%,rgba(184,105,63,0) 60%);
+  --copper:#b8693f; --copper-hi:#cd825b;
+}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:0 10px 24px -16px rgba(21,19,15,.55)}
+.btn-primary:hover{background:var(--green);box-shadow:0 14px 28px -16px rgba(21,19,15,.6)}
+.ftr .logo{filter:none}
+/* footer: one flat ink block with a hairline on top, no brown glows */
+.ftr{background:var(--deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ftr::before{background:none}
