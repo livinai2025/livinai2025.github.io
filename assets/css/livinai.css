@@ -237,3 +237,10 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 .sec.dark,.dark{background:var(--bg-2)}
 .ftr{background:#ece7dd;border-top:0}
 .ftr .bot,.ftr .ftr-bot{border-color:rgba(21,19,15,.1)}
+
+/* ── Clean white (2026-12-12, the user's pick): white page, light warm-grey bands, light-grey footer.
+ * Cards keep a thin border so they still read on white. Copper only in the logo and small accents. ── */
+:root{--bg:#ffffff;--bg-2:#f6f5f2;--bg-3:#ecebe7;--line:#ebe9e4;--line-2:#dedbd4}
+body{background:#fff}
+.hdr{background:rgba(255,255,255,.86)}
+.ftr{background:#f0eeea}
