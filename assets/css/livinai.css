@@ -214,3 +214,15 @@ em.ac,em.accent{font-style:italic;font-weight:300;color:var(--green-2)}
 /* footer: one flat ink block with a hairline on top, no brown glows */
 .ftr{background:var(--deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .ftr::before{background:none}
+
+/* ── Light everywhere (2026-12-12): the dark espresso blocks with copper glows are gone.
+ * Every former dark block (sections, business hero, featured plan, CTA box, footer) is warm paper with
+ * dark text; the dark-text variables are flipped inside them so every child follows. ── */
+.dark,.hero-top,.ftr,.plan.hot,.get{--on-dark:var(--ink);--on-dark-2:var(--ink-2);--on-dark-3:var(--muted);--line-dark:var(--line-2);--gold-2:var(--green)}
+.sec.dark,.dark{background:var(--bg-2);color:var(--ink)}
+.dark::before,.grain::after,.ftr::before,.ftr::after,.hero-bg{display:none}
+.dark .btn-light,.hero-top .btn-light,.plan.hot .btn-light,.get .btn-light{background:var(--ink);color:#fff;box-shadow:none}
+.dark .btn-light:hover,.hero-top .btn-light:hover,.plan.hot .btn-light:hover,.get .btn-light:hover{background:var(--green);color:#fff}
+.ftr{background:var(--bg-2);color:var(--ink-2);box-shadow:none;border-top:1px solid var(--line)}
+.ftr .store,.get .store{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:none}
+.ftr ul a:hover,.ftr ul a[aria-current="page"]{color:var(--ink)}

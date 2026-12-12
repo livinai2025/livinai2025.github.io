@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/arches-after-1200.webp" imagesrcset="img/arches-after-800.webp 800w, img/arches-after-1200.webp 1200w, img/arches-after-1600.webp 1600w" imagesizes="(max-width:640px) calc(100vw - 42px), (max-width:1168px) calc(100vw - 64px), 1104px" fetchpriority="high">
-<link rel="stylesheet" href="/assets/css/livinai.css?v=6">
+<link rel="stylesheet" href="/assets/css/livinai.css?v=7">
 <link rel="stylesheet" href="studio.css?v=3">
 <script src="/assets/js/livinai.js?v=4" defer></script>
 <style>
@@ -393,6 +393,21 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
   .store svg{flex:none;width:16px;height:16px}
   .store b{font-size:.75rem}
 }
+
+/* light layer (2026-12-12): hero, catalogue and the featured plan on paper */
+.hero-top{background:var(--bg)}
+.announce{background:#fff;border:1px solid var(--line);box-shadow:none}
+.announce b{color:#fff;background:var(--green)}
+.stage{background:#fff;border:1px solid var(--line);box-shadow:0 40px 90px -50px rgba(21,19,15,.35)}
+.sf{background:#fff;border:1px solid var(--line)}
+.sf:hover{background:#fff;border-color:var(--line-2);box-shadow:var(--sh-2)}
+.sf h3{color:var(--ink)}
+.plan.hot{background:#fff;color:var(--ink);border:1.5px solid var(--ink);box-shadow:var(--sh-3)}
+.plan.hot .tag{background:var(--bg-2);color:var(--ink-2);border-color:var(--line)}
+.hero h1{color:var(--ink)}
+.hero h1 em.accent{background:none;-webkit-text-fill-color:currentColor;color:var(--green);animation:none}
+.announce:hover{background:#fff;border-color:var(--line-2);color:var(--ink)}
+.ftr .store,.ftr .store:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 </style>
 <link rel="stylesheet" href="signin.css">
 </head>
@@ -809,7 +824,7 @@ ul.t3-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(
   <div class="wrap">
     <div class="ftr-grid">
       <div>
-        <img class="logo" src="/assets/img/logo-light.svg" alt="Livinai" width="104" height="28" loading="lazy">
+        <img class="logo" src="/assets/img/logo.svg" alt="Livinai" width="104" height="28" loading="lazy">
         <p>AI room design, 3D walkthroughs and furniture catalogues for teams that sell spaces.</p>
         <div class="stores">
           <a class="store" href="https://apps.apple.com/app/id6800486898" rel="noopener"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small>Download on the</small><b>App Store</b></span></a>
